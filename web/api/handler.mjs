@@ -1,5 +1,6 @@
 import {readJson,sendJson} from '../../src/http.mjs';
 import {createService} from './service.mjs';
+import {publicCertificate} from '../../src/public-certificate.mjs';
 export function createHandler(service=createService(),{limit=120,windowMs=60000,trustProxy=false}={}){
  const buckets=new Map();
  return async(req,res)=>{try{
@@ -8,6 +9,7 @@ export function createHandler(service=createService(),{limit=120,windowMs=60000,
   if(key==='GET /api/config')return sendJson(res,200,service.config());
   if(key==='GET /api/leaderboard')return sendJson(res,200,await service.leaderboard(Object.fromEntries(url.searchParams)));
   if(key==='GET /api/receipt')return sendJson(res,200,await service.receipt(url.searchParams.get('id')));
+  if(key==='GET /api/certificate'){const entry=await service.receipt(url.searchParams.get('id'));return sendJson(res,200,{svg:publicCertificate(entry),year:entry.year,coverage_start:entry.coverage_start,coverage_end:entry.coverage_end,pricing_version:entry.pricing_version});}
   if(key==='GET /api/mine')return sendJson(res,200,await service.mine(Object.fromEntries(url.searchParams),req.headers.authorization));
   if(key==='POST /api/submit'||key==='POST /api/delete'){
    const body=req.body===undefined?await readJson(req):typeof req.body==='string'?JSON.parse(req.body):req.body;

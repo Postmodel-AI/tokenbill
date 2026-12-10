@@ -7,7 +7,7 @@ export function makeSlides(data,prefs,assets,choices){
  const bg=file=>`<image href="${assets[file]||''}" width="1122" height="1402" preserveAspectRatio="xMidYMid slice"/>`;
  const logo=(x,y,w=190,light=false)=>I(light?'postmodel-logo-light.png':'postmodel-logo.png',x,y,w,w*418/2400);
  const line=(y,x1=280,x2=842)=>`<path d="M${x1} ${y}H${x2}" stroke="#171717" opacity=".25"/>`;
- const wrap=body=>`<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="2700" viewBox="0 0 1122 1402"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']})}text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}</style>${body}</svg>`;
+ const wrap=body=>`<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="2700" viewBox="0 0 1122 1402"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']});font-weight:100 900}text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}</style>${body}</svg>`;
  const t=data.totals,tier=data.tier,cost=usd(t.apiCostUsd),complete=data.quality.complete;
  const label=complete?'Estimated API cost':'Priced portion only';
  const coverage=data.coverage.start?`${data.coverage.start} to ${data.coverage.end}`:'No dated usage found';
@@ -32,9 +32,10 @@ export function makeSlides(data,prefs,assets,choices){
  biggest+=logo(466,1220);
  const input=t.inputTokens+t.cacheReadTokens+t.cacheWriteTokens+t.cacheWriteLongTokens;
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
- let cache=bg('background-cache.webp')+brand+T(561,330,'The kitchen',80,600,'middle')+T(561,420,'remembered.',80,600,'middle')+T(561,650,percent==null?'—':percent+'%',140,600,'middle')+T(561,720,'of recorded input tokens from cache',32,400,'middle');
+ const cacheTitle=percent==null?'is quiet.':t.cacheReadTokens===0?'started fresh.':'remembered.';const cacheLabel=percent==null?'—':percent===0&&t.cacheReadTokens>0?'<1%':percent===100&&t.cacheReadTokens<input?'>99%':percent+'%';
+ let cache=bg('background-cache.webp')+brand+T(561,330,'The kitchen',80,600,'middle')+T(561,420,cacheTitle,80,600,'middle')+T(561,650,cacheLabel,140,600,'middle')+T(561,720,percent==null?'No recorded input tokens':'of recorded input tokens from cache',32,400,'middle');
  if(percent!=null)for(let i=0;i<100;i++)cache+=`<rect x="${300+(i%10)*53}" y="${790+Math.floor(i/10)*29}" width="43" height="20" rx="3" fill="${i<percent?'#13251B':'#DBDED7'}"/>`;
- cache+=T(561,1170,'Same context. Served again.',36,500,'middle')+logo(466,1280);
+ cache+=T(561,1170,percent==null?'Your next order is still open.':t.cacheReadTokens===0?'Fresh context. Every time.':'Same context. Served again.',36,500,'middle')+logo(466,1280);
  let cert=bg('background-certificate.webp')+T(561,224,'TokenBill',32,500,'middle')+T(561,264,'House recognition · '+data.year,26,400,'middle','#55555C');
  const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(64,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
