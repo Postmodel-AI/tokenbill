@@ -31,6 +31,8 @@ export async function scanAll(options={}){
     const day=dayOf(row.timestamp);if(!day){warn('Undated Claude usage was excluded.');continue;}if(!day.startsWith(year+'-')||day>cutoff)continue;
     try{const u=claudeUsage(row.message.usage);const value={day,provider:'claude',model:row.message.model,usage:u.usage,priced:u.durationKnown&&(!row.message.service_tier||row.message.service_tier==='standard')};
      const key=String(row.requestId||'')+':'+id,old=claude.get(key);
+     if(old&&old.model!==value.model){warn('Conflicting Claude model metadata was found.');continue;}
+     if(old&&!old.priced&&value.priced&&['inputTokens','outputTokens','cacheReadTokens'].every(k=>value.usage[k]>=old.usage[k])&&value.usage.cacheWriteTokens+value.usage.cacheWriteLongTokens>=old.usage.cacheWriteTokens+old.usage.cacheWriteLongTokens){claude.set(key,value);continue;}
      if(old&&Object.keys(value.usage).every(k=>value.usage[k]<=old.usage[k]))continue;
      if(old&&(old.model!==value.model||Object.keys(value.usage).some(k=>value.usage[k]<old.usage[k]))){warn('Conflicting Claude snapshots were found; affected report is incomplete.');continue;}
      claude.set(key,value);
@@ -40,6 +42,7 @@ export async function scanAll(options={}){
     if(row.type==='turn_context')model=row.payload?.model||null;
     const record=row.payload;
     if(record?.response_id&&record?.usage&&record?.thread_id){
+     if(sessionIdentified&&String(record.thread_id)!==session){if(dayOf(row.timestamp)?.startsWith(year+'-'))warn('Inherited Codex response history was excluded; its original thread records are required.');continue;}
      try{const usage=codexUsage(record.usage),day=dayOf(row.timestamp);if(!day)throw new Error('Missing native usage timestamp');const old=native.get(record.response_id);const next={session:String(record.thread_id),timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model:record.model,usage,priced:!usage.cacheWriteTokens};if(old&&(old.model!==next.model||JSON.stringify(old.usage)!==JSON.stringify(next.usage)))warn('Conflicting response-level usage was found.');if(!old||Date.parse(next.timestamp)<Date.parse(old.timestamp))native.set(record.response_id,next);}catch{corrupt();}continue;
     }
     if(row.payload?.type!=='token_count')continue;
