@@ -58,4 +58,4 @@ npm test
 
 The suite uses synthetic homes, mocked auth and isolated loopback services. It does not scan real private histories or publish data. PostgreSQL integration checks are in `test/database-bootstrap.sql`, `web/supabase.sql` and `test/database.sql`; execute them with `psql -v ON_ERROR_STOP=1` in a disposable local database only. The bootstrap intentionally grants the legacy policy before the migration to prove it is revoked. Browser evidence and the exact reviewed commit are recorded in the handoff.
 
-MIT licensed. Generated fictional character assets, approved restaurant backgrounds, Host Grotesk with its OFL notice and original Postmodel marks are included under assets/. Character images are illustrations, not likenesses of users.
+MIT licensed. Generated fictional character assets, approved restaurant backgrounds, Host Grotesk with its OFL notice and original Postmodel marks are included under assets/. Character images are illustrations, not likenesses of users. The npm package uses same-dimension WebP runtime exports; full PNG originals are retained in the source checkout.

@@ -10,7 +10,13 @@
   "files": [
     "bin/",
     "src/",
-    "assets/",
+    "assets/avatars.json",
+    "assets/avatars/*.webp",
+    "assets/background-*.webp",
+    "assets/grass-still.jpg",
+    "assets/host-grotesk.woff2",
+    "assets/OFL.txt",
+    "assets/postmodel-logo*.png",
     "README.md",
     "LICENSE"
   ],
