@@ -1,7 +1,7 @@
 {
   "name": "tokenbill",
-  "version": "0.2.0",
-  "description": "See what your flat AI subscriptions would have cost on API billing. 100% local, zero uploads.",
+  "version": "0.4.0",
+  "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -28,6 +28,8 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "start": "node ./bin/tokenbill.mjs"
+    "start": "node bin/tokenbill.mjs",
+    "test": "node --test test/*.test.mjs",
+    "serve": "node web/server.mjs"
   }
 }

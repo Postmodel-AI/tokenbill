@@ -1,100 +1,61 @@
-<div align="center">
+# TokenBill
 
-<br />
+Your AI consumption recap: a restaurant bill, eight funny tiers and a certificate you can customise and download.
 
-# tokenbill
+## Run from this checkout
 
-**See what your flat AI subscriptions would have cost on API billing.**<br />
-One command. Two seconds. Zero prompts read. Zero bytes uploaded.
+Requires Node.js 18 or later. No runtime dependencies.
 
-<p>
-  <img src="https://img.shields.io/badge/dependencies-0-171717?style=flat-square" alt="Zero dependencies" />
-  <img src="https://img.shields.io/badge/uploads-0%20bytes-1E6B3A?style=flat-square" alt="Zero uploads" />
-  <img src="https://img.shields.io/badge/node-%3E%3D18-74747B?style=flat-square" alt="Node 18+" />
-  <img src="https://img.shields.io/badge/license-MIT-74747B?style=flat-square" alt="MIT License" />
-</p>
-
-<br />
-
-```bash
-npx tokenbill
+```sh
+node bin/tokenbill.mjs
+node bin/tokenbill.mjs --year 2026 --no-git
+node bin/tokenbill.mjs --no-open
+node bin/tokenbill.mjs --json --no-git
+node bin/tokenbill.mjs --subs 200 --months 12
 ```
 
-<sub>Or run directly from GitHub without installing anything: <code>npx github:snoopydoppy/tokenbill</code></sub>
+The default command reads local supported usage, writes `~/tokenbill-YEAR.html`, opens an isolated loopback preview in your browser and stays running until Ctrl+C or 15 idle minutes. The preview reveals the result automatically. Change my character opens the optional face/name picker. Choices are saved on this device. No age or identity is inferred. The library has 20 character assets plus a neutral prompt-key option; available choices vary by tier.
 
-<br />
+`--no-open` writes a self-contained HTML report and exits. Its customiser works offline; Save offline report downloads a new copy with your edits. Only the running local preview saves preferences for future terminal runs. The preview supports per-slide PNG downloads at 2160 × 2700, an offline report download and six-page printing / Save PDF.
 
-<img src="./assets/preview.png" alt="tokenbill 2026 AI usage receipt preview" width="820" />
+A terminal command from an unpublished checkout is not proof that the npm registry or GitHub main branch already contains it. For a clean package test, use `npm pack`, then install the produced tarball in a temporary directory and run its `tokenbill` binary. Publish the release only after reviewing the tested commit.
 
-</div>
+## Supported usage and calculation
 
----
+- Claude Code assistant usage records under `~/.claude/projects/**/*.jsonl`, deduplicated by request/message identity and streaming snapshots.
+- Codex response-level usage deduplicated by response ID, with conservative support for legacy cumulative records under sessions and archived_sessions. Request input/cache/output categories are separate. Reasoning tokens already contained in output are not added again.
+- Selected-year bounds use UTC event dates. Prior-year cumulative baselines are processed before attributing selected-year deltas. Known legacy fork replay, missing baselines, counter resets and unreconciled formats are excluded or marked incomplete.
+- Lifetime Claude stats and T3 summary currency caches cannot establish exact dated per-category usage; they are not redistributed across a year. Legacy `--ssh` cache merging is disabled with an explanation, rather than silently double-counting it.
+- Rates are a bundled, documented standard USD snapshot, including supported long-context bands and known cache durations. This is API-equivalent valuation, not actual payments or historical invoicing. Unknown models, unknown cache retention and unsupported data remain unpriced. No family-price guessing.
+- No usage means no tier. Incomplete pricing means no definitive tier or leaderboard eligibility. Eight tiers run from Token Tourist to The Final Boss at $500,000 and above.
+- Subscription payments are unknown unless `--subs` is supplied. They do not determine the consumption tier. A supplied zero remains zero.
 
-## Why
+The tool must read local JSONL files that can contain conversations to extract usage fields. Prompt text is never included in the report or submission. Private mode makes no application-level uploads, downloads no remote assets and needs no account. Installing through npm/GitHub itself uses the network. Git metadata scanning can be disabled with `--no-git`. Reports and preferences are saved with owner-only permissions where supported.
 
-Flat-rate AI subscriptions (Claude Pro/Max, ChatGPT/Codex, Cursor, etc.) hide how much raw API compute you're actually burning. `tokenbill` scans your local agent logs and Git history, prices every token against published API rates (accounting for prompt caching), and opens a clean, shareable year-in-review receipt in your browser.
+## Optional public receipts and leaderboard
 
-```text
-  tokenbill · 2026 AI usage receipt
-  ─────────────────────────────────────────────
-  API-equivalent value : $174,834
-  Uncached retail value: $1,524,554
-  Flat subscriptions   : $9,130 (19.1x return)
-  Total tokens         : 352.0B across 1,887,963 turns
-  Git commits (2026)   : 14,520 (714 after midnight)
-  Privacy              : 0 prompts read · 0 bytes uploaded
-  Saved receipt        : ~/tokenbill-2026.html
+Set `TOKENBILL_API_URL` or `--api` to your configured service base URL, then use Share or join leaderboard in the local preview. `--share` opens those choices; it does not upload automatically. Public-link creation and leaderboard entry have independent checkboxes. Publication requires sign-in and an explicit choice before aggregates leave the device.
+
+The consent view shows the destination origin and public fields. The server verifies the submitting account, recomputes cost/tier using the same snapshot and accepts only known model aggregates. One active entry per account/year/personal-or-team scope/pricing version is updated, not appended. Repeated identical submissions are idempotent. Tied costs share rank. Public results include coverage and an as-of date. Entry lookup and deletion remain available after restarting and signing in again.
+
+Entries are labelled self-reported local logs. GitHub sign-in identifies the account; it does not prove that editable local usage is genuine. No client signature or checksum is presented as proof of consumption.
+
+## Host the optional service
+
+1. Apply `web/supabase.sql` to the intended Supabase project. It revokes public access to the legacy table, quarantines those unowned rows and creates private account-owned storage with service-only RPCs.
+2. Enable GitHub OAuth in that project. Configure the GitHub OAuth app callback to Supabase's auth callback. Add the supported loopback callback URLs to Supabase's redirect allowlist for the CLI PKCE flow. Restrict them to `http://127.0.0.1:<port>/auth/callback` using Supabase's supported redirect wildcard syntax; test the exact project configuration before release. No repository scopes are requested by TokenBill. Existing provider defaults must be reviewed.
+3. Set server environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` (public service origin). Keep the service-role key only on the backend. The anon key is intentionally public for sign-in.
+4. Run `node web/server.mjs` behind an HTTPS reverse proxy. `PORT` defaults to 3000 and `HOST` to 127.0.0.1. Static assets and API routes are served by this process. No Supabase credentials are bundled in the private CLI package.
+5. Set the CLI's `TOKENBILL_API_URL` to that HTTPS origin. Test provider sign-in, a real authorised opt-in, public lookup and deletion in the configured environment before claiming a live service.
+
+API requests have bounded bodies/timeouts, per-process anonymous request limits, database-backed account write limits and owner-scoped deletion. For multiple instances or serverless hosting, configure an edge/distributed IP limiter as well. Set `TRUST_PROXY=1` only behind a proxy that overwrites forwarded IP headers. The migration and application tests do not establish that production auth, redirects, HTTPS or proxy limits are configured.
+
+## Verify
+
+```sh
+npm test
 ```
 
----
+The suite uses synthetic homes, mocked auth and isolated loopback services. It does not scan real private histories or publish data. PostgreSQL integration checks are in `test/database-bootstrap.sql`, `web/supabase.sql` and `test/database.sql`; execute them with `psql -v ON_ERROR_STOP=1` in a disposable local database only. The bootstrap intentionally grants the legacy policy before the migration to prove it is revoked. Browser evidence and the exact reviewed commit are recorded in the handoff.
 
-## Quickstart
-
-**1. Run with default subscription ($200/mo):**
-```bash
-npx tokenbill
-```
-
-**2. Pass your actual total monthly subscription spend (e.g. 3× Claude + 1× Codex):**
-```bash
-npx tokenbill --subs 800
-```
-
-**3. Merge an older Mac or Linux workstation over SSH / Tailscale:**
-```bash
-npx tokenbill --subs 800 --ssh my-old-mac
-```
-
----
-
-## Privacy & Security
-
-`tokenbill` has **zero runtime dependencies** and makes **zero network requests**. You can audit the entire codebase in 3 minutes (`bin/tokenbill.mjs`, `src/scanner.mjs`, `src/rates.mjs`, `src/render.mjs`).
-
-| What `tokenbill` reads | What `tokenbill` NEVER touches |
-|---|---|
-| Numeric token counts (`input`, `output`, `cache_read`, `cache_write`) | Prompt text or chat messages |
-| Model names & daily timestamps | Source code or file contents |
-| Local Git commit timestamps & counts (deduplicated across worktrees) | API keys, OAuth tokens, or browser cookies |
-| Your local `~/.claude/stats-cache.json` & Codex usage caches | Any external server (0 bytes uploaded) |
-
----
-
-## Options
-
-| Flag | Default | Description |
-|---|---|---|
-| `--subs <usd>` | `200` | Total monthly USD spent across your AI subscriptions |
-| `--months <n>` | Active months | Number of months paid |
-| `--year <yyyy>` | Current year | Year to summarize |
-| `--ssh <host>` | — | Merge `~/.claude/stats-cache.json` from a second machine over SSH |
-| `--out <path>` | `~/tokenbill-<year>.html` | Custom output HTML path |
-| `--no-git` | `false` | Skip local Git repository commit scan |
-| `--no-open` | `false` | Generate the HTML receipt without opening your browser |
-| `--json` | `false` | Print raw JSON summary to stdout |
-
----
-
-<div align="center">
-  <sub>MIT Licensed · Designed with <a href="https://postmodel.ai">Postmodel</a> design tokens · Built for builders who definitely got their money's worth.</sub>
-</div>
+MIT licensed. Generated fictional character assets, approved restaurant backgrounds, Host Grotesk with its OFL notice and original Postmodel marks are included under assets/. Character images are illustrations, not likenesses of users.

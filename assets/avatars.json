@@ -1,0 +1,122 @@
+[
+  {
+    "id": "tier-01-token-tourist-male",
+    "tier": 1,
+    "family": "male",
+    "file": "avatars/tier-01-token-tourist-male.png"
+  },
+  {
+    "id": "tier-01-token-tourist-female",
+    "tier": 1,
+    "family": "female",
+    "file": "avatars/tier-01-token-tourist-female.png"
+  },
+  {
+    "id": "tier-02-prompt-regular-male",
+    "tier": 2,
+    "family": "male",
+    "file": "avatars/tier-02-prompt-regular-male.png"
+  },
+  {
+    "id": "tier-02-prompt-regular-female",
+    "tier": 2,
+    "family": "female",
+    "file": "avatars/tier-02-prompt-regular-female.png"
+  },
+  {
+    "id": "tier-03-token-goblin-male",
+    "tier": 3,
+    "family": "male",
+    "file": "avatars/tier-03-token-goblin-male.png"
+  },
+  {
+    "id": "tier-03-token-goblin-female",
+    "tier": 3,
+    "family": "female",
+    "file": "avatars/tier-03-token-goblin-female.png"
+  },
+  {
+    "id": "tier-04-senior-token-burner-male",
+    "tier": 4,
+    "family": "male",
+    "file": "avatars/tier-04-senior-token-burner-male.png"
+  },
+  {
+    "id": "tier-04-senior-token-burner-female",
+    "tier": 4,
+    "family": "female",
+    "file": "avatars/tier-04-senior-token-burner-female.png"
+  },
+  {
+    "id": "tier-05-chief-token-officer-male",
+    "tier": 5,
+    "family": "male",
+    "file": "avatars/tier-05-chief-token-officer-male.png"
+  },
+  {
+    "id": "tier-05-chief-token-officer-female",
+    "tier": 5,
+    "family": "female",
+    "file": "avatars/tier-05-chief-token-officer-female.png"
+  },
+  {
+    "id": "tier-06-token-tycoon-male",
+    "tier": 6,
+    "family": "male",
+    "file": "avatars/tier-06-token-tycoon-male.png"
+  },
+  {
+    "id": "tier-06-token-tycoon-female",
+    "tier": 6,
+    "family": "female",
+    "file": "avatars/tier-06-token-tycoon-female.png"
+  },
+  {
+    "id": "tier-07-data-centre-sponsor-male",
+    "tier": 7,
+    "family": "male",
+    "file": "avatars/tier-07-data-centre-sponsor-male.png"
+  },
+  {
+    "id": "tier-07-data-centre-sponsor-female",
+    "tier": 7,
+    "family": "female",
+    "file": "avatars/tier-07-data-centre-sponsor-female.png"
+  },
+  {
+    "id": "tier-08-final-boss-male",
+    "tier": 8,
+    "family": "male",
+    "file": "avatars/tier-08-final-boss-male.png"
+  },
+  {
+    "id": "tier-08-final-boss-female",
+    "tier": 8,
+    "family": "female",
+    "file": "avatars/tier-08-final-boss-female.png"
+  },
+  {
+    "id": "data-centre-sponsor-light-male",
+    "tier": 7,
+    "family": "light-male",
+    "file": "avatars/data-centre-sponsor-light-male.png"
+  },
+  {
+    "id": "data-centre-sponsor-light-female",
+    "tier": 7,
+    "family": "light-female",
+    "file": "avatars/data-centre-sponsor-light-female.png"
+  },
+  {
+    "id": "data-centre-sponsor-medium-male",
+    "tier": 7,
+    "family": "medium-male",
+    "file": "avatars/data-centre-sponsor-medium-male.png"
+  },
+  {
+    "id": "data-centre-sponsor-medium-female",
+    "tier": 7,
+    "family": "medium-female",
+    "file": "avatars/data-centre-sponsor-medium-female.png"
+  }
+]

@@ -1,29 +1,63 @@
-/**
- * 7-Tier Tokenbill Rank & Funny Equivalencies ("Spotify Wrapped for AI builders").
- * 100% deterministic locally — zero backend required.
- */
 export const TIERS = [
-  { tier: 1, min: 0, name: "AI Tourist", roast: "Still says 'please' and 'thank you' to the model." },
-  { tier: 2, min: 500, name: "Break-Even Builder", roast: "Your subscription is still profitable for them." },
-  { tier: 3, min: 2500, name: "Heavy Prompter", roast: "Officially costing them money every month." },
-  { tier: 4, min: 10000, name: "Rate-Limit Refugee", roast: "Knows every 5-hour reset window by heart." },
-  { tier: 5, min: 35000, name: "Human Data Center", roast: "Single-handedly keeping an H100 rack warm." },
-  { tier: 6, min: 100000, name: "CFO's Nightmare", roast: "Burned a senior engineer's salary on flat subscriptions." },
-  { tier: 7, min: 250000, name: "Sovereign AI", roast: "Their billing team has a Slack channel named after you." },
-];
-
-export function getTier(apiCostUsd) {
-  let picked = TIERS[0];
-  for (const t of TIERS) {
-    if (apiCostUsd >= t.min) picked = t;
+  {
+    "tier": 1,
+    "id": "token-tourist",
+    "min": 0,
+    "name": "Token Tourist",
+    "roast": "A small bill and the confidence to give an AI keynote."
+  },
+  {
+    "tier": 2,
+    "id": "prompt-regular",
+    "min": 500,
+    "name": "Prompt Regular",
+    "roast": "\u201cJust testing\u201d now has its own budget code."
+  },
+  {
+    "tier": 3,
+    "id": "token-goblin",
+    "min": 5000,
+    "name": "Token Goblin",
+    "roast": "That quick question now needs a purchase order."
+  },
+  {
+    "tier": 4,
+    "id": "senior-token-burner",
+    "min": 20000,
+    "name": "Senior Token Burner",
+    "roast": "Autocomplete now has a seat at the budget meeting."
+  },
+  {
+    "tier": 5,
+    "id": "chief-token-officer",
+    "min": 50000,
+    "name": "Chief Token Officer",
+    "roast": "Finally, a C-suite title where the C stands for cost."
+  },
+  {
+    "tier": 6,
+    "id": "token-tycoon",
+    "min": 100000,
+    "name": "Token Tycoon",
+    "roast": "The burn rate of a startup, staffed by a browser tab."
+  },
+  {
+    "tier": 7,
+    "id": "data-centre-sponsor",
+    "min": 250000,
+    "name": "Data Centre Sponsor",
+    "roast": "Somewhere, a GPU has you listed as its emergency contact."
+  },
+  {
+    "tier": 8,
+    "id": "final-boss",
+    "min": 500000,
+    "name": "The Final Boss",
+    "roast": "A stress test with a billing address."
   }
-  return picked;
-}
-
-export function getFunnyStats(totals, git) {
-  const novels = Math.max(1, Math.round((totals.totalTokens || 0) / 100000));
-  const wikis = Math.max(1, Math.round((totals.totalTokens || 0) / 1e9));
-  const macbooks = Math.max(1, Math.round((totals.apiCostUsd || 0) / 3500));
-  const lattes = Math.max(1, Math.round((totals.uncachedEquivalentUsd || 0) / 10));
-  return { novels, wikis, macbooks, lattes };
+];
+export function getTier(cost) {
+ if (cost == null) return null;
+ if (!Number.isFinite(cost) || cost < 0) throw new Error("Invalid API cost");
+ return [...TIERS].reverse().find(t => cost >= t.min);
 }
