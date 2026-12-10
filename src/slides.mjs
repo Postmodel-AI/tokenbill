@@ -17,7 +17,7 @@ export function makeSlides(data,prefs,assets,choices){
  let bill=bg('background-bill.webp');
  let receipt=T(58,160,'TokenBill',44,500)+T(642,160,data.year,36,400,'end')+T(58,245,'Your AI orders, at API prices.',30)+T(58,380,'All you can',94,600)+T(58,485,'prompt.',94,600);
  data.sources.slice(0,4).forEach((s,i)=>receipt+=T(58,605+i*65,s.label,38,500)+T(642,605+i*65,usd(s.costUsd),38,500,'end'));
- receipt+=T(58,925,cost,86,600)+T(58,985,label,35)+T(58,1055,short(t.totalTokens)+' tokens',34)+T(58,1105,t.activeDays+' active days',32)+T(58,1180,coverage,25)+logo(58,1220,170);
+ receipt+=T(58,925,cost,86,600)+T(58,985,label,35)+T(58,1035,short(t.totalTokens)+' tokens',34)+T(58,1080,t.activeDays+' active days',32)+T(58,1180,coverage,25)+logo(58,1220,170);
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)">${receipt}</g>`;
  const sources=[...data.sources].sort((a,b)=>b.costUsd-a.costUsd),fav=sources[0];
  let menu=bg('background-menu.webp')+brand+T(561,280,'Your usual.',82,600,'middle')+T(561,345,'Tools by estimated API cost',32,400,'middle');
@@ -26,7 +26,7 @@ export function makeSlides(data,prefs,assets,choices){
  sources.slice(0,2).forEach((s,i)=>{const x=i?790:340;menu+=T(x,600,s.label,40,500,'middle')+T(x,790,Math.round(s.costUsd/total*100)+'%',112,600,'middle')+T(x,865,'of your API estimate',27,400,'middle')+`<rect x="${x-125}" y="925" width="${250*s.costUsd/total}" height="18" rx="9" fill="#13251B"/>`;});if(sources.length===1)menu+=T(790,660,'One tool.',46,500,'middle')+T(790,725,'All the orders.',38,400,'middle');
  menu+=T(561,1190,fav?'We learned your order.':'Your order is still open.',34,500,'middle')+logo(466,1250);
  const peak=data.highlights.peak;
- let biggest=bg('background-peak-day.webp')+brand+T(561,330,'Your biggest day.',76,600,'middle');
+ let biggest=bg('background-peak-day.webp')+T(561,225,'TokenBill',42,500,'middle')+T(561,330,'Your biggest day.',76,600,'middle');
  if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day,76,600,'middle')+T(561,730,usd(peak.costUsd),110,600,'middle')+T(561,800,'Estimated API cost that day',35,400,'middle');if(data.highlights.peakToMedian)biggest+=T(561,1020,data.highlights.peakToMedian.toFixed(1)+'× your usual active day',42,500,'middle');}
  else biggest+=T(561,680,complete?'No daily usage yet.':'Daily peak unavailable.',48,500,'middle')+T(561,760,'Complete dated usage is needed.',30,400,'middle');
  biggest+=logo(466,1220);
@@ -34,7 +34,7 @@ export function makeSlides(data,prefs,assets,choices){
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
  let cache=bg('background-cache.webp')+brand+T(561,330,'The kitchen',80,600,'middle')+T(561,420,'remembered.',80,600,'middle')+T(561,650,percent==null?'—':percent+'%',140,600,'middle')+T(561,720,'of recorded input tokens from cache',32,400,'middle');
  if(percent!=null)for(let i=0;i<100;i++)cache+=`<rect x="${300+(i%10)*53}" y="${790+Math.floor(i/10)*29}" width="43" height="20" rx="3" fill="${i<percent?'#13251B':'#DBDED7'}"/>`;
- cache+=T(561,1170,'Same context. Served again.',36,500,'middle')+logo(466,1230);
+ cache+=T(561,1170,'Same context. Served again.',36,500,'middle')+logo(466,1280);
  let cert=bg('background-certificate.webp')+T(561,224,'TokenBill',32,500,'middle')+T(561,264,'House recognition · '+data.year,26,400,'middle','#55555C');
  const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(64,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
