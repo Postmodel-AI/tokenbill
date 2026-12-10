@@ -23,7 +23,7 @@ export async function scanAll(options={}){
  const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set();let incomplete=false;
  const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
  const corrupt=()=>warn('Some usage records could not be read; totals cover readable records only.');
- async function ingest(file,provider){let model=null,session=path.basename(file);
+ async function ingest(file,provider){let model=null,session=path.basename(file),sessionIdentified=false;
   for await(const row of records(file,corrupt)){
    if(provider==='claude'){
     if(row.type!=='assistant'||!row.message?.usage)continue;
@@ -36,7 +36,7 @@ export async function scanAll(options={}){
      claude.set(key,value);
     }catch{corrupt();}
    }else{
-    if(row.type==='session_meta'&&row.payload?.id){session=String(row.payload.id);metadata.set(session,row.payload);if(row.payload.forked_from_id)forks.add(session);}
+    if(row.type==='session_meta'&&row.payload?.id&&!sessionIdentified){sessionIdentified=true;session=String(row.payload.id);metadata.set(session,row.payload);if(row.payload.forked_from_id)forks.add(session);}
     if(row.type==='turn_context')model=row.payload?.model||null;
     const record=row.payload;
     if(record?.response_id&&record?.usage&&record?.thread_id){
