@@ -21,9 +21,9 @@ Base: 414df1140852e4d30d58ba1c1a05b117d76e6bdf. Owner authorised planning, revie
 - [x] 3. Integrate approved assets, automatic receipt/carousel and live avatar/name customiser, persistence and image/HTML/print export. No fixture values in real results.
 - [x] 4. Wire strict CLI flags, loopback preview, no-open/headless mode, explicit publication consent and recovery. Terminal invocations and packed install verified.
 - [x] 5. Implement authenticated opt-in hosted receipts and leaderboard, safe schema/migration, live leaderboard UI, idempotency, rate limits, deletion and deployment instructions.
-- [ ] Checkpoint B: local private/public flows and validation/recovery tested; auth/backend limitations recorded.
-- [ ] 6. Run browser journeys at desktop and mobile against synthetic homes; verify controls, downloads, reruns, errors and no private outbound traffic. Inspect screenshots.
-- [ ] 7. Review correctness/security/database, fix findings, mutation-check critical regressions, package final patch/source and handoff with exact commit and limits.
+- [x] Checkpoint B: local private/public flows and validation/recovery tested; auth/backend limitations recorded.
+- [x] 6. Run browser journeys at desktop and mobile against synthetic homes; verify controls, downloads, reruns, errors and no private outbound traffic. Inspect screenshots.
+- [x] 7. Review correctness/security/database, fix findings, mutation-check critical regressions, package final patch/source and handoff with exact commit and limits.
 
 ## Verification
 node --test; syntax checks; fixture-backed CLI subprocess tests; HTTP API tests with injected authenticated identity and database adapter mocks; local browser interaction against isolated fixture home; npm pack plus clean temp install/run. Use injected clock/home to avoid scanning private files during testing. Exact working commit recorded before browser review. No approved home-base mapping for this repository, so browser verification is explicitly local fallback.
@@ -33,3 +33,8 @@ Historical cache totals cannot safely provide dated per-category usage. Exclude 
 
 ## Independent review amendments
 Preserve canonical context band and cache-duration categories through aggregation and server recomputation, including nonstandard service tiers. Migrate from existing public schema: revoke old public policy/privileges and quarantine unowned legacy rows. Offline customisation updates exported copies; only loopback preview saves CLI preferences. Cover cancelled/expired OAuth, invalid state/PKCE, timeout, in-flight duplicate publish and owner deletion. Tokens remain memory-only and never enter report/preferences/URLs/logs.
+
+## Completion evidence
+39 Node regressions pass, actual isolated PostgreSQL 17 migration/privacy/idempotency/tie/rate/ownership checks pass, and the final isolated local Chrome journey passes with zero script exceptions and zero external requests. Browser checks cover offline export/reopen including hostile display text, PNG 2160 × 2700, six PDF pages, desktop/mobile picker, empty states, mocked PKCE sign-in/owned-entry deletion with an ineligible current report, and the hosted shared plaque using real web/API code plus mocked Supabase RPC. Exact runtime commit: 051d09054820a1f1cfb86d127abd39baea9c9890. Code/database/security reviews resolved all required findings. Fork-exclusion mutation was caught by the regression suite. Package smoke checks pass from a clean local install.
+
+Production configuration remains outside the completed local implementation: no Supabase environment variables or publication URL are configured in this environment, no live GitHub OAuth sign-in has been performed, no migration has been applied to production, and no GitHub/npm publication or deployment has been performed. Windows/Linux and remote home-base browser journeys were not verified.
