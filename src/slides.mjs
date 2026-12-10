@@ -23,7 +23,7 @@ export function makeSlides(data,prefs,assets,choices){
  let menu=bg('background-menu.png')+brand+T(561,280,'Your usual.',82,600,'middle')+T(561,345,'Tools by estimated API cost',32,400,'middle');
  const total=data.sources.reduce((n,s)=>n+s.costUsd,0)||1;
  if(!sources.length)menu+=T(561,730,'No priced tools yet.',40,500,'middle');
- sources.slice(0,4).forEach((s,i)=>{const y=550+i*140;menu+=T(250,y,s.label,42,500)+T(880,y,Math.round(s.costUsd/total*100)+'%',42,500,'end')+`<rect x="250" y="${y+28}" width="${630*s.costUsd/total}" height="18" rx="9" fill="#13251B"/>`;});
+ sources.slice(0,2).forEach((s,i)=>{const x=i?790:340;menu+=T(x,600,s.label,40,500,'middle')+T(x,790,Math.round(s.costUsd/total*100)+'%',112,600,'middle')+T(x,865,'of your API estimate',27,400,'middle')+`<rect x="${x-125}" y="925" width="${250*s.costUsd/total}" height="18" rx="9" fill="#13251B"/>`;});if(sources.length===1)menu+=T(790,660,'One tool.',46,500,'middle')+T(790,725,'All the orders.',38,400,'middle');
  menu+=T(561,1190,fav?'We learned your order.':'Your order is still open.',34,500,'middle')+logo(466,1250);
  const peak=data.highlights.peak;
  let biggest=bg('background-peak-day.png')+brand+T(561,330,'Your biggest day.',76,600,'middle');
