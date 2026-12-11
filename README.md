@@ -1,61 +1,82 @@
 # TokenBill
 
-Your AI consumption recap: a restaurant bill, eight funny tiers and a certificate you can customise and download.
+Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
 
-## Run from this checkout
+## Run it yourself
 
-Requires Node.js 18 or later. No runtime dependencies.
+From this checkout, with Node.js 18 or later:
 
 ```sh
+npm ci --ignore-scripts
 node bin/tokenbill.mjs
-node bin/tokenbill.mjs --year 2026 --no-git
-node bin/tokenbill.mjs --no-open
-node bin/tokenbill.mjs --json --no-git
-node bin/tokenbill.mjs --subs 200 --months 12
 ```
 
-The default command reads local supported usage, writes `~/tokenbill-YEAR.html`, opens an isolated loopback preview in your browser and stays running until Ctrl+C or 15 idle minutes. The preview reveals the result automatically. Change my character opens the optional face/name picker. Choices are saved on this device. No age or identity is inferred. The library has 20 character assets plus a neutral prompt-key option; available choices vary by tier.
+The command reads supported logs on **this computer**, counts the recorded tokens, saves `~/tokenbill-YEAR.html` and opens your result in your default browser. Keep the terminal running while using the local preview. Ctrl+C closes it; it also expires after 15 idle minutes. No account is needed to see, customize or export your result.
 
-`--no-open` writes a self-contained HTML report and exits. Its customiser works offline; Save offline report downloads a new copy with your edits. Only the running local preview saves preferences for future terminal runs. The preview supports per-slide PNG downloads at 2160 × 2700, an offline report download and six-page printing / Save PDF.
+The GitHub README is the supported front door. A future release can offer a pinned `npx tokenbill@VERSION` command after that exact version is published and tested. This checkout is not proof the public npm package or GitHub main branch already contains it.
 
-A terminal command from an unpublished checkout is not proof that the npm registry or GitHub main branch already contains it. For a clean package test, use `npm pack`, then install the produced tarball in a temporary directory and run its `tokenbill` binary. Publish the release only after reviewing the tested commit.
+## Your result
 
-## Supported usage and calculation
+Browse six slides, choose a character and optionally add your name. Changing the character previews your certificate. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
 
-- Claude Code assistant usage records under `~/.claude/projects/**/*.jsonl`, deduplicated by request/message identity and streaming snapshots.
-- Codex response-level usage deduplicated by response ID, with conservative support for legacy cumulative records under sessions and archived_sessions. Request input/cache/output categories are separate. Reasoning tokens already contained in output are not added again.
-- Selected-year bounds use UTC event dates. Prior-year cumulative baselines are processed before attributing selected-year deltas. Known legacy fork replay, missing baselines, counter resets and unreconciled formats are excluded or marked incomplete.
-- Lifetime Claude stats and T3 summary currency caches cannot establish exact dated per-category usage; they are not redistributed across a year. Legacy `--ssh` cache merging is disabled with an explanation, rather than silently double-counting it.
-- Rates are a bundled, documented standard USD snapshot, including supported long-context bands and known cache durations. This is API-equivalent valuation, not actual payments or historical invoicing. Unknown models, unknown cache retention and unsupported data remain unpriced. No family-price guessing.
-- No usage means no tier. Incomplete pricing means no definitive tier or leaderboard eligibility. Eight tiers run from Token Tourist to The Final Boss at $500,000 and above.
-- Subscription payments are unknown unless `--subs` is supplied. They do not determine the consumption tier. A supplied zero remains zero.
+Download a selected **2160 × 2700 PNG**, a **six-page PDF**, or **one ZIP** with all six numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons prepare the relevant asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
 
-The tool must read local JSONL files that can contain conversations to extract usage fields. Prompt text is never included in the report or submission. Private mode makes no application-level uploads, downloads no remote assets and needs no account. Installing through npm/GitHub itself uses the network. Git metadata scanning can be disabled with `--no-git`. Reports and preferences are saved with owner-only permissions where supported.
+```sh
+node bin/tokenbill.mjs --year 2026
+node bin/tokenbill.mjs --no-open       # Self-contained editable HTML; no server
+node bin/tokenbill.mjs --json          # Numeric report; no browser/preferences
+node bin/tokenbill.mjs --name Winston
+node bin/tokenbill.mjs --avatar neutral
+node bin/tokenbill.mjs --git           # Optional local Git statistics, off by default
+```
 
-## Optional public receipts and leaderboard
+Offline report edits can be retained using Save offline report. The live preview also saves preferences for the next run. Reports contain only extracted usage statistics, not conversation text.
 
-Set `TOKENBILL_API_URL` or `--api` to your configured service base URL, then use Share or join leaderboard in the local preview. `--share` opens those choices; it does not upload automatically. Public-link creation and leaderboard entry have independent checkboxes. Publication requires sign-in and an explicit choice before aggregates leave the device.
+## Real usage and calculated value
 
-The consent view shows the destination origin and public fields. The server verifies the submitting account, recomputes cost/tier using the same snapshot and accepts only known model aggregates. One active entry per account/year/personal-or-team scope/pricing version is updated, not appended. Repeated identical submissions are idempotent. Tied costs share rank. Public results include coverage and an as-of date. Entry lookup and deletion remain available after restarting and signing in again.
+- Claude Code: dated assistant records under `~/.claude/projects/**/*.jsonl`, deduplicated by request/message identity and streaming snapshots.
+- Codex: response-level usage, or conservative legacy cumulative deltas, under `~/.codex/sessions` and `~/.codex/archived_sessions`. Input/cache/output categories stay separate; reasoning already included in output is not counted twice.
+- The selected calendar year uses UTC dates. Previous-year baselines, copied histories, fork replay and counter resets have regression coverage. Undated/inconsistent records produce visible warnings.
+- Recorded totals cover retained supported logs, not deleted history, all devices, browser subscriptions or every AI provider. “Consistent” is not a guarantee of complete account history.
+- Usage completeness and pricing completeness are separate. Known token counts remain visible even if their model price or cache-duration split is unknown.
+- **API-equivalent value** uses a documented bundled price snapshot. It is not actual money paid or historical invoicing. Provider billing retrieval is not implemented. No invented subscription payments, productivity or energy claims.
+- The eight humorous titles use API-equivalent-value thresholds, ending with The Final Boss at $500,000. Unknown pricing means no definitive cost title. Optional `--subs USD --months N` is explicitly supplied subscription information, not fetched billing data.
 
-Entries are labelled self-reported local logs. GitHub sign-in identifies the account; it does not prove that editable local usage is genuine. No client signature or checksum is presented as proof of consumption.
+## Privacy
 
-## Host the optional service
+The parser reads local JSONL files that may contain conversations to extract counters. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
 
-1. Apply `web/supabase.sql` to the intended Supabase project. It revokes public access to the legacy table, quarantines those unowned rows and creates private account-owned storage with service-only RPCs.
-2. Enable GitHub OAuth in that project. Configure the GitHub OAuth app callback to Supabase's auth callback. Add the supported loopback callback URLs to Supabase's redirect allowlist for the CLI PKCE flow. Restrict them to `http://127.0.0.1:<port>/auth/callback` using Supabase's supported redirect wildcard syntax; test the exact project configuration before release. No repository scopes are requested by TokenBill. Existing provider defaults must be reviewed.
-3. Set server environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` (public service origin). Keep the service-role key only on the backend. The anon key is intentionally public for sign-in.
-4. Run `node web/server.mjs` behind an HTTPS reverse proxy. `PORT` defaults to 3000 and `HOST` to 127.0.0.1. Static assets and API routes are served by this process. No Supabase credentials are bundled in the private CLI package.
-5. Set the CLI's `TOKENBILL_API_URL` to that HTTPS origin. Test provider sign-in, a real authorised opt-in, public lookup and deletion in the configured environment before claiming a live service.
+The local preview binds only to `127.0.0.1`, requires a random access token and checks host/origin for mutations. Its private URL is not a share link. Exported reports contain neither the live preview token nor publication credentials. On POSIX, reports/preferences use owner-only files; publication credentials live separately in an owner-only, destination-specific auth store. Credentials are not encrypted at rest; Windows ACL behavior still needs platform testing. Do not copy the auth store into a public report or repository.
 
-API requests have bounded bodies/timeouts, per-process anonymous request limits, database-backed account write limits and owner-scoped deletion. For multiple instances or serverless hosting, configure an edge/distributed IP limiter as well. Set `TRUST_PROXY=1` only behind a proxy that overwrites forwarded IP headers. The migration and application tests do not establish that production auth, redirects, HTTPS or proxy limits are configured.
+## Optional ranking and public certificate
 
-## Verify
+Set `TOKENBILL_API_URL` or `--api` to your configured HTTPS service. Choose **Share with my ranking**, review the public fields, choose a public certificate and/or ranking participation, then publish. Both choices start unchecked. `--share` opens this panel without uploading.
+
+Guest publication creates a technical Supabase identity without asking for email, password or GitHub. The local process retains its credential so a normal rerun can manage the entry. Losing/revoking that credential without recovery can lose access. After publication you may link an email, verify its code and later use `/manage` on the hosted site to sign in and remove entries from another device. Email stays private and is used for recovery only. Existing-email conflicts are not merged automatically.
+
+Submitted fields are allowlisted: chosen name/character, year/scope/coverage, model/token/category/context aggregates, definition versions and explicit visibility. The server recalculates totals and any known cost/title. Raw logs, prompts, local paths and Git metadata are not uploaded. The server and auth infrastructure still receive connection metadata; “no email required” does not mean completely anonymous.
+
+Choose one board: **recorded tokens** or **API-equivalent value**. Personal and team scopes stay separate. One active v3 entry per owner/year/scope/usage definition is updated; repricing cannot create a second token participant. Ties share rank. Downloaded ranks are dated snapshots among participating users, not all AI users. Local records are editable and are labelled community submissions, never provider verified. A technical guest identity is not proof of one human.
+
+Public receipt links are hosted separately from the local preview and have a raster certificate link preview. Owner deletion removes the hosted certificate and board entry; downloaded images and posts on other platforms cannot be recalled. GitHub OAuth remains available to manage older account-owned entries.
+
+## Hosting the optional service
+
+1. Apply `web/supabase.sql`, then `web/guest-sharing.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
+2. Configure Supabase anonymous sign-in, email confirmation/manual identity linking, SMTP and verification-code templates. Review anonymous-signup/CAPTCHA limits. Configure a Turnstile site for the public `/verify` page and set `TOKENBILL_CAPTCHA_REQUIRED=1` plus its site key. The browser challenge is only opened after the user's publication action; it returns a token to the protected local report. Test the actual project configuration, including client IP handling.
+3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` and a long random `TOKENBILL_RATE_LIMIT_KEY`. Never put backend secrets in the CLI. Keep the configured destination stable; credentials are isolated by destination.
+4. Install dependencies and run `node web/server.mjs` behind HTTPS. `HOST` defaults to loopback and `PORT` to 3000. Use a proxy/edge limiter, request-size limits and operational monitoring. `TRUST_PROXY=1` is safe only when the proxy overwrites forwarded IP headers. The backend also has durable database request/write limits; without their secret, HTTP API access fails closed.
+5. For existing GitHub owners, configure OAuth callback/PKCE and the restricted supported loopback callback URLs in the provider allowlist. No repository scopes are needed.
+6. Configure retention/cleanup of old rate-limit records and provider network/access logs. Do not indiscriminately delete anonymous auth users: they can still own active public entries. Document a moderation contact and removal procedure before opening public submission.
+7. In a configured test environment verify anonymous publish, rerun, both boards, ties, actual email delivery/conversion/recovery, cross-owner denial, public preview and deletion. Local mocks are not evidence that production works.
+
+## Verification
 
 ```sh
 npm test
+npm audit --omit=dev
 ```
 
-The suite uses synthetic homes, mocked auth and isolated loopback services. It does not scan real private histories or publish data. PostgreSQL integration checks are in `test/database-bootstrap.sql`, `web/supabase.sql` and `test/database.sql`; execute them with `psql -v ON_ERROR_STOP=1` in a disposable local database only. The bootstrap intentionally grants the legacy policy before the migration to prove it is revoked. Browser evidence and the exact reviewed commit are recorded in the handoff.
+Tests use synthetic homes and injected auth responses. SQL integration scripts: `test/database-bootstrap.sql`, `web/supabase.sql`, `web/guest-sharing.sql`, `test/database.sql`, `test/database-guest.sql`. Run only in a disposable database with `psql -v ON_ERROR_STOP=1`. The bootstrap deliberately exposes a legacy fixture to verify the migration revokes access.
 
-MIT licensed. Generated fictional character assets, approved restaurant backgrounds, Host Grotesk with its OFL notice and original Postmodel marks are included under assets/. Character images are illustrations, not likenesses of users. The npm package uses same-dimension WebP runtime exports; full PNG originals are retained in the source checkout.
+The CLI uses exact-pinned jsPDF and JSZip for local exports. The server uses unmodified `@resvg/resvg-js` for public PNG previews (MPL-2.0); keep its notice. JSZip is used under its MIT option. The approved artwork and actual Host Grotesk/OFL fonts are bundled; static TTFs support the server rasterizer. See `THIRD-PARTY-NOTICES.md`. Node 18 is the declared minimum; platform/Node-version validation must be reported with each release.
