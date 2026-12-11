@@ -293,6 +293,6 @@ Owner requested a simple finished result after rejecting extra behavior classifi
 - [x] Explicit actual-payment distinction on bill/certificate. Existing optional public ranking and local-data scope unchanged.
 - [x] Bill + certificate two-page PDF shortcut, reusing existing export adapter. No new dependencies.
 - [x] 68 tests, actual browser PNG/fullPDF/ZIP/two-pagePDF, offline/empty/four/five-slide actions and private zero-external-request checks pass on staged implementation.
-- [ ] Final exact-commit package and visual handoff.
+- [x] Exact runtime445b6cd: committed browser checks, two-page PDF, clean-installed0.5.2 package and final visuals pass. Outputs/tokenbill-final/HANDOFF.md in chat workspace.
 
 All prior configured-service launch gates remain open. No remote browser mapping or live-service acceptance is claimed. Output plan and visual review: outputs/tokenbill-final/ in the chat workspace. Preserve earlier versions.
