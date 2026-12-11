@@ -7,7 +7,7 @@ import {scanAll} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--json':'json','--no-git':'noGit','--no-open':'noOpen','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
@@ -16,7 +16,8 @@ Usage: tokenbill [options]
   --year <yyyy>   Calendar year, current year by default
   --subs <usd>    Your monthly subscription amount, optional and never assumed
   --months <n>    Months paid, otherwise recorded active months
-  --no-git       Skip Git metadata
+  --git          Include optional local Git commit metadata (off by default)
+  --no-git       Explicitly skip Git metadata
   --no-open      Save a self-contained, customisable offline report and exit
   --json         Print numeric report JSON and exit
   --out <path>   Output HTML path
@@ -27,9 +28,10 @@ Usage: tokenbill [options]
   --ssh <host>   Legacy cache merge disabled; dated request logs are required
 
 Supported: local Claude Code project logs and Codex session/archived logs.
-Private mode uploads nothing. Publishing requires explicit choices and sign-in.
+Private mode uploads nothing. Publishing requires explicit choices. Private exports need no account.
 `);process.exit(0);}
- if(!opts.json)console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');
+ if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions');console.log('Reading recorded counters locally…');}
+ opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+(provider==='claude'?'Claude Code':'Codex')+' log files.');
  const data=await scanAll(opts);
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
  const choices=choicesFor(data.tier?.tier),loaded=loadPreferences(opts.home,data.tier?.tier);
@@ -39,7 +41,9 @@ Private mode uploads nothing. Publishing requires explicit choices and sign-in.
  fs.mkdirSync(path.dirname(outPath),{recursive:true});fs.writeFileSync(outPath,renderReport(data,preferences,assets,choices),{mode:0o600});
  fs.chmodSync(outPath,0o600);
  console.log('Year                 : '+data.year);
- console.log('Estimated API cost   : $'+data.totals.apiCostUsd.toLocaleString('en-US',{maximumFractionDigits:4})+(data.quality.complete?'':' (priced portion only)'));
+ console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
+ console.log('Recorded coverage    : '+(data.coverage.start?data.coverage.start+' to '+data.coverage.end:'No dated usage found')); 
+ console.log('API-equivalent value : $'+data.totals.apiCostUsd.toLocaleString('en-US',{maximumFractionDigits:4})+(data.quality.complete?'':' (priced portion only)'));
  console.log('Tier                 : '+(data.tier?data.tier.tier+'/8 · '+data.tier.name:'Unavailable until usage is complete and priced'));
  if(data.tier)console.log('Verdict              : '+data.tier.roast);
  console.log('Actual subscriptions : '+(data.totals.subPaidUsd==null?'Not supplied':'$'+data.totals.subPaidUsd));

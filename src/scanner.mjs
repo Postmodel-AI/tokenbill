@@ -12,7 +12,12 @@ const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
 function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&e.name.endsWith('.jsonl'))out.push(p);}return out.sort();}
 async function* records(file,onError){const stream=fs.createReadStream(file,{encoding:'utf8'});const lines=readline.createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of lines){if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;if(line.length>16*1024*1024){onError();continue;}try{yield JSON.parse(line);}catch{onError();}}}catch{onError();}finally{lines.close();stream.destroy();}}
 function dayOf(timestamp){if(typeof timestamp!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(timestamp))return null;const t=Date.parse(timestamp);return Number.isFinite(t)?new Date(t).toISOString().slice(0,10):null;}
-function claudeUsage(raw){const write=raw.cache_creation_input_tokens||0,detailed=raw.cache_creation;const short=detailed?.ephemeral_5m_input_tokens||0,long=detailed?.ephemeral_1h_input_tokens||0;return {usage:validateUsage({inputTokens:raw.input_tokens||0,outputTokens:raw.output_tokens||0,cacheReadTokens:raw.cache_read_input_tokens||0,cacheWriteTokens:detailed?short:write,cacheWriteLongTokens:long}),durationKnown:!write||(!!detailed&&short+long===write)};}
+function claudeUsage(raw){
+ const detailed=raw.cache_creation,short=detailed?.ephemeral_5m_input_tokens??0,long=detailed?.ephemeral_1h_input_tokens??0;
+ const write=raw.cache_creation_input_tokens??(short+long);
+ const valid=!!detailed&&short+long===write;
+ return {usage:validateUsage({inputTokens:raw.input_tokens??0,outputTokens:raw.output_tokens??0,cacheReadTokens:raw.cache_read_input_tokens??0,cacheWriteTokens:valid?short:write,cacheWriteLongTokens:valid?long:0}),durationKnown:write===0||valid};
+}
 function codexUsage(raw){const input=raw.input_tokens||0,cached=raw.cached_input_tokens||0,write=raw.cache_write_input_tokens||0;if(cached+write>input)throw new Error('Cached input exceeds total input');return validateUsage({inputTokens:input-cached-write,cacheReadTokens:cached,cacheWriteTokens:write,outputTokens:raw.output_tokens||0});}
 const fingerprint=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
@@ -55,9 +60,11 @@ export async function scanAll(options={}){
    }
   }
  }
- for(const f of filesIn(path.join(home,'.claude','projects')))await ingest(f,'claude');
+ const claudeFiles=filesIn(path.join(home,'.claude','projects'));options.onProgress?.({provider:'claude',files:claudeFiles.length});
+ for(const f of claudeFiles)await ingest(f,'claude');
  // Include preceding years so the first selected-year event has a cumulative baseline.
- for(const folder of ['sessions','archived_sessions'])for(const f of filesIn(path.join(home,'.codex',folder)))await ingest(f,'codex');
+ const codexFiles=['sessions','archived_sessions'].flatMap(folder=>filesIn(path.join(home,'.codex',folder)));options.onProgress?.({provider:'codex',files:codexFiles.length});
+ for(const f of codexFiles)await ingest(f,'codex');
  entries.push(...claude.values(),...[...native.values()].filter(e=>e.day.startsWith(year+'-')&&e.day<=cutoff));const previous=new Map(),nativeSessions=new Set([...native.values()].map(e=>e.session));
  const nativeCoverage=new Map();
  for(const session of nativeSessions){const records=[...native.values()].filter(e=>e.session===session),legacy=[...codex.values()].filter(e=>e.session===session).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));const totals=emptyUsage();for(const e of records)for(const k of CATEGORIES)totals[k]+=e.usage[k];const last=legacy.at(-1);nativeCoverage.set(session,!last||CATEGORIES.every(k=>totals[k]===last.usage[k]));}
@@ -82,21 +89,33 @@ export async function scanAll(options={}){
  const present=new Set(entries.map(e=>e.provider));
  if(fs.existsSync(path.join(home,'.claude','stats-cache.json'))&&!present.has('claude'))warn('Lifetime Claude cache totals were excluded; dated request logs are required.');
  if(fs.existsSync(path.join(home,'.t3','userdata','usage-summary-cache-v1.json')))warn('T3 summary currency totals were excluded; native request logs are used where available.',!present.size);
- const rows=new Map(),daily=new Map(),models=new Map(),sources=new Map();let turns=0,unpricedTokens=0,totalTokens=0;
+ const rows=new Map(),allRows=new Map(),daily=new Map(),models=new Map(),sources=new Map();let turns=0,unpricedTokens=0,totalTokens=0;
  const tokens=emptyUsage();
- for(const entry of entries){const usage=entry.usage,model=canonicalModel(entry.model),band=contextBand(model,usage),priced=priceTokens(model,usage,band),count=priced.totalTokens;if(!count)continue;totalTokens+=count;turns++;for(const k of CATEGORIES)tokens[k]+=usage[k];
-  if(!entry.priced||priced.costUsd==null){unpricedTokens+=count;warn('Some usage has unknown models, cache duration or unsupported pricing and is excluded from cost.');continue;}
-  const key=model+':'+band;let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=usage[k];
-  for(const [map,key,extra] of [[daily,entry.day,{day:entry.day}],[models,model,{model}],[sources,entry.provider,{provider:entry.provider,label:entry.provider==='claude'?'Claude Code':'Codex'}]]){let v=map.get(key);if(!v){v={...extra,costUsd:0,totalTokens:0,turns:0};map.set(key,v);}v.costUsd+=priced.costUsd;v.totalTokens+=count;v.turns++;}
+ for(const entry of entries){
+  const usage=entry.usage,model=canonicalModel(entry.model)||'unknown',band=contextBand(model,usage),priced=priceTokens(model,usage,band),count=priced.totalTokens;
+  if(!count)continue;
+  totalTokens+=count;if(!Number.isSafeInteger(totalTokens))throw new Error('Recorded token total exceeds safe integer');
+  turns++;for(const k of CATEGORIES)tokens[k]+=usage[k];
+  const known=entry.priced&&priced.costUsd!=null,key=model+':'+band;
+  let all=allRows.get(key);if(!all){all={model,band,...emptyUsage(),pricingKnown:true};allRows.set(key,all);}
+  for(const k of CATEGORIES)all[k]+=usage[k];all.pricingKnown=all.pricingKnown&&known;
+  if(known){let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=usage[k];}
+  else{unpricedTokens+=count;warn('Some usage has unknown models, cache duration or unsupported pricing and is excluded from cost.',false);}
+  for(const [map,group,extra] of [[daily,entry.day,{day:entry.day}],[models,model,{model}],[sources,entry.provider,{provider:entry.provider,label:entry.provider==='claude'?'Claude Code':'Codex'}]]){
+   let v=map.get(group);if(!v){v={...extra,costUsd:0,pricedCostUsd:0,totalTokens:0,unpricedTokens:0,turns:0};map.set(group,v);}
+   v.pricedCostUsd+=known?priced.costUsd:0;v.totalTokens+=count;v.turns++;
+   if(!known){v.unpricedTokens+=count;v.costUsd=null;}else if(v.costUsd!=null)v.costUsd+=priced.costUsd;
+  }
  }
  const aggregates=[...rows.values()].sort((a,b)=>(a.model+a.band).localeCompare(b.model+b.band));
+ const usageAggregates=[...allRows.values()].sort((a,b)=>(a.model+a.band).localeCompare(b.model+b.band));
  const apiCostUsd=round(aggregates.reduce((n,r)=>n+priceTokens(r.model,r,r.band).costUsd,0));
- const days=[...daily.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(d=>({...d,costUsd:round(d.costUsd)}));
- const monthly=new Map();for(const d of days){const m=d.day.slice(0,7),v=monthly.get(m)||{month:m,costUsd:0,totalTokens:0};v.costUsd+=d.costUsd;v.totalTokens+=d.totalTokens;monthly.set(m,v);}
+ const days=[...daily.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(d=>({...d,costUsd:d.costUsd==null?null:round(d.costUsd),pricedCostUsd:round(d.pricedCostUsd)}));
+ const monthly=new Map();for(const d of days){const m=d.day.slice(0,7),v=monthly.get(m)||{month:m,costUsd:0,totalTokens:0};v.costUsd=v.costUsd==null||d.costUsd==null?null:v.costUsd+d.costUsd;v.totalTokens+=d.totalTokens;monthly.set(m,v);}
  const allDates=entries.map(e=>e.day).sort(),complete=!incomplete&&unpricedTokens===0;
  let subMonthly=null,subMonths=null,subPaidUsd=null;
  if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
- const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
+ const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
  const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
- return {schemaVersion:2,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.noGit?null:scanGitCommits(year,home)};
+ return {schemaVersion:2,usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,scope:'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }
