@@ -279,6 +279,6 @@ Owner accepted the critical UI review. Extend the existing implementation; no ne
 - [x] Stable certificate ID lookup in UI and public renderer; no fixed index assumptions. No filler statistics or invented percentages.
 - [x] Paper desktop and personalization artboards, official logos, existing approved artwork and actual Host Grotesk. Port exact design values.
 - [x] 66 Node tests; real isolated local Chrome, 3/6-page PDF and ZIP exports, four/five-slide certificate interaction, offline editing, pending-platform race, actual font and zero private external requests.
-- [ ] Final exact-commit package smoke and review handoff (record completion after checks).
+- [x] Exact runtime commit `de1d02e`: 66 tests, 3/6-slide real browser/export regressions, empty/4/5-slide states, caption-only fallback and clean tarball installation pass. Code/security review found no remaining required findings. Deliverables: outputs/tokenbill-reveal-v2/HANDOFF.md (chat workspace).
 
 Configured Supabase/SMTP/CAPTCHA/HTTPS, platform/Node support and launch gates above remain open. No remote browser mapping exists for TokenBill; local isolated Chrome is explicitly fallback evidence. No public release, push or live social posting is authorized by this refinement.
