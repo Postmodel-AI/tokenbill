@@ -2,7 +2,7 @@ import {CATEGORIES,PRICING_VERSION,canonicalModel,priceTokens,validateUsage} fro
 import {getTier} from './tiers.mjs';
 import {AVATARS} from './preferences.mjs';
 export function validateSubmission(body,now=new Date()){
- if(!body||typeof body!=='object'||Array.isArray(body)||body.schemaVersion!==2||body.pricingVersion!==PRICING_VERSION)throw new Error('Unsupported report or pricing version');
+ if(!body||typeof body!=='object'||Array.isArray(body)||![2,3].includes(body.schemaVersion)||body.pricingVersion!==PRICING_VERSION)throw new Error('Unsupported report or pricing version');
  const year=body.year;if(!Number.isInteger(year)||year<2020||year>now.getUTCFullYear())throw new Error('Invalid year');
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
  const {start,end}=body.coverage||{};if(!date(start)||!date(end)||!start.startsWith(year+'-')||!end.startsWith(year+'-')||start>end||end>now.toISOString().slice(0,10))throw new Error('Invalid recorded coverage');
@@ -10,15 +10,18 @@ export function validateSubmission(body,now=new Date()){
  const handle=typeof body.handle==='string'?body.handle.trim():'';if(!/^[a-zA-Z0-9._-]{1,32}$/.test(handle))throw new Error('Handle must use 1–32 letters, digits, dots, underscores or hyphens');
  const v=body.visibility;if(!v||typeof v.publicReceipt!=='boolean'||typeof v.leaderboard!=='boolean'||(!v.publicReceipt&&!v.leaderboard))throw new Error('Explicit publication choice required');
  if(!Array.isArray(body.aggregates)||!body.aggregates.length||body.aggregates.length>100)throw new Error('Invalid model aggregates');
- let cost=0,totalTokens=0;const keys=new Set();const aggregates=body.aggregates.map(row=>{
-  if(typeof row.model!=='string'||canonicalModel(row.model)!==row.model||!['standard','long'].includes(row.band))throw new Error('Invalid model or pricing band');
+ const modern=body.schemaVersion===3;if(modern&&body.usageDefinitionVersion!=='recorded-tokens-v1')throw new Error('Unsupported usage definition');
+ let cost=0,totalTokens=0,pricingComplete=true;const keys=new Set();const aggregates=body.aggregates.map(row=>{
+  if(typeof row.model!=='string'||!row.model||row.model.length>100||!/^[a-z0-9._-]+$/.test(row.model)||canonicalModel(row.model)!==row.model||!['standard','long'].includes(row.band))throw new Error('Invalid model or pricing band');
   const key=row.model+':'+row.band;if(keys.has(key))throw new Error('Duplicate model/pricing band');keys.add(key);
-  const usage=validateUsage(row);const p=priceTokens(row.model,usage,row.band);if(p.costUsd==null)throw new Error('Unknown or unsupported model pricing');
-  cost+=p.costUsd;totalTokens+=p.totalTokens;if(!Number.isSafeInteger(totalTokens))throw new Error('Token total too large');
-  return {model:row.model,band:row.band,...Object.fromEntries(CATEGORIES.map(k=>[k,usage[k]]))};
+  const usage=validateUsage(row);const p=priceTokens(row.model,usage,row.band);if(p.costUsd==null||row.pricingKnown===false){if(!modern)throw new Error('Unknown or unsupported model pricing');pricingComplete=false;}
+  else cost+=p.costUsd;totalTokens+=p.totalTokens;if(!Number.isSafeInteger(totalTokens))throw new Error('Token total too large');
+  return {model:row.model,band:row.band,...(modern?{pricingKnown:row.pricingKnown!==false&&p.costUsd!=null}:{}),...Object.fromEntries(CATEGORIES.map(k=>[k,usage[k]]))};
  });
  if(!totalTokens||!Number.isFinite(cost)||cost>1e9)throw new Error('Invalid aggregate total');
- cost=Math.round(cost*1e10)/1e10;const tier=getTier(cost);
- if(body.avatarId!=='neutral'&&!AVATARS.some(a=>a.id===body.avatarId&&a.tier===tier.tier))throw new Error('Avatar does not match the calculated tier');
- return {year,scope:body.scope,pricing_version:PRICING_VERSION,coverage_start:start,coverage_end:end,handle,avatar_id:body.avatarId,api_cost_usd:cost,total_tokens:totalTokens,tier:tier.tier,tier_name:tier.name,roast:tier.roast,aggregates,public_receipt:v.publicReceipt,listed:v.leaderboard,trust:'self-reported local logs'};
+ cost=Math.round(cost*1e10)/1e10;const tier=pricingComplete?getTier(cost):null;
+ if(modern&&!['tokens','api-value'].includes(body.metric))throw new Error('Choose a ranking metric');
+ if(modern&&body.metric==='api-value'&&!pricingComplete)throw new Error('Complete pricing is required for API-value ranking');
+ if(body.avatarId!=='neutral'&&!AVATARS.some(a=>a.id===body.avatarId&&a.tier===tier?.tier))throw new Error('Avatar does not match the calculated tier');
+ return {...(modern?{schema_version:3,usage_version:'recorded-tokens-v1',metric:body.metric,pricing_complete:pricingComplete}:{}),year,scope:body.scope,pricing_version:PRICING_VERSION,coverage_start:start,coverage_end:end,handle,avatar_id:body.avatarId,api_cost_usd:pricingComplete?cost:null,total_tokens:totalTokens,tier:tier?.tier??null,tier_name:tier?.name??null,roast:tier?.roast??null,aggregates,public_receipt:v.publicReceipt,listed:v.leaderboard,trust:'self-reported local logs'};
 }

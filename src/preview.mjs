@@ -2,6 +2,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {cleanPreferences,savePreferences} from './preferences.mjs';
+import path from 'node:path';
+import {createIdentity} from './identity.mjs';
 import {renderReport} from './render-report.mjs';
 import {readJson,sendJson,safeEndpoint,fetchJson} from './http.mjs';
 const same=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
@@ -11,6 +13,7 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
  let prefs=cleanPreferences(preferences,choices);
  const offline=()=>renderReport(data,prefs,assets,choices);
  const write=()=>{fs.writeFileSync(outPath,offline(),{mode:0o600});fs.chmodSync(outPath,0o600);};
+ const identity=service?createIdentity({home:path.dirname(path.dirname(path.dirname(preferences.file))),service,getConfig:()=>remote('/api/config'),fetcher}):null;
  const remote=(p,body)=>{if(!service)throw new Error('No publication service configured');return fetchJson(service+p,{headers:{...(auth?{Authorization:'Bearer '+auth.accessToken}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})},fetcher);};
  const server=http.createServer(async(req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');
@@ -31,7 +34,7 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
    if(req.method==='POST'&&req.headers.origin!==origin)return sendJson(res,403,{error:'Invalid request origin'});
    clearTimeout(timer);timer=setTimeout(()=>server.close(),idleMs);timer.unref();
    if(root){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(renderReport(data,prefs,assets,choices,{local:true,token}));return;}
-   if(url.pathname==='/api/auth/status'&&req.method==='GET'){if(auth&&auth.expires<=Date.now())auth=null;const entries=auth?await remote('/api/mine?year='+data.year):[];return sendJson(res,200,{configured:!!service,destination:service?new URL(service).origin:null,authenticated:!!auth,publishedId,entries});}
+   if(url.pathname==='/api/auth/status'&&req.method==='GET'){if(auth&&auth.expires<=Date.now())auth=null;if(!auth&&identity)auth=await identity.current();const entries=auth?await remote('/api/mine?year='+data.year):[];return sendJson(res,200,{configured:!!service,destination:service?new URL(service).origin:null,authenticated:!!auth,publishedId,entries});}
    if(req.method!=='POST')return sendJson(res,405,{error:'Method not allowed'});
    const body=await readJson(req);
    if(url.pathname==='/api/preferences'){prefs=cleanPreferences(body,choices);savePreferences(preferences.file,preferences.seed,prefs);write();return sendJson(res,200,{saved:true});}
@@ -44,15 +47,24 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
     const target=new URL(supabaseUrl+'/auth/v1/authorize');target.searchParams.set('provider','github');target.searchParams.set('redirect_to',origin+'/auth/callback?state='+state);target.searchParams.set('code_challenge',challenge);target.searchParams.set('code_challenge_method','s256');
     return sendJson(res,200,{url:target.href});
    }
+   if(url.pathname==='/api/challenge'){if(!service)throw new Error('Public service is not configured');const c=await remote('/api/config');return sendJson(res,200,{required:!!c.captchaRequired,url:service+'/verify'});}
+   if(url.pathname==='/api/email/request'){if(!identity)throw new Error('Public service is not configured');await identity.requestEmail(body.email);return sendJson(res,200,{requested:true});}
+   if(url.pathname==='/api/email/verify'){if(!identity)throw new Error('Public service is not configured');const result=await identity.verifyEmail(body.email,body.code);auth=await identity.current();return sendJson(res,200,result);}
    if(['/api/publish','/api/delete'].includes(url.pathname)){
+    if(url.pathname==='/api/publish'&&body.guest===true){
+     if(typeof body.visibility?.publicReceipt!=='boolean'||typeof body.visibility?.leaderboard!=='boolean'||(!body.visibility.publicReceipt&&!body.visibility.leaderboard))throw new Error('Choose what to publish before creating a guest');
+     if(!(data.tokenLeaderboardEligible??data.leaderboardEligible))throw new Error('Consistent dated usage is required');
+     if(!identity)throw new Error('Public service is not configured');if(!auth)auth=await identity.guest(body.captchaToken);
+    }
+    if(auth&&identity&&auth.refreshToken)auth=await identity.current();
     if(!auth||auth.expires<=Date.now())return sendJson(res,401,{error:'Please sign in again'});
     if(busy)return sendJson(res,409,{error:'A publication request is already in progress'});
     busy=true;
     try{
      if(url.pathname==='/api/delete'){const id=body.id||publishedId;if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw new Error('Choose an owned entry to remove');await remote('/api/delete',{id});if(id===publishedId)publishedId=null;return sendJson(res,200,{deleted:true});}
-     if(!data.leaderboardEligible)throw new Error('Complete, priced usage is required');
+     if(body.guest===true?!(data.tokenLeaderboardEligible??data.leaderboardEligible):!data.leaderboardEligible)throw new Error('Complete recorded usage is required');
      if(typeof body.visibility?.publicReceipt!=='boolean'||typeof body.visibility?.leaderboard!=='boolean'||(!body.visibility.publicReceipt&&!body.visibility.leaderboard))throw new Error('Select exactly which publication options you consent to before uploading');
-     const result=await remote('/api/submit',{schemaVersion:data.schemaVersion,pricingVersion:data.pricingVersion,year:data.year,coverage:data.coverage,aggregates:data.aggregates,avatarId:prefs.avatarId,handle:body.handle,scope:body.scope,visibility:body.visibility});
+     const result=await remote('/api/submit',{schemaVersion:body.guest===true?3:data.schemaVersion,...(body.guest===true?{usageDefinitionVersion:data.usageDefinitionVersion,metric:body.metric||'tokens'}:{}),pricingVersion:data.pricingVersion,year:data.year,coverage:data.coverage,aggregates:body.guest===true?data.usageAggregates:data.aggregates,avatarId:prefs.avatarId,handle:body.handle,scope:body.scope,visibility:body.visibility});
      if(result.url){const u=new URL(result.url);if(u.origin!==new URL(service).origin)throw new Error('Unexpected public receipt location');}
      publishedId=result.id;return sendJson(res,200,result);
     }finally{busy=false;}

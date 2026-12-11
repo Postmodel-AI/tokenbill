@@ -24,3 +24,18 @@ test('publication/deletion and owner lookup work independently of current-sessio
 test('cancelled sign-in and service failure preserve offline export',async t=>{const p=await setup(t,mockAuth(()=>reply({error:'Temporarily unavailable'},503)));const login=await(await p.call('/api/login',{})).json();const cancelled=new URL(new URL(login.url).searchParams.get('redirect_to'));cancelled.searchParams.set('error','access_denied');assert.equal((await fetch(cancelled)).status,400);await signIn(p);assert.equal((await p.call('/api/publish',{handle:'test',scope:'personal',visibility:{publicReceipt:true,leaderboard:true}})).status,503);assert.equal((await p.call('/api/export',{})).status,200);});
 test('expired sign-in cannot submit aggregates',async t=>{let submits=0;const delegate=mockAuth(()=>{submits++;return reply({});});const p=await setup(t,(url,opts)=>url.includes('/auth/v1/token')?reply({access_token:'expired',expires_in:0}):delegate(url,opts));await signIn(p);assert.equal((await p.call('/api/publish',{handle:'test',scope:'personal',visibility:{publicReceipt:true,leaderboard:true}})).status,401);assert.equal(submits,0);});
 test('in-flight publication cannot create a second submission',async t=>{let release,started;const begin=new Promise(r=>started=r);let submits=0;const p=await setup(t,mockAuth(async()=>{submits++;started();await new Promise(r=>release=r);return reply({id:'22222222-2222-2222-2222-222222222222',rank:1});}));await signIn(p);const body={handle:'test',scope:'personal',visibility:{publicReceipt:false,leaderboard:true}},first=p.call('/api/publish',body);await begin;assert.equal((await p.call('/api/publish',body)).status,409);release();assert.equal((await first).status,200);assert.equal(submits,1);});
+
+test('guest publishing is consented, survives preview restart, and never exports credentials',async t=>{
+ let signups=0,submits=0;const delegate=async(url,opts)=>{
+  if(url.endsWith('/api/config'))return reply({supabaseUrl:'https://auth.example',anonKey:'public-key'});
+  if(url.endsWith('/auth/v1/signup')){signups++;return reply({access_token:'guest-private-access',refresh_token:'guest-private-refresh',expires_in:3600,user:{id:'guest-owner'}});}
+  if(url.includes('/api/mine'))return reply([]);
+  if(url.endsWith('/api/submit')){submits++;const p=JSON.parse(opts.body);assert.equal(p.schemaVersion,3);assert.equal(p.metric,'tokens');return reply({id:'22222222-2222-2222-2222-222222222222',rank:1,participants:1,asOf:'2026-12-10T12:00:00Z',metric:'tokens'});}
+  throw new Error('Unexpected request '+url);
+ };
+ const p=await setup(t,delegate);const body={guest:true,handle:'guest',scope:'personal',metric:'tokens',visibility:{publicReceipt:false,leaderboard:true}};
+ assert.equal((await p.call('/api/publish',{...body,visibility:{publicReceipt:false,leaderboard:false}})).status,400);assert.equal(signups,0);
+ const r=await p.call('/api/publish',body);assert.equal(r.status,200);assert.equal(signups,1);assert.equal(submits,1);
+ const exported=await(await p.call('/api/export',{})).json();assert.ok(!exported.html.includes('guest-private-access'));assert.ok(!exported.html.includes('guest-private-refresh'));
+ const other=await startPreview({data:await scanAll({home:p.home,year:2026}),preferences:loadPreferences(p.home,1),choices:choicesFor(1),assets:{},outPath:p.outPath,apiBase:'https://tokenbill.example',fetcher:delegate});t.after(()=>other.close());const state=await(await fetch(other.origin+'/api/auth/status',{headers:{'X-TokenBill-Token':other.token}})).json();assert.equal(state.authenticated,true);assert.equal(signups,1);
+});
