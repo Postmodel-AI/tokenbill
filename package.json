@@ -1,6 +1,6 @@
 {
   "name": "tokenbill",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",
@@ -18,7 +18,10 @@
     "assets/OFL.txt",
     "assets/postmodel-logo*.png",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "assets/brands/",
+    "assets/tokenbill-mark.svg"
   ],
   "keywords": [
     "ai",
@@ -37,5 +40,10 @@
     "start": "node bin/tokenbill.mjs",
     "test": "node --test test/*.test.mjs",
     "serve": "node web/server.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "jspdf": "4.2.1",
+    "jszip": "3.10.2"
   }
 }
