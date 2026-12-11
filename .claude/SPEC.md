@@ -266,3 +266,19 @@ Final isolated Chrome checks at runtime commit pass: actual Host Grotesk, deskto
 Review fixes include preserving authoritative cache writes, nulling unpriced monetary median, same-owner refresh validation, durable legacy supersession on modern publish/delete, owner locking before legacy checks, fresh CAPTCHA retries, hosted recovery challenge CSP, stale export invalidation and hoisted dependency resolution. Direct third-party packages are exact-pinned with notices. Official CI actions are pinned to immutable v6.0.0 commits; that workflow has not run remotely.
 
 Deliverables and complete review/launch limitations: outputs/tokenbill-guest-sharing/HANDOFF.md in the owning chat workspace. Node24/macOS/Chrome tested; other runtime/platform matrices not certified here. No GitHub push, npm publication, production migration, social post or live email send.
+
+
+## Usage-first reveal refinement, 11 December 2026
+
+Owner accepted the critical UI review. Extend the existing implementation; no new dependencies, identity changes or deployment.
+
+- [x] Lead bill/certificate with recorded tokens; itemize input, cache and output. API-equivalent value stays secondary and labelled.
+- [x] Replace inline editing with focused native dialog, live certificate preview and explicit Done. Preserve private/offline preference editing.
+- [x] Explicit Bill/Certificate/Carousel download and platform preparation; exact selection survives export. Full carousel PDF/ZIP remain discoverable.
+- [x] Adaptive 3–6 slides: multi-tool/model menu sorted by recorded tokens; daily highlight only with at least five active days and 1.5× median; cache only at 20% input reuse. Certificate always second last.
+- [x] Stable certificate ID lookup in UI and public renderer; no fixed index assumptions. No filler statistics or invented percentages.
+- [x] Paper desktop and personalization artboards, official logos, existing approved artwork and actual Host Grotesk. Port exact design values.
+- [x] 66 Node tests; real isolated local Chrome, 3/6-page PDF and ZIP exports, four/five-slide certificate interaction, offline editing, pending-platform race, actual font and zero private external requests.
+- [ ] Final exact-commit package smoke and review handoff (record completion after checks).
+
+Configured Supabase/SMTP/CAPTCHA/HTTPS, platform/Node support and launch gates above remain open. No remote browser mapping exists for TokenBill; local isolated Chrome is explicitly fallback evidence. No public release, push or live social posting is authorized by this refinement.

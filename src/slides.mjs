@@ -1,3 +1,4 @@
+import {storyFor} from './story.mjs';
 export const escapeXml=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 export const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:n>0&&n<1?4:0});
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n.toLocaleString('en-US');
@@ -8,6 +9,7 @@ export function makeSlides(data,prefs,assets,choices){
  const logo=(x,y,w=190,light=false)=>I(light?'postmodel-logo-light.png':'postmodel-logo.png',x,y,w,w*418/2400);
  const line=(y,x1=280,x2=842)=>`<path d="M${x1} ${y}H${x2}" stroke="#171717" opacity=".25"/>`;
  const wrap=body=>`<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="2700" viewBox="0 0 1122 1402"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']});font-weight:100 900}text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}</style>${body}</svg>`;
+ const story=storyFor(data);
  const t=data.totals,tier=data.tier,cost=t.apiCostUsd==null?'Not priced':usd(t.apiCostUsd),complete=data.quality.complete;
  const label=complete?'API-equivalent value':'Priced portion only';
  const coverage=data.coverage.start?`${data.coverage.start} to ${data.coverage.end}`:'No dated usage found';
@@ -15,27 +17,28 @@ export function makeSlides(data,prefs,assets,choices){
  const avatar=choices.find(a=>a.id===prefs.avatarId);
  const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):`<circle cx="${x+w/2}" cy="${y+w/2}" r="${w*.35}" fill="#13251B"/>`+T(x+w/2,y+w*.65,'>',w*.48,500,'middle','#FBF8F3');
  let bill=bg('background-bill.webp');
- let receipt=T(58,160,'TokenBill',44,500)+T(642,160,data.year,36,400,'end')+T(58,245,'Your AI orders, at API prices.',30)+T(58,380,'All you can',94,600)+T(58,485,'prompt.',94,600);
- data.sources.slice(0,4).forEach((s,i)=>receipt+=T(58,605+i*65,s.label,38,500)+T(642,605+i*65,s.costUsd==null?'Not priced':usd(s.costUsd),38,500,'end'));
- receipt+=T(58,925,cost,86,600)+T(58,985,label,35)+T(58,1035,short(t.totalTokens)+' tokens',34)+T(58,1080,t.activeDays+' active days',32)+T(58,1180,coverage,25)+logo(58,1220,170);
+ const sourceRows=data.sources.slice(0,2);
+ let receipt=T(58,160,'TokenBill',44,500)+T(642,160,data.year,36,400,'end')+T(58,245,'Your recorded AI usage. Itemised.',29)+T(58,380,'All you can',94,600)+T(58,485,'prompt.',94,600);
+ sourceRows.forEach((source,i)=>receipt+=T(58,565+i*52,source.label,32,500)+T(642,565+i*52,short(source.totalTokens),32,500,'end'));
+ const rowStart=sourceRows.length>1?680:630;
+ const rows=[['Fresh input',t.inputTokens],['Cache reads',t.cacheReadTokens],...(t.cacheWriteTokens+t.cacheWriteLongTokens>0?[['Cache writes',t.cacheWriteTokens+t.cacheWriteLongTokens]]:[]),['Output',t.outputTokens||0]];
+ rows.forEach(([label,value],i)=>receipt+=T(58,rowStart+i*47,label,28)+T(642,rowStart+i*47,short(value),28,400,'end'));
+ const totalY=Math.min(955,rowStart+rows.length*47+76);
+ receipt+=`<path d="M58 ${totalY-62}H642" stroke="#171717" opacity=".25"/>`+T(58,totalY,short(t.totalTokens),100,600)+T(58,totalY+48,'Recorded tokens',32,500)+T(58,totalY+86,t.totalTokens.toLocaleString('en-US')+' in retained logs',23)+T(58,1075,cost+' · '+label,27)+T(58,1160,t.activeDays+' active days · '+coverage,22)+logo(58,1220,170);
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)">${receipt}</g>`;
- const sources=[...data.sources].sort((a,b)=>b.totalTokens-a.totalTokens),fav=sources[0];
- let menu=bg('background-menu.webp')+brand+T(561,280,'Your usual.',82,600,'middle')+T(561,345,'Tools by recorded tokens',32,400,'middle');
- const total=data.sources.reduce((n,s)=>n+s.totalTokens,0)||1;
- if(!sources.length)menu+=T(561,730,'No recorded tools yet.',40,500,'middle');
- sources.slice(0,2).forEach((s,i)=>{const x=i?790:340;menu+=T(x,600,s.label,40,500,'middle')+T(x,790,Math.round(s.totalTokens/total*100)+'%',112,600,'middle')+T(x,865,'of your recorded tokens',27,400,'middle')+`<rect x="${x-125}" y="925" width="${250*s.totalTokens/total}" height="18" rx="9" fill="#13251B"/>`;});if(sources.length===1)menu+=T(790,660,'One tool.',46,500,'middle')+T(790,725,'All the orders.',38,400,'middle');
- menu+=T(561,1190,fav?'We learned your order.':'Your order is still open.',34,500,'middle')+logo(466,1250);
- const peak=data.highlights.peak;
+ let menu=bg('background-menu.webp')+brand+T(561,280,'Your usual.',82,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+' by recorded tokens',32,400,'middle');
+ story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=row.label.replace(/^claude-/,'Claude ').replace(/^gpt-/,'GPT-');const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,Math.round(row.tokens/(story.menuTotal||1)*100)+'%',112,600,'middle')+T(x,865,short(row.tokens)+' tokens',27,400,'middle')+`<rect x="${x-125}" y="925" width="${250*row.tokens/(story.menuTotal||1)}" height="18" rx="9" fill="#13251B"/>`;});
+ if(story.menuOther)menu+=T(561,1080,'Other models · '+short(story.menuOther)+' tokens',28,400,'middle');
+ menu+=T(561,1190,'We learned your order.',34,500,'middle')+logo(466,1250);
+ const peak=story.peak;
  let biggest=bg('background-peak-day.webp')+T(561,225,'TokenBill',42,500,'middle')+T(561,330,'Your biggest day.',76,600,'middle');
- if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day,76,600,'middle')+T(561,730,usd(peak.costUsd),110,600,'middle')+T(561,800,'Estimated API cost that day',35,400,'middle');if(data.highlights.peakToMedian)biggest+=T(561,1020,data.highlights.peakToMedian.toFixed(1)+'× your usual active day',42,500,'middle');}
- else biggest+=T(561,680,complete?'No daily usage yet.':'Daily peak unavailable.',48,500,'middle')+T(561,760,'Complete dated usage is needed.',30,400,'middle');
+ if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day,76,600,'middle')+T(561,730,short(peak.totalTokens),110,600,'middle')+T(561,800,'Recorded tokens that day',35,400,'middle')+T(561,1020,peak.ratio.toFixed(1)+'× your median active day',40,500,'middle');}
  biggest+=logo(466,1220);
  const input=t.inputTokens+t.cacheReadTokens+t.cacheWriteTokens+t.cacheWriteLongTokens;
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
  const cacheTitle=percent==null?'is quiet.':t.cacheReadTokens===0?'started fresh.':'remembered.';const cacheLabel=percent==null?'—':percent===0&&t.cacheReadTokens>0?'<1%':percent===100&&t.cacheReadTokens<input?'>99%':percent+'%';
- let cache=bg('background-cache.webp')+brand+T(561,330,'The kitchen',80,600,'middle')+T(561,420,cacheTitle,80,600,'middle')+T(561,650,cacheLabel,140,600,'middle')+T(561,720,percent==null?'No recorded input tokens':'of recorded input tokens from cache',32,400,'middle');
- if(percent!=null)for(let i=0;i<100;i++)cache+=`<rect x="${300+(i%10)*53}" y="${790+Math.floor(i/10)*29}" width="43" height="20" rx="3" fill="${i<percent?'#13251B':'#DBDED7'}"/>`;
- cache+=T(561,1170,percent==null?'Your next order is still open.':t.cacheReadTokens===0?'Fresh context. Every time.':'Same context. Served again.',36,500,'middle')+logo(466,1280);
+ const circumference=2*Math.PI*180;
+ let cache=bg('background-cache.webp')+brand+T(561,330,'The kitchen',80,600,'middle')+T(561,420,cacheTitle,80,600,'middle')+`<circle cx="561" cy="780" r="180" fill="none" stroke="#DBDED7" stroke-width="50"/><circle cx="561" cy="780" r="180" fill="none" stroke="#13251B" stroke-width="50" stroke-dasharray="${circumference*story.cacheShare} ${circumference}" transform="rotate(-90 561 780)"/>`+T(561,815,cacheLabel,112,600,'middle')+T(561,1090,'of recorded input tokens from cache',32,400,'middle')+T(561,1170,'Same context. Served again.',36,500,'middle')+logo(466,1280);
  let cert=bg('background-certificate.webp')+T(561,224,'TokenBill',32,500,'middle')+T(561,264,'House recognition · '+data.year,26,400,'middle','#55555C');
  const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(64,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
@@ -45,8 +48,9 @@ export function makeSlides(data,prefs,assets,choices){
  const words=roast.split(' '),roastLines=[''];for(const word of words){if((roastLines.at(-1)+' '+word).trim().length>34&&roastLines.length<2)roastLines.push(word);else roastLines[roastLines.length-1]=(roastLines.at(-1)+' '+word).trim();}
  roastLines.forEach((s,i)=>cert+=T(561,776+i*50,s,Math.min(36,760/Math.max(s.length*.48,1)),400,'middle'));
  const ranked=!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
- cert+=line(874)+T(561,ranked?930:943,cost,64,500,'middle')+T(561,ranked?972:989,label,ranked?30:34,400,'middle')+T(561,ranked?1012:1042,tier?'Tier '+tier.tier+' of 8':'Recorded usage only',27,400,'middle','#55555C');
+ cert+=line(874)+T(561,ranked?930:943,short(t.totalTokens),64,500,'middle')+T(561,ranked?972:989,'Recorded tokens',30,400,'middle')+T(561,ranked?1012:1042,cost+' · '+label,24,400,'middle','#55555C');
  if(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
  let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+T(100,163,'TokenBill',42,500,'start','#FBF8F3')+T(100,362,'What’s your',108,600,'start','#FBF8F3')+T(100,484,'TokenBill?',108,600,'start','#FBF8F3')+T(100,594,'Find your tier.',44,400,'start','#FBF8F3')+T(100,656,'Get your certificate.',44,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1208,'github.com/snoopydoppy/tokenbill',35,500,'start','#FBF8F3')+logo(100,1277,190,true);
- return [bill,menu,biggest,cache,cert,closing].map((body,i)=>({id:['bill','menu','peak','cache','certificate','get-yours'][i],title:['Your bill','Your usual','Biggest day','Cache reuse','Your certificate','Get yours'][i],svg:wrap(body)}));
+ const bodies={bill,menu,peak:biggest,cache,certificate:cert,'get-yours':closing},titles={bill:'Your bill',menu:'Your usual',peak:'Biggest day',cache:'Cache reuse',certificate:'Your certificate','get-yours':'Get yours'};
+ return story.ids.map(id=>({id,title:titles[id],svg:wrap(bodies[id])}));
 }

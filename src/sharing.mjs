@@ -8,3 +8,11 @@ export function platformUrl(platform,caption){
  if(platform==='instagram')return 'https://www.instagram.com/';
  throw new Error('Unsupported platform');
 }
+
+export function exportSelection(slides,target){
+ if(target==='carousel')return slides.slice();
+ const slide=slides.find(s=>s.id===target);
+ if(!slide)throw new Error('Choose a bill, certificate or carousel.');
+ return [slide];
+}
+export function shareFormat(target,platform){return target==='carousel'?(platform==='linkedin'?'pdf':'zip'):'png';}

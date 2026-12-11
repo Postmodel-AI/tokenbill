@@ -17,9 +17,9 @@ The GitHub README is the supported front door. A future release can offer a pinn
 
 ## Your result
 
-Browse six slides, choose a character and optionally add your name. Changing the character previews your certificate. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
+Browse your bill, certificate and the highlights supported by your records. The story contains three to six slides: the menu needs multiple tools or models, the peak needs at least five active days and 1.5× their median usage, and cache needs at least 20% input reuse. Personalize opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
 
-Download a selected **2160 × 2700 PNG**, a **six-page PDF**, or **one ZIP** with all six numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons prepare the relevant asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
+Choose **Bill**, **Certificate** or **Carousel** before exporting. Individual cards download as **2160 × 2700 PNG**; the carousel downloads as a **three- to six-page PDF**. More export options include **one ZIP** with all numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons keep that selection: individual cards prepare as PNG, full carousels as a LinkedIn PDF or an image ZIP for X/Instagram. Extract ZIP images before uploading. The buttons prepare the asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
 
 ```sh
 node bin/tokenbill.mjs --year 2026
