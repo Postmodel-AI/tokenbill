@@ -25,14 +25,14 @@ export const TIERS = [
     "id": "senior-token-burner",
     "min": 20000,
     "name": "Senior Token Burner",
-    "roast": "Autocomplete now has a seat at the budget meeting."
+    "roast": "Your autocomplete now expects equity."
   },
   {
     "tier": 5,
     "id": "chief-token-officer",
     "min": 50000,
     "name": "Chief Token Officer",
-    "roast": "Finally, a C-suite title where the C stands for cost."
+    "roast": "Your API key has purchasing authority."
   },
   {
     "tier": 6,
@@ -53,7 +53,7 @@ export const TIERS = [
     "id": "final-boss",
     "min": 500000,
     "name": "The Final Boss",
-    "roast": "A stress test with a billing address."
+    "roast": "Your API key should come with naming rights."
   }
 ];
 export function getTier(cost) {

@@ -1,6 +1,6 @@
 export function reportCaption(data){
  const total=data.totals.totalTokens.toLocaleString('en-US');
- return 'My '+data.year+' TokenBill: '+total+' recorded tokens.'+(data.tier?' '+data.tier.name+'. '+data.tier.roast:'')+'\nRecorded local usage'+(data.coverage.start?' from '+data.coverage.start+' to '+data.coverage.end:'')+'.\nFind yours: https://github.com/snoopydoppy/tokenbill';
+ return (data.tier?'TokenBill gave me '+data.tier.name+'.\n“'+data.tier.roast+'”\n':'My '+data.year+' TokenBill.\n')+total+' recorded tokens.'+'\nRetained local usage'+(data.coverage.start?' from '+data.coverage.start+' to '+data.coverage.end:'')+'.\nWhat did you get?\nFind yours: https://github.com/snoopydoppy/tokenbill';
 }
 export function platformUrl(platform,caption){
  if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].trim()).slice(0,240).join(''),url:'https://github.com/snoopydoppy/tokenbill'});
@@ -11,6 +11,7 @@ export function platformUrl(platform,caption){
 
 export function exportSelection(slides,target){
  if(target==='carousel')return slides.slice();
+ if(target==='bestof'){const chosen=['bill','certificate'].map(id=>slides.find(s=>s.id===id));if(chosen.some(s=>!s))throw new Error('Bill and certificate are required.');return chosen;}
  const slide=slides.find(s=>s.id===target);
  if(!slide)throw new Error('Choose a bill, certificate or carousel.');
  return [slide];

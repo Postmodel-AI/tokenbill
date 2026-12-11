@@ -13,3 +13,5 @@
 @media(max-width:1050px){#personalize{max-width:850px}.personal-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}#filmstrip button>div{height:84px}#filmstrip svg{height:72px;width:58px}}
 @media(max-width:740px){.identity{min-height:0}.personal-grid{grid-template-columns:1fr}#personal-preview{min-height:0;max-height:360px}#personal-preview svg{height:330px;width:auto;max-width:100%}#personalize{padding:24px}#filmstrip button>div{height:64px}#filmstrip svg{height:54px;width:43px}#share-help{min-height:0}}
 .identity #customise{border:1px solid #CDD2C7;border-radius:9px;padding:12px 16px}.identity #customise:hover{background:#E6EBE2;text-decoration:none}
+
+.quick-share{display:block;width:100%;text-align:center;margin-top:12px;font-size:13px;color:#55555c}

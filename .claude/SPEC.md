@@ -282,3 +282,17 @@ Owner accepted the critical UI review. Extend the existing implementation; no ne
 - [x] Exact runtime commit `de1d02e`: 66 tests, 3/6-slide real browser/export regressions, empty/4/5-slide states, caption-only fallback and clean tarball installation pass. Code/security review found no remaining required findings. Deliverables: outputs/tokenbill-reveal-v2/HANDOFF.md (chat workspace).
 
 Configured Supabase/SMTP/CAPTCHA/HTTPS, platform/Node support and launch gates above remain open. No remote browser mapping exists for TokenBill; local isolated Chrome is explicitly fallback evidence. No public release, push or live social posting is authorized by this refinement.
+
+
+## Final carousel polish, 11 December 2026
+
+Owner requested a simple finished result after rejecting extra behavior classifications. Keep the approved restaurant artifacts and eight-tier logic. Two fresh, isolated simulated feed readers inspected the six-slide contact sheet; both favored receipt/certificate and flagged API-value ambiguity. These are editorial hypotheses only, not customer evidence.
+
+- [x] Shorter slide copy and readable model names without merging model identities. Peak/cache calculations unchanged.
+- [x] Larger certificate character, title and roast; three sharper tier roasts. Keep the strong existing jokes.
+- [x] Explicit actual-payment distinction on bill/certificate. Existing optional public ranking and local-data scope unchanged.
+- [x] Bill + certificate two-page PDF shortcut, reusing existing export adapter. No new dependencies.
+- [x] 68 tests, actual browser PNG/fullPDF/ZIP/two-pagePDF, offline/empty/four/five-slide actions and private zero-external-request checks pass on staged implementation.
+- [ ] Final exact-commit package and visual handoff.
+
+All prior configured-service launch gates remain open. No remote browser mapping or live-service acceptance is claimed. Output plan and visual review: outputs/tokenbill-final/ in the chat workspace. Preserve earlier versions.
