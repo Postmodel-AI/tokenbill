@@ -296,3 +296,17 @@ Owner requested a simple finished result after rejecting extra behavior classifi
 - [x] Exact runtime445b6cd: committed browser checks, two-page PDF, clean-installed0.5.2 package and final visuals pass. Outputs/tokenbill-final/HANDOFF.md in chat workspace.
 
 All prior configured-service launch gates remain open. No remote browser mapping or live-service acceptance is claimed. Output plan and visual review: outputs/tokenbill-final/ in the chat workspace. Preserve earlier versions.
+
+
+## Owner correction: dollar-first TokenBill, 11 December 2026
+
+The owner rejected token-count-led sharing. Restore dollars as the main bill/certificate/report statistic, model cost shares and dollar peak-day logic. Keep actual tokens only as detail. Original Postmodel half-sun before TokenBill on every slide/report. Eight tiers stay cost-based. Default opt-in ranking becomes API value; existing explicit tokens board remains. API-equivalent valuation must not be presented as actual payments.
+
+- [x] Restore dollar hierarchy and consistent money-based stories/labels, no fake zero for unpriced histories.
+- [x] Embed original half-sun artwork in local/public output with correct SVG MIME.
+- [x] Read-only local counter scan found large-history argument overflow; replace spread insertion with loops. 140k regression passes. No prompts or raw logs saved.
+- [x] Independent decimal price/subtotal and token cross-total checks recorded locally; current local coverage incomplete, earlier200k not validated. Real user totals remain local and are not sent to Paper.
+- [x] 70 synthetic tests and code/security review; all-unpriced publication summary corrected.
+- [x] Stopped repeated sharing-panel test after two failures; owner approved focused diagnostic. Reproduced delayed close-event cancellation and fixed it. Before: prepared=false; after: prepared=true. Full browser run also completed, followed by final committed verification. Earlier PNG/PDF/ZIP/two-pagePDF exports are correct.
+
+No new dependencies, DB migration, push, publication or deployment. Live service acceptance remains open. Deliverables: outputs/tokenbill-spend-first in chat workspace.

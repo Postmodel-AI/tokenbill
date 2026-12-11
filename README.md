@@ -80,3 +80,8 @@ npm audit --omit=dev
 Tests use synthetic homes and injected auth responses. SQL integration scripts: `test/database-bootstrap.sql`, `web/supabase.sql`, `web/guest-sharing.sql`, `test/database.sql`, `test/database-guest.sql`. Run only in a disposable database with `psql -v ON_ERROR_STOP=1`. The bootstrap deliberately exposes a legacy fixture to verify the migration revokes access.
 
 The CLI uses exact-pinned jsPDF and JSZip for local exports. The server uses unmodified `@resvg/resvg-js` for public PNG previews (MPL-2.0); keep its notice. JSZip is used under its MIT option. The approved artwork and actual Host Grotesk/OFL fonts are bundled; static TTFs support the server rasterizer. See `THIRD-PARTY-NOTICES.md`. Node 18 is the declared minimum; platform/Node-version validation must be reported with each release.
+
+
+### Dollar-first presentation
+
+The bill and certificate lead with API-equivalent cost in USD; token totals are supporting detail. Menu shares and peak days use the same dollar metric. The original Postmodel half-sun precedes TokenBill. Public ranking defaults to API cost, with explicit opt-in and token ranking still available. Standard-rate valuation is not actual invoice or subscription spend. Incomplete pricing is labelled as a priced portion; completely unpriced usage never appears as a zero-dollar bill.

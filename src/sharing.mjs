@@ -1,6 +1,6 @@
+import {apiAmount,apiLabel} from './slides.mjs';
 export function reportCaption(data){
- const total=data.totals.totalTokens.toLocaleString('en-US');
- return (data.tier?'TokenBill gave me '+data.tier.name+'.\n“'+data.tier.roast+'”\n':'My '+data.year+' TokenBill.\n')+total+' recorded tokens.'+'\nRetained local usage'+(data.coverage.start?' from '+data.coverage.start+' to '+data.coverage.end:'')+'.\nWhat did you get?\nFind yours: https://github.com/snoopydoppy/tokenbill';
+ return (data.tier?'TokenBill gave me '+data.tier.name+'.\n“'+data.tier.roast+'”\n':'My '+data.year+' TokenBill.\n')+apiAmount(data)+' '+apiLabel(data).toLowerCase()+'.'+'\nRetained local usage'+(data.coverage.start?' from '+data.coverage.start+' to '+data.coverage.end:'')+'.\nWhat did you get?\nFind yours: https://github.com/snoopydoppy/tokenbill';
 }
 export function platformUrl(platform,caption){
  if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].trim()).slice(0,240).join(''),url:'https://github.com/snoopydoppy/tokenbill'});

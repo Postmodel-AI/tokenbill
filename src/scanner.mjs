@@ -65,7 +65,9 @@ export async function scanAll(options={}){
  // Include preceding years so the first selected-year event has a cumulative baseline.
  const codexFiles=['sessions','archived_sessions'].flatMap(folder=>filesIn(path.join(home,'.codex',folder)));options.onProgress?.({provider:'codex',files:codexFiles.length});
  for(const f of codexFiles)await ingest(f,'codex');
- entries.push(...claude.values(),...[...native.values()].filter(e=>e.day.startsWith(year+'-')&&e.day<=cutoff));const previous=new Map(),nativeSessions=new Set([...native.values()].map(e=>e.session));
+ for(const entry of claude.values())entries.push(entry);
+ for(const entry of native.values())if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)entries.push(entry);
+ const previous=new Map(),nativeSessions=new Set([...native.values()].map(e=>e.session));
  const nativeCoverage=new Map();
  for(const session of nativeSessions){const records=[...native.values()].filter(e=>e.session===session),legacy=[...codex.values()].filter(e=>e.session===session).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));const totals=emptyUsage();for(const e of records)for(const k of CATEGORIES)totals[k]+=e.usage[k];const last=legacy.at(-1);nativeCoverage.set(session,!last||CATEGORIES.every(k=>totals[k]===last.usage[k]));}
  for(const event of [...codex.values()].sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp))){

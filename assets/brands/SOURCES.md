@@ -7,3 +7,5 @@ Official brand packs downloaded 10 December 2026. Marks retained unmodified.
 }
 
 Postmodel uses the supplied original ink wordmark. TokenBill receipt mark is original project artwork. Platform marks belong to their respective owners; use here identifies the sharing destination, with no endorsement claim.
+
+TokenBill now uses the original Postmodel half-sun path and radial gradient from the owner-provided postmodel-design/assets/logo/sun-mark.svg. The hemisphere is preserved as the leading symbol; text is actual Host Grotesk. Receipt-shaped replacement icon retired at the owner's request,11 December2026.

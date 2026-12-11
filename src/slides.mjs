@@ -3,6 +3,8 @@ export const escapeXml=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'
 export const modelDisplayName=name=>String(name).replace(/^claude-(sonnet|opus|haiku)-(\d+)-(\d+)(?=-|$)/,(_,family,major,minor)=>'Claude '+family[0].toUpperCase()+family.slice(1)+' '+major+'.'+minor).replace(/^gpt-(\d+)-(\d+)(?=-|$)/,'GPT-$1.$2');
 export const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:n>0&&n<1?4:0});
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n.toLocaleString('en-US');
+export const apiAmount=data=>data.totals.totalTokens>0&&data.totals.unpricedTokens>=data.totals.totalTokens?'Unpriced':data.totals.apiCostUsd==null?'Not priced':usd(data.totals.apiCostUsd);
+export const apiLabel=data=>data.quality.complete?'API-equivalent cost':'Priced portion · API cost';
 export function makeSlides(data,prefs,assets,choices){
  const T=(x,y,text,size=36,weight=400,anchor='start',fill='#171717')=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text)}</text>`;
  const I=(file,x,y,w,h)=>assets[file]?`<image href="${assets[file]}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`:'';
@@ -11,36 +13,37 @@ export function makeSlides(data,prefs,assets,choices){
  const line=(y,x1=280,x2=842)=>`<path d="M${x1} ${y}H${x2}" stroke="#171717" opacity=".25"/>`;
  const wrap=body=>`<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="2700" viewBox="0 0 1122 1402"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']});font-weight:100 900}text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}</style>${body}</svg>`;
  const story=storyFor(data);
- const t=data.totals,tier=data.tier,cost=t.apiCostUsd==null?'Not priced':usd(t.apiCostUsd),complete=data.quality.complete;
- const label=complete?'API-equivalent value':'Priced portion only';
+ const t=data.totals,tier=data.tier,cost=apiAmount(data),complete=data.quality.complete;
+ const label=apiLabel(data);
  const coverage=data.coverage.start?`${data.coverage.start} to ${data.coverage.end}`:'No dated usage found';
- const brand=T(561,140,'TokenBill',42,500,'middle');
+ const brandAt=(x,y,size=42,centered=false,light=false)=>{const width=size*4.2,sun=size*.85,gap=size*.28,left=centered?x-(width+sun+gap)/2:x;return I('tokenbill-mark.svg',left,y-size*.56,sun,sun/2)+T(left+sun+gap,y,'TokenBill',size,500,'start',light?'#FBF8F3':'#171717');};
+ const brand=brandAt(561,140,42,true);
  const avatar=choices.find(a=>a.id===prefs.avatarId);
  const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):`<circle cx="${x+w/2}" cy="${y+w/2}" r="${w*.35}" fill="#13251B"/>`+T(x+w/2,y+w*.65,'>',w*.48,500,'middle','#FBF8F3');
  let bill=bg('background-bill.webp');
  const sourceRows=data.sources.slice(0,2);
- let receipt=T(58,160,'TokenBill',44,500)+T(642,160,data.year,36,400,'end')+T(58,245,'For all those “quick questions.”',29)+T(58,380,'All you can',94,600)+T(58,485,'prompt.',94,600);
- sourceRows.forEach((source,i)=>receipt+=T(58,565+i*52,source.label,32,500)+T(642,565+i*52,short(source.totalTokens),32,500,'end'));
+ let receipt=brandAt(58,160,44)+T(642,160,data.year,36,400,'end')+T(58,245,'For all those “quick questions.”',29)+T(58,380,'All you can',94,600)+T(58,485,'prompt.',94,600);
+ sourceRows.forEach((source,i)=>receipt+=T(58,565+i*52,source.label,32,500)+T(642,565+i*52,source.costUsd==null?'Not fully priced':usd(source.costUsd),32,500,'end'));
  const rowStart=sourceRows.length>1?680:630;
- const rows=[['Fresh input',t.inputTokens],['Cache reads',t.cacheReadTokens],...(t.cacheWriteTokens+t.cacheWriteLongTokens>0?[['Cache writes',t.cacheWriteTokens+t.cacheWriteLongTokens]]:[]),['Output',t.outputTokens||0]];
- rows.forEach(([label,value],i)=>receipt+=T(58,rowStart+i*47,label,28)+T(642,rowStart+i*47,short(value),28,400,'end'));
+ const rows=[['Active days',t.activeDays],['Average / active day',complete&&t.activeDays?usd(t.apiCostUsd/t.activeDays):'Unavailable']];
+ rows.forEach(([label,value],i)=>receipt+=T(58,rowStart+i*47,label,28)+T(642,rowStart+i*47,typeof value==='number'?value.toLocaleString('en-US'):value,28,400,'end'));
  const totalY=Math.min(955,rowStart+rows.length*47+76);
- receipt+=`<path d="M58 ${totalY-105}H642" stroke="#171717" opacity=".25"/>`+T(58,totalY,short(t.totalTokens),100,600)+T(58,totalY+48,'Recorded tokens',32,500)+T(58,totalY+86,t.totalTokens.toLocaleString('en-US')+' in retained logs',23)+T(58,1060,label+' · '+cost,25)+T(58,1090,'Standard rates, not actual payments.',22)+T(58,1160,t.activeDays+' active days · '+coverage,22)+logo(58,1220,170);
+ receipt+=`<path d="M58 ${totalY-105}H642" stroke="#171717" opacity=".25"/>`+T(58,totalY,cost,Math.min(108,584/(cost.length*.56)),600)+T(58,totalY+48,label,30,500)+T(58,totalY+86,'At standard API rates · USD',23)+T(58,1060,short(t.totalTokens)+' tokens processed',25)+T(58,1090,'Not subscription payments or an invoice.',22)+T(58,1160,coverage,22)+logo(58,1220,170);
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)">${receipt}</g>`;
- let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+' by recorded tokens',32,400,'middle');
- story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=modelDisplayName(row.label);const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,Math.round(row.tokens/(story.menuTotal||1)*100)+'%',112,600,'middle')+T(x,865,short(row.tokens)+' tokens',27,400,'middle')+`<rect x="${x-125}" y="925" width="${250*row.tokens/(story.menuTotal||1)}" height="18" rx="9" fill="#13251B"/>`;});
- if(story.menuOther)menu+=T(561,1080,(story.menuBy==='tool'?'Other tools':'Other models')+' · '+short(story.menuOther)+' tokens',28,400,'middle');
+ let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+' by API-equivalent cost',32,400,'middle');
+ story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=modelDisplayName(row.label);const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,Math.round(row.cost/(story.menuTotal||1)*100)+'%',112,600,'middle')+T(x,865,usd(row.cost),27,400,'middle')+`<rect x="${x-125}" y="925" width="${250*row.cost/(story.menuTotal||1)}" height="18" rx="9" fill="#13251B"/>`;});
+ if(story.menuOther)menu+=T(561,1080,(story.menuBy==='tool'?'Other tools':'Other models')+' · '+usd(story.menuOther),28,400,'middle');
  menu+=T(561,1190,'You have a usual now.',34,500,'middle')+logo(466,1250);
  const peak=story.peak;
- let biggest=bg('background-peak-day.webp')+T(561,225,'TokenBill',42,500,'middle')+T(561,330,'Your biggest day.',76,600,'middle');
- if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day,76,600,'middle')+T(561,730,short(peak.totalTokens),110,600,'middle')+T(561,800,'Recorded tokens that day',35,400,'middle')+T(561,955,peak.ratio.toFixed(1)+'× your median active day',40,500,'middle')+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
+ let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,330,'Your biggest day.',76,600,'middle');
+ if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day,76,600,'middle')+T(561,730,usd(peak.costUsd),Math.min(110,800/(usd(peak.costUsd).length*.56)),600,'middle')+T(561,800,'API-equivalent cost that day',35,400,'middle')+T(561,955,peak.ratio.toFixed(1)+'× median active-day cost',40,500,'middle')+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
  biggest+=logo(466,1220);
  const input=t.inputTokens+t.cacheReadTokens+t.cacheWriteTokens+t.cacheWriteLongTokens;
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
  const cacheLabel=percent==null?'—':percent===0&&t.cacheReadTokens>0?'<1%':percent===100&&t.cacheReadTokens<input?'>99%':percent+'%';
  const circumference=2*Math.PI*180;
  let cache=bg('background-cache.webp')+brand+T(561,330,'Reheated',84,600,'middle')+T(561,420,'context.',84,600,'middle')+`<circle cx="561" cy="780" r="180" fill="none" stroke="#DBDED7" stroke-width="50"/><circle cx="561" cy="780" r="180" fill="none" stroke="#13251B" stroke-width="50" stroke-dasharray="${circumference*story.cacheShare} ${circumference}" transform="rotate(-90 561 780)"/>`+T(561,815,cacheLabel,112,600,'middle')+T(561,1090,'of input tokens read from cache',32,400,'middle')+T(561,1170,'A strong commitment to déjà vu.',36,500,'middle')+logo(466,1280);
- let cert=bg('background-certificate.webp')+T(561,224,'TokenBill',32,500,'middle')+T(561,264,'House recognition · '+data.year,26,400,'middle','#55555C');
+ let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,'House recognition · '+data.year,26,400,'middle','#55555C');
  const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
  cert+=figure(218,390,340)+T(734,nameLines.length===1?590:545,nameLines[0],Math.min(94,340/Math.max(nameLines[0].length*.52,1)),600,'middle');
@@ -49,9 +52,9 @@ export function makeSlides(data,prefs,assets,choices){
  const words=roast.split(' '),roastLines=[''];for(const word of words){if((roastLines.at(-1)+' '+word).trim().length>34&&roastLines.length<2)roastLines.push(word);else roastLines[roastLines.length-1]=(roastLines.at(-1)+' '+word).trim();}
  roastLines.forEach((s,i)=>cert+=T(561,774+i*52,s,Math.min(40,760/Math.max(s.length*.48,1)),400,'middle'));
  const ranked=!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
- cert+=line(874)+T(561,ranked?930:943,short(t.totalTokens),64,500,'middle')+T(561,ranked?972:989,'Recorded tokens',30,400,'middle')+T(561,ranked?1012:1042,label+' · '+cost+' · not payments',23,400,'middle','#55555C');
+ cert+=line(874)+T(561,ranked?930:943,cost,Math.min(76,760/(cost.length*.56)),500,'middle')+T(561,ranked?972:989,label,28,400,'middle')+T(561,ranked?1012:1042,short(t.totalTokens)+' tokens · standard rates, not payments',22,400,'middle','#55555C');
  if(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
- let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+T(100,163,'TokenBill',42,500,'start','#FBF8F3')+T(100,345,'Token Tourist',96,600,'start','#FBF8F3')+T(100,462,'or Final Boss?',96,600,'start','#FBF8F3')+T(100,594,'Get your bill.',48,400,'start','#FBF8F3')+T(100,660,'Take your roast.',48,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1138,'Scan retained Claude Code / Codex logs locally.',31,400,'start','#FBF8F3')+T(100,1208,'github.com/snoopydoppy/tokenbill',35,500,'start','#FBF8F3')+logo(100,1277,190,true);
+ let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+brandAt(100,163,42,false,true)+T(100,345,'Token Tourist',96,600,'start','#FBF8F3')+T(100,462,'or Final Boss?',96,600,'start','#FBF8F3')+T(100,594,'Get your bill.',48,400,'start','#FBF8F3')+T(100,660,'Take your roast.',48,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1138,'Scan retained Claude Code / Codex logs locally.',31,400,'start','#FBF8F3')+T(100,1208,'github.com/snoopydoppy/tokenbill',35,500,'start','#FBF8F3')+logo(100,1277,190,true);
  const bodies={bill,menu,peak:biggest,cache,certificate:cert,'get-yours':closing},titles={bill:'Your bill',menu:'Your usual',peak:'Biggest day',cache:'Cache reuse',certificate:'Your certificate','get-yours':'Get yours'};
  return story.ids.map(id=>({id,title:titles[id],svg:wrap(bodies[id])}));
 }
