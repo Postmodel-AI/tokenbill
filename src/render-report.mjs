@@ -1,9 +1,12 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {randomBytes} from 'node:crypto';
 const script=name=>fs.readFileSync(fileURLToPath(new URL(name,import.meta.url)),'utf8').replace(/^export /gm,'');
 const json=x=>JSON.stringify(x).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-const dependency=name=>fs.readFileSync(fileURLToPath(new URL('../node_modules/'+name,import.meta.url)),'utf8').replace(/<\/script/gi,'<\\/script');
+const require=createRequire(import.meta.url);
+const dependency=name=>{const [pkg,...parts]=name.split('/');return fs.readFileSync(path.join(path.dirname(require.resolve(pkg+'/package.json')),...parts),'utf8').replace(/<\/script/gi,'<\\/script');};
 export function renderReport(data,preferences,assets,choices,runtime={local:false}){
  const nonce=randomBytes(18).toString('base64');
  const css=fs.readFileSync(fileURLToPath(new URL('report.css',import.meta.url)),'utf8');
