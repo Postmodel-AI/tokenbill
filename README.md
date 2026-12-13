@@ -4,26 +4,32 @@ Your recorded AI usage, served as a restaurant bill and a certificate worth shar
 
 ## Run it yourself
 
-From this checkout, with Node.js 18 or later:
+With Git and Node.js 18 or later, run these commands in a new directory:
 
 ```sh
+git clone https://github.com/snoopydoppy/tokenbill.git
+cd tokenbill
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
 
 The command reads supported logs on **this computer**, counts the recorded tokens, saves `~/tokenbill-YEAR.html` and opens your result in your default browser. Keep the terminal running while using the local preview. Ctrl+C closes it; it also expires after 15 idle minutes. No account is needed to see, customize or export your result.
 
-The GitHub README is the supported front door. A future release can offer a pinned `npx tokenbill@VERSION` command after that exact version is published and tested. This checkout is not proof the public npm package or GitHub main branch already contains it.
+The bare npm package named tokenbill belongs to another project. Use the GitHub checkout above.
+
+If older Codex sessions disappear, include your own backup with `node bin/tokenbill.mjs --codex-archive /path/to/sessions`. Use the same account. The scanner reconciles overlapping records before pricing. Only retained records can be counted. A provisional title never qualifies for the dollar ranking.
+
 
 ## Your result
 
-Browse your bill, certificate and the highlights supported by your records. The story contains three to six slides: the menu needs multiple tools or models, the peak needs at least five active days and 1.5× their median usage, and cache needs at least 20% input reuse. Personalize opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
+Browse your bill, certificate and the highlights supported by your records. The story contains three to six slides: the menu needs multiple tools or models, the peak needs at least five priced active days and 1.5× their median API cost, and cache needs at least 20% input reuse. Personalize opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
 
 Choose **Bill**, **Certificate** or **Carousel** before exporting. Individual cards download as **2160 × 2700 PNG**; the carousel downloads as a **three- to six-page PDF**. A visible **Bill + certificate** shortcut downloads a two-page PDF. More export options include **one ZIP** with all numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons keep that selection: individual cards prepare as PNG, full carousels as a LinkedIn PDF or an image ZIP for X/Instagram. Extract ZIP images before uploading. The buttons prepare the asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
 
 ```sh
 node bin/tokenbill.mjs --year 2026
 node bin/tokenbill.mjs --no-open       # Self-contained editable HTML; no server
+node bin/tokenbill.mjs --no-browser    # Protected local preview; open its URL yourself
 node bin/tokenbill.mjs --json          # Numeric report; no browser/preferences
 node bin/tokenbill.mjs --name Winston
 node bin/tokenbill.mjs --avatar neutral
@@ -35,7 +41,7 @@ Offline report edits can be retained using Save offline report. The live preview
 ## Real usage and calculated value
 
 - Claude Code: dated assistant records under `~/.claude/projects/**/*.jsonl`, deduplicated by request/message identity and streaming snapshots.
-- Codex: response-level usage, or conservative legacy cumulative deltas, under `~/.codex/sessions` and `~/.codex/archived_sessions`. Input/cache/output categories stay separate; reasoning already included in output is not counted twice.
+- Codex: response-level usage, or conservative legacy cumulative deltas, under `~/.codex/sessions` and `~/.codex/archived_sessions`. Input/cache/output categories stay separate; reasoning already included in output is not counted twice. Native records missing a model use explicit matching thread/turn metadata only. Ambiguous identities stay unpriced. Legacy prefixes are included only after category-by-category reconciliation against a native checkpoint.
 - The selected calendar year uses UTC dates. Previous-year baselines, copied histories, fork replay and counter resets have regression coverage. Undated/inconsistent records produce visible warnings.
 - Recorded totals cover retained supported logs, not deleted history, all devices, browser subscriptions or every AI provider. “Consistent” is not a guarantee of complete account history.
 - Usage completeness and pricing completeness are separate. Known token counts remain visible even if their model price or cache-duration split is unknown.
@@ -85,3 +91,10 @@ The CLI uses exact-pinned jsPDF and JSZip for local exports. The server uses unm
 ### Dollar-first presentation
 
 The bill and certificate lead with API-equivalent cost in USD; token totals are supporting detail. Menu shares and peak days use the same dollar metric. The original Postmodel half-sun precedes TokenBill. Public ranking defaults to API cost, with explicit opt-in and token ranking still available. Standard-rate valuation is not actual invoice or subscription spend. Incomplete pricing is labelled as a priced portion; completely unpriced usage never appears as a zero-dollar bill.
+
+
+### Hosted candidate
+
+`npm run build:web` prepares a fixed allowlist of public files. `vercel.json` sends requests to a Node function using the same tested app as `node web/server.mjs`; backend files and environment files are never copied into static output. Function assets include the original font and certificate artwork. `/healthz` reports process availability and whether required configuration is present; it does not prove a database/auth round-trip. Configure the dedicated Supabase target before treating the leaderboard as live. See `RELEASE.md`.
+
+CI checks declared Node18/20/22/24 on Linux/macOS, plus Windows CLI/export smoke on22/24. Windows smoke does not certify publication credential ACLs; Windows public participation remains experimental until those checks are completed. A configured workflow is not evidence that CI has run.

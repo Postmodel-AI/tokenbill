@@ -18,3 +18,31 @@
 
 /* Original Postmodel half-sun leads the TokenBill wordmark. */
 .tokenbill-mark{width:30px;height:15px;object-fit:contain;flex-shrink:0}.usage-summary strong{font-size:38px;line-height:44px}@media(max-width:740px){.tokenbill-mark{width:24px;height:12px}.usage-summary strong{font-size:28px;line-height:34px}}
+[hidden],.identity.waiting{display:none!important}
+.workspace{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);align-items:start}
+.stage-wrap{background:#13251b;border-radius:4px;padding:0;min-height:0}
+#stage svg{width:auto;height:min(60vh,680px);max-width:100%;display:block}
+#stage-label{display:none}
+aside{padding:clamp(16px,4vh,58px) 0}
+.identity{min-height:0;padding-bottom:24px}
+.identity h2{font-size:clamp(32px,3vw,52px);letter-spacing:-.04em}
+.identity #roast{font-size:20px;line-height:1.35}
+#formats{margin-top:22px}
+#formats summary{cursor:pointer;color:#55555c}
+#formats[open]>summary{font-size:14px}
+#formats .sharing{margin-top:16px}
+#bestof{display:none}
+#movie{margin-top:20px}
+#warnings:not(:empty){padding:8px 16px;font-size:14px}
+#paid{max-width:190px}
+@media(prefers-reduced-motion:no-preference){
+#stage>svg{animation:print-in .55s cubic-bezier(.2,.8,.2,1)}
+.identity:not(.waiting){animation:unveil .5s ease-out}
+.identity #roast{animation:unveil .4s .32s both}
+@keyframes print-in{from{clip-path:inset(0 0 100%);transform:translateY(-8px)}to{clip-path:inset(0)}}
+@keyframes unveil{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}#stage svg{height:auto;max-height:58vh}}
+#stage{min-height:0;padding:0;border-radius:4px}
+#stage svg{height:min(53vh,620px)}
+#filmstrip button>div{height:64px}#filmstrip svg{height:56px;width:45px}

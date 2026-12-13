@@ -1,0 +1,41 @@
+name: Build draft release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Exact package tag, for example v0.6.0
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: tokenbill-draft-release
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: 24
+          cache: npm
+      - name: Validate tag
+        run: node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('package.json')); if(!/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(process.env.RELEASE_TAG)||process.env.RELEASE_TAG!=='v'+p.version)throw new Error('Tag must match package version');"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --omit=dev
+      - run: npm run build:web
+      - name: Build assets
+        run: |
+          npm pack --ignore-scripts
+          git archive --format=zip --output=tokenbill-source.zip HEAD
+          sha256sum tokenbill-*.tgz tokenbill-source.zip > SHA256SUMS
+      - name: Create draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$RELEASE_TAG" tokenbill-*.tgz tokenbill-source.zip SHA256SUMS --draft --target "$GITHUB_SHA" --title "TokenBill $RELEASE_TAG" --notes-file RELEASE.md

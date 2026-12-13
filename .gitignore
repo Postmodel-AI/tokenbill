@@ -2,3 +2,9 @@ node_modules/
 .DS_Store
 tokenbill-*.html
 preview.html
+
+public/
+.env
+.env.*
+!.env.example
+*.tgz

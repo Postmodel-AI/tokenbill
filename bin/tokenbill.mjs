@@ -7,18 +7,20 @@ import {scanAll} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
 Usage: tokenbill [options]
+  --codex-archive <dir>   Include backed-up Codex JSONL sessions from this account
   --year <yyyy>   Calendar year, current year by default
   --subs <usd>    Your monthly subscription amount, optional and never assumed
   --months <n>    Months paid, otherwise recorded active months
   --git          Include optional local Git commit metadata (off by default)
   --no-git       Explicitly skip Git metadata
   --no-open      Save a self-contained, customisable offline report and exit
+  --no-browser   Start the local preview without launching a browser
   --json         Print numeric report JSON and exit
   --out <path>   Output HTML path
   --name <name>  Optional certificate display name
@@ -34,7 +36,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+(provider==='claude'?'Claude Code':'Codex')+' log files.');
  const data=await scanAll(opts);
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
- const choices=choicesFor(data.tier?.tier),loaded=loadPreferences(opts.home,data.tier?.tier);
+ const choices=choicesFor((data.tier??data.provisionalTier)?.tier),loaded=loadPreferences(opts.home,(data.tier??data.provisionalTier)?.tier);
  const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId},choices);
  const preferences={...loaded,...overrides};savePreferences(preferences.file,preferences.seed,overrides);
  const assets=embeddedAssets(choices),outPath=opts.out?path.resolve(opts.out):path.join(opts.home,'tokenbill-'+data.year+'.html');
@@ -44,8 +46,8 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
  console.log('Recorded coverage    : '+(data.coverage.start?data.coverage.start+' to '+data.coverage.end:'No dated usage found')); 
  console.log('API-equivalent value : $'+data.totals.apiCostUsd.toLocaleString('en-US',{maximumFractionDigits:4})+(data.quality.complete?'':' (priced portion only)'));
- console.log('Tier                 : '+(data.tier?data.tier.tier+'/8 · '+data.tier.name:'Unavailable until usage is complete and priced'));
- if(data.tier)console.log('Verdict              : '+data.tier.roast);
+ console.log('Tier                 : '+(data.tier?data.tier.tier+'/8 · '+data.tier.name:data.provisionalTier?'Provisional · '+data.provisionalTier.name:'Unavailable until usage is priced'));
+ if(data.tier||data.provisionalTier)console.log('Verdict              : '+(data.tier??data.provisionalTier).roast);
  console.log('Actual subscriptions : '+(data.totals.subPaidUsd==null?'Not supplied':'$'+data.totals.subPaidUsd));
  console.log('Saved report         : '+outPath);
  for(const w of data.warnings)console.log('Coverage notice      : '+w);
@@ -54,6 +56,6 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  console.log('Local preview        : '+preview.url+(opts.share?'&publish=1':''));
  console.log('Customise or download in your browser. Ctrl+C closes the preview; it also expires after 15 idle minutes.');
  const cmd=process.platform==='darwin'?'open':process.platform==='win32'?'cmd':'xdg-open',url=preview.url+(opts.share?'&publish=1':'');
- execFile(cmd,process.platform==='win32'?['/c','start','',url]:[url],error=>{if(error)console.log('Could not open a browser automatically. Use the local preview URL above.');});
+ if(!opts.noBrowser)execFile(cmd,process.platform==='win32'?['/c','start','',url]:[url],error=>{if(error)console.log('Could not open a browser automatically. Use the local preview URL above.');});
  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>preview.close().then(()=>process.exit(0)));
 }catch(error){console.error('TokenBill: '+error.message);process.exitCode=1;}

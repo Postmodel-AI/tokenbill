@@ -33,8 +33,8 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
    if(!same(root?url.searchParams.get('token'):req.headers['x-tokenbill-token'],token))return sendJson(res,403,{error:'Invalid local preview token'});
    if(req.method==='POST'&&req.headers.origin!==origin)return sendJson(res,403,{error:'Invalid request origin'});
    clearTimeout(timer);timer=setTimeout(()=>server.close(),idleMs);timer.unref();
-   if(root){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(renderReport(data,prefs,assets,choices,{local:true,token}));return;}
-   if(url.pathname==='/api/auth/status'&&req.method==='GET'){if(auth&&auth.expires<=Date.now())auth=null;if(!auth&&identity)auth=await identity.current();const entries=auth?await remote('/api/mine?year='+data.year):[];return sendJson(res,200,{configured:!!service,destination:service?new URL(service).origin:null,authenticated:!!auth,publishedId,entries});}
+   if(root){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(renderReport(data,prefs,assets,choices,{local:true,token,configured:!!service}));return;}
+   if(url.pathname==='/api/auth/status'&&req.method==='GET'){if(auth&&auth.expires<=Date.now())auth=null;if(!auth&&identity)auth=await identity.current();const entries=auth?await remote('/api/mine?year='+data.year):[];return sendJson(res,200,{configured:!!service,destination:service||null,authenticated:!!auth,publishedId,entries});}
    if(req.method!=='POST')return sendJson(res,405,{error:'Method not allowed'});
    const body=await readJson(req);
    if(url.pathname==='/api/preferences'){prefs=cleanPreferences(body,choices);savePreferences(preferences.file,preferences.seed,prefs);write();return sendJson(res,200,{saved:true});}
@@ -64,7 +64,7 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
      if(url.pathname==='/api/delete'){const id=body.id||publishedId;if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw new Error('Choose an owned entry to remove');await remote('/api/delete',{id});if(id===publishedId)publishedId=null;return sendJson(res,200,{deleted:true});}
      if(body.guest===true?!(data.tokenLeaderboardEligible??data.leaderboardEligible):!data.leaderboardEligible)throw new Error('Complete recorded usage is required');
      if(typeof body.visibility?.publicReceipt!=='boolean'||typeof body.visibility?.leaderboard!=='boolean'||(!body.visibility.publicReceipt&&!body.visibility.leaderboard))throw new Error('Select exactly which publication options you consent to before uploading');
-     const result=await remote('/api/submit',{schemaVersion:body.guest===true?3:data.schemaVersion,...(body.guest===true?{usageDefinitionVersion:data.usageDefinitionVersion,metric:body.metric||'tokens'}:{}),pricingVersion:data.pricingVersion,year:data.year,coverage:data.coverage,aggregates:body.guest===true?data.usageAggregates:data.aggregates,avatarId:prefs.avatarId,handle:body.handle,scope:body.scope,visibility:body.visibility});
+     const result=await remote('/api/submit',{schemaVersion:body.guest===true?3:data.schemaVersion,...(body.guest===true?{usageDefinitionVersion:data.usageDefinitionVersion,metric:body.metric||'tokens'}:{}),pricingVersion:data.pricingVersion,year:data.year,coverage:data.coverage,aggregates:body.guest===true?data.usageAggregates:data.aggregates,avatarId:data.provisionalTier?"neutral":prefs.avatarId,handle:body.handle,scope:body.scope,visibility:body.visibility});
      if(result.url){const u=new URL(result.url);if(u.origin!==new URL(service).origin)throw new Error('Unexpected public receipt location');}
      publishedId=result.id;return sendJson(res,200,result);
     }finally{busy=false;}

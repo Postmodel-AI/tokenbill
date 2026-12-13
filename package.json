@@ -1,6 +1,6 @@
 {
   "name": "tokenbill",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",
@@ -39,7 +39,8 @@
   "scripts": {
     "start": "node bin/tokenbill.mjs",
     "test": "node --test test/*.test.mjs",
-    "serve": "node web/server.mjs"
+    "serve": "node web/server.mjs",
+    "build:web": "node scripts/build-web.mjs"
   },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",

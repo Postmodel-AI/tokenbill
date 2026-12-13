@@ -10,7 +10,7 @@ import {scanGitCommits} from './git.mjs';
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
 function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&e.name.endsWith('.jsonl'))out.push(p);}return out.sort();}
-async function* records(file,onError){const stream=fs.createReadStream(file,{encoding:'utf8'});const lines=readline.createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of lines){if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;if(line.length>16*1024*1024){onError();continue;}try{yield JSON.parse(line);}catch{onError();}}}catch{onError();}finally{lines.close();stream.destroy();}}
+async function* records(file,onError){const stream=fs.createReadStream(file,{encoding:'utf8'});const lines=readline.createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of lines){if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;if(line.length>16*1024*1024){onError('oversizedLines');continue;}try{yield JSON.parse(line);}catch{onError('malformedLines');}}}catch{onError('unreadableFiles');}finally{lines.close();stream.destroy();}}
 function dayOf(timestamp){if(typeof timestamp!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(timestamp))return null;const t=Date.parse(timestamp);return Number.isFinite(t)?new Date(t).toISOString().slice(0,10):null;}
 function claudeUsage(raw){
  const detailed=raw.cache_creation,short=detailed?.ephemeral_5m_input_tokens??0,long=detailed?.ephemeral_1h_input_tokens??0;
@@ -25,9 +25,10 @@ export async function scanAll(options={}){
  const home=options.home||os.homedir(),year=Number(options.year??new Date().getFullYear());
  if(!Number.isInteger(year)||year<2020||year>new Date().getFullYear())throw new Error('Select a year from 2020 through the current year');
  const cutoff=(options.now?new Date(options.now):new Date()).toISOString().slice(0,10);
- const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set();let incomplete=false;
+ const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set(),turnModels=new Map();let incomplete=false,recoveredModelRecords=0,legacyPrefixRecords=0;
  const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
- const corrupt=()=>warn('Some usage records could not be read; totals cover readable records only.');
+ const recordIssues={malformedLines:0,oversizedLines:0,unreadableFiles:0,invalidUsageRecords:0};
+ const corrupt=(reason='invalidUsageRecords')=>{recordIssues[reason]++;warn('Some usage records could not be read; totals cover readable records only.');};
  async function ingest(file,provider){let model=null,session=path.basename(file),sessionIdentified=false;
   for await(const row of records(file,corrupt)){
    if(provider==='claude'){
@@ -44,11 +45,17 @@ export async function scanAll(options={}){
     }catch{corrupt();}
    }else{
     if(row.type==='session_meta'&&row.payload?.id&&!sessionIdentified){sessionIdentified=true;session=String(row.payload.id);metadata.set(session,row.payload);if(row.payload.forked_from_id)forks.add(session);}
-    if(row.type==='turn_context')model=row.payload?.model||null;
+    if(row.type==='turn_context'){
+     model=row.payload?.model||null;
+     if(sessionIdentified&&typeof row.payload?.turn_id==='string'&&typeof model==='string'&&model){const key=JSON.stringify([session,row.payload.turn_id]),set=turnModels.get(key)||new Set();set.add(model);turnModels.set(key,set);}
+    }
     const record=row.payload;
     if(record?.response_id&&record?.usage&&record?.thread_id){
      if(sessionIdentified&&String(record.thread_id)!==session){if(dayOf(row.timestamp)?.startsWith(year+'-'))warn('Inherited Codex response history was excluded; its original thread records are required.');continue;}
-     try{const usage=codexUsage(record.usage),day=dayOf(row.timestamp);if(!day)throw new Error('Missing native usage timestamp');const old=native.get(record.response_id);const next={session:String(record.thread_id),timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model:record.model,usage,priced:!usage.cacheWriteTokens};if(old&&(old.model!==next.model||JSON.stringify(old.usage)!==JSON.stringify(next.usage)))warn('Conflicting response-level usage was found.');if(!old||Date.parse(next.timestamp)<Date.parse(old.timestamp))native.set(record.response_id,next);}catch{corrupt();}continue;
+     try{const usage=codexUsage(record.usage),day=dayOf(row.timestamp);if(!day)throw new Error('Missing native usage timestamp');const old=native.get(record.response_id);const next={session:String(record.thread_id),turnId:typeof record.turn_id==='string'?record.turn_id:null,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model:record.model||null,usage,priced:!usage.cacheWriteTokens};
+      if(old){if(old.ambiguousModel)next.ambiguousModel=true;const same=old.session===next.session&&JSON.stringify(old.usage)===JSON.stringify(next.usage);if(!same)warn('Conflicting response-level usage was found.');if(old.model&&next.model&&old.model!==next.model){warn('Conflicting response-level model metadata was found.');old.ambiguousModel=true;next.ambiguousModel=true;}if(old.turnId&&next.turnId&&old.turnId!==next.turnId){warn('Conflicting response-level turn metadata was found.');old.ambiguousModel=true;next.ambiguousModel=true;}if(same){next.model=old.model||next.model;old.model=next.model;next.turnId=old.turnId||next.turnId;old.turnId=next.turnId;}}
+      if(!old||Date.parse(next.timestamp)<Date.parse(old.timestamp))native.set(record.response_id,next);
+     }catch{corrupt();}continue;
     }
     if(row.payload?.type!=='token_count')continue;
     const raw=row.payload?.info?.total_token_usage;if(!raw)continue;
@@ -63,15 +70,34 @@ export async function scanAll(options={}){
  const claudeFiles=filesIn(path.join(home,'.claude','projects'));options.onProgress?.({provider:'claude',files:claudeFiles.length});
  for(const f of claudeFiles)await ingest(f,'claude');
  // Include preceding years so the first selected-year event has a cumulative baseline.
- const codexFiles=['sessions','archived_sessions'].flatMap(folder=>filesIn(path.join(home,'.codex',folder)));options.onProgress?.({provider:'codex',files:codexFiles.length});
+ const codexFiles=['sessions','archived_sessions'].flatMap(folder=>filesIn(path.join(home,'.codex',folder)));if(options.codexArchive){
+  const archive=path.resolve(options.codexArchive);
+  if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
+  const extra=filesIn(archive);
+  if(!extra.length)throw Error('No JSONL files in the Codex archive');
+  codexFiles.push(...extra);
+ }
+ options.onProgress?.({provider:'codex',files:codexFiles.length});
  for(const f of codexFiles)await ingest(f,'codex');
+ for(const entry of native.values()){
+  if(entry.ambiguousModel){entry.model=null;continue;}
+  if(!entry.model&&entry.turnId){const candidates=turnModels.get(JSON.stringify([entry.session,entry.turnId]));if(candidates?.size===1){entry.model=[...candidates][0];if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)recoveredModelRecords++;}}
+ }
  for(const entry of claude.values())entries.push(entry);
  for(const entry of native.values())if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)entries.push(entry);
  const previous=new Map(),nativeSessions=new Set([...native.values()].map(e=>e.session));
  const nativeCoverage=new Map();
- for(const session of nativeSessions){const records=[...native.values()].filter(e=>e.session===session),legacy=[...codex.values()].filter(e=>e.session===session).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));const totals=emptyUsage();for(const e of records)for(const k of CATEGORIES)totals[k]+=e.usage[k];const last=legacy.at(-1);nativeCoverage.set(session,!last||CATEGORIES.every(k=>totals[k]===last.usage[k]));}
+ const nativeBySession=new Map(),legacyBySession=new Map();
+ for(const e of native.values()){const a=nativeBySession.get(e.session)||[];a.push(e);nativeBySession.set(e.session,a);}
+ for(const e of codex.values()){const a=legacyBySession.get(e.session)||[];a.push(e);legacyBySession.set(e.session,a);}
+ for(const session of nativeSessions){
+  const records=nativeBySession.get(session).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)),legacy=(legacyBySession.get(session)||[]).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));
+  const first=Date.parse(records[0].timestamp),prefix=legacy.filter(e=>Date.parse(e.timestamp)<first).at(-1),totals=prefix?{...prefix.usage}:emptyUsage();let index=0,matched=false,lastMatched=!legacy.length;
+  for(const checkpoint of legacy){if(Date.parse(checkpoint.timestamp)<first)continue;while(index<records.length&&Date.parse(records[index].timestamp)<=Date.parse(checkpoint.timestamp)){for(const k of CATEGORIES)totals[k]+=records[index].usage[k];index++;}lastMatched=!forks.has(session)&&CATEGORIES.every(k=>totals[k]===checkpoint.usage[k]);matched=matched||lastMatched;}
+  nativeCoverage.set(session,{reconciled:lastMatched,first,includePrefix:!!prefix&&matched});
+ }
  for(const event of [...codex.values()].sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp))){
-  if(nativeSessions.has(event.session)){if(!nativeCoverage.get(event.session)&&event.day.startsWith(year+'-'))warn('Mixed native and legacy Codex history: only response-level records were included.');continue;}
+  if(nativeSessions.has(event.session)){const coverage=nativeCoverage.get(event.session);if(!coverage.reconciled&&event.day.startsWith(year+'-'))warn('Mixed native and legacy Codex history has an unreconciled gap; only reconciled prefix and response-level records were included.');if(!coverage.includePrefix||Date.parse(event.timestamp)>=coverage.first)continue;}
   if(forks.has(event.session)){if(event.day.startsWith(year+'-'))warn('Inherited Codex fork counters were excluded to prevent replay inflation.');continue;}
   const prev=previous.get(event.session)||emptyUsage(),totalInput=u=>u.inputTokens+u.cacheReadTokens+u.cacheWriteTokens;
   if(!previous.has(event.session)&&event.day.startsWith(year+'-')){const created=dayOf(metadata.get(event.session)?.timestamp);if(!created||!created.startsWith(year+'-')){previous.set(event.session,event.usage);warn('A Codex session has no dated starting baseline; its first cumulative record was excluded.');continue;}}
@@ -85,7 +111,7 @@ export async function scanAll(options={}){
   let priced=event.priced;
   if(event.last){try{const last=codexUsage(event.last);if(CATEGORIES.some(k=>last[k]!==u[k]))priced=false;}catch{priced=false;}}
   else if(contextBand(event.model,u)==='long')priced=false;
-  entries.push({...event,usage:u,priced});
+  entries.push({...event,usage:u,priced});if(nativeSessions.has(event.session))legacyPrefixRecords++;
  }
  if(options.ssh){if(!/^[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,200}$/.test(options.ssh))throw new Error('Invalid SSH host');warn('SSH cache merging is disabled: dated request records are required to avoid double counting.');}
  const present=new Set(entries.map(e=>e.provider));
@@ -119,5 +145,5 @@ export async function scanAll(options={}){
  if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
  const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
  const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
- return {schemaVersion:2,usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,scope:'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
+ return {schemaVersion:2,usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }

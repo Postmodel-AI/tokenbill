@@ -1,7 +1,7 @@
 // USD per million, standard valuation snapshot, not historical invoices.
 // Sources checked 2026-12-10: platform.claude.com/docs/en/about-claude/pricing;
 // developers.openai.com/api/docs/models/{gpt-5-codex,gpt-5.1-codex-max,gpt-5.2,gpt-5.4,gpt-6.1-sol,gpt-6.2-astra}.
-export const PRICING_VERSION='standard-usd-2026-12-10-v1';
+export const PRICING_VERSION='standard-usd-2026-12-11-v2';
 export const CATEGORIES=['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','cacheWriteLongTokens'];
 const table={};
 function add(names,rates,threshold=null,long=null){for(const n of names.split(','))table[n]={rates,threshold,long};}
@@ -22,6 +22,11 @@ add('gpt-5.2',[1.75,14,.175,null,null]);
 add('gpt-5.4',[2.5,15,.25,null,null],272000,[5,22.5,.5,null,null]);
 add('gpt-6.1-sol,gpt-6.2-sol',[2,10,.1,2.5,5],272000,[4,15,.2,5,10]);
 add('gpt-6.2-astra',[8,40,.4,10,20],272000,[16,60,.8,20,40]);
+// Observed legacy models, verified against official model pages on 2026-12-11.
+add('gpt-6-astra',[10,50,1,12.5,25],272000,[20,75,2,25,50]);
+add('gpt-6-sol',[2,10,.2,2.5,5],272000,[4,15,.4,5,10]);
+add('gpt-6-luna',[.1,.5,.01,.125,.25],272000,[.2,.75,.02,.25,.5]);
+add('gpt-6.1-terra',[1,5,.05,1.25,2.5],272000,[2,7.5,.1,2.5,5]);
 export function canonicalModel(name){return String(name||'').toLowerCase().replace(/^(anthropic|openai)\//,'').replace(/-\d{4}-?\d{2}-?\d{2}$/,'');}
 export function getRate(model){return table[canonicalModel(model)]||null;}
 export function validateUsage(usage){const out={};for(const k of CATEGORIES){const n=usage[k]??0;if(!Number.isSafeInteger(n)||n<0)throw new Error('Invalid token count: '+k);out[k]=n;}if(!Number.isSafeInteger(Object.values(out).reduce((a,b)=>a+b,0)))throw new Error('Token total exceeds safe integer');return out;}
