@@ -13,3 +13,15 @@ test('Postmodel mount serves its own URLs and preserves API filters',async t=>{
  assert.equal((await (await fetch(base+'/tokenbill/api/leaderboard?year=2026')).json()).year,2026);
  assert.equal((await fetch(base+'/tokenbill/.env')).status,404);
 });
+
+test('mounted landing page serves a pinned install and hides the unconfigured board',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill')).text();
+ const command=html.match(/<code id="install">([^<]+)<\/code>/)[1];
+ assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/snoopydoppy\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill$/);
+ assert.match(html,/hidden id="board"/);
+ for(const [,asset] of html.matchAll(/(?:src|href)="(\/tokenbill\/[^"]+)"/g)){
+  assert.equal((await fetch(base+asset)).status,200,asset);
+ }
+ assert.equal((await (await fetch(base+'/tokenbill/healthz')).json()).configured,false);
+});
