@@ -21,7 +21,9 @@ export function makeSlides(data,prefs,assets,choices){
  const avatar=choices.find(a=>a.id===prefs.avatarId);
  const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):`<circle cx="${x+w/2}" cy="${y+w/2}" r="${w*.35}" fill="#13251B"/>`+T(x+w/2,y+w*.65,'>',w*.48,500,'middle','#FBF8F3');
  let bill=bg('background-bill.webp');
- const sourceRows=data.sources.slice(0,2);
+ const rankedTools=[...data.sources].sort((a,b)=>(b.pricedCostUsd??b.costUsd)-(a.pricedCostUsd??a.costUsd));
+ const rest=rankedTools.slice(1);
+ const sourceRows=rankedTools.length<=2?data.sources:[rankedTools[0],{label:rest.length+' other tools',pricedCostUsd:rest.reduce((n,r)=>n+(r.pricedCostUsd??r.costUsd??0),0)}];
  const fit=(value,max=106)=>Math.min(max,565/(value.length*.59));
  let receipt=brandAt(58,156,46)+T(642,156,data.year,35,500,'end')+T(58,228,data.demo?'Sample bill · '+coverage:coverage,26);
  receipt+=T(58,366,'My AI bill',84,600)+T(58,448,'at API rates',84,600);

@@ -2,6 +2,10 @@
 
 Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
 
+## Local multi-tool preview
+
+See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CLI and API imports. These changes require this checkout. The public command below runs an earlier revision.
+
 ## Run it yourself
 
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
@@ -72,7 +76,7 @@ Offline report edits can be retained using Save offline report. The live preview
 
 ## Privacy
 
-The parser reads local JSONL files that may contain conversations to extract counters. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
+The parser reads local JSON, JSONL, CSV and SQLite records that may contain conversations to extract counters. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
 
 The local preview binds only to `127.0.0.1`, requires a random access token and checks host/origin for mutations. Its private URL is not a share link. Exported reports contain neither the live preview token nor publication credentials. On POSIX, reports/preferences use owner-only files; publication credentials live separately in an owner-only, destination-specific auth store. Credentials are not encrypted at rest; Windows ACL behavior still needs platform testing. Do not copy the auth store into a public report or repository.
 

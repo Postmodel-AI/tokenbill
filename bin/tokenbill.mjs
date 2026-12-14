@@ -3,17 +3,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
+import {labels} from '../src/tools.mjs';
 import {scanAll,inspectSources} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--by-model':'byModel','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
 Usage: tokenbill [options]
-  --dry-run      Count JSONL files without reading contents or saving a report
+  --by-model     Print a local breakdown by model and price coverage
+  --dry-run      Count supported files without reading contents or saving a report
+  --cursor-csv <file>     Import a Cursor usage CSV with token counts
+  --usage-jsonl <file>    Import normalized direct API requests (see README)
   --include-home <dir>    Combine this computer with your mounted home or backup
   --codex-archive <dir>   Include backed-up Codex JSONL sessions from this account
   --year <yyyy>   Calendar year, current year by default
@@ -39,13 +43,13 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
   if(opts.json)console.log(JSON.stringify(info));
   else{
    console.log('TokenBill · file inventory only · all years');
-   for(const source of info.sources)console.log(source.root+' · '+source.files+' JSONL files');
+   for(const source of info.sources)console.log(source.root+' · '+source.files+' files');
    console.log('No file contents read. No report saved. Remove --dry-run to calculate your bill.');
   }
   process.exit(0);
  }
- if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions');if(opts.includeHome)console.log('Also checking your second home for both tools.');console.log('Reading recorded counters locally…');}
- opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+(provider==='claude'?'Claude Code':'Codex')+' log files.');
+ if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
+ opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+labels[provider]+' log files.');
  const data=await scanAll(opts);
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
  const choices=choicesFor((data.tier??data.provisionalTier)?.tier),loaded=loadPreferences(opts.home,(data.tier??data.provisionalTier)?.tier);
@@ -54,6 +58,15 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  const assets=embeddedAssets(choices),outPath=opts.out?path.resolve(opts.out):path.join(opts.home,'tokenbill-'+data.year+'.html');
  fs.mkdirSync(path.dirname(outPath),{recursive:true});fs.writeFileSync(outPath,renderReport(data,preferences,assets,choices),{mode:0o600});
  fs.chmodSync(outPath,0o600);
+ if(!data.totals.totalTokens)console.log('No recorded counters. Check --year and --dry-run. Browser chats alone have no billable token logs.');
+ if(opts.byModel){
+  console.table([...data.topModels].sort((a,b)=>b.pricedCostUsd-a.pricedCostUsd).map(m=>({
+   Model:m.model.replace(/[^a-z0-9._/-]/gi,'?').slice(0,100),
+   Tokens:m.totalTokens,Unpriced:m.unpricedTokens,
+   'Priced USD':m.totalTokens===m.unpricedTokens?'—':m.pricedCostUsd.toFixed(2)
+  })));
+ }else for(const m of data.topModels.filter(m=>m.unpricedTokens).sort((a,b)=>b.unpricedTokens-a.unpricedTokens).slice(0,5))
+  console.log('Unpriced · '+m.model.replace(/[^a-z0-9._/-]/gi,'?').slice(0,100)+' · '+m.unpricedTokens.toLocaleString('en-US')+' tokens');
  console.log('Year                 : '+data.year);
  console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
  console.log('Recorded coverage    : '+(data.coverage.start?data.coverage.start+' to '+data.coverage.end:'No dated usage found')); 

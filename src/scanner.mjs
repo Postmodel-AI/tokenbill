@@ -1,3 +1,4 @@
+import {labels,toolFolders,scanTools} from './tools.mjs';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import {pipeline} from 'node:stream/promises';
@@ -12,21 +13,22 @@ import {scanGitCommits} from './git.mjs';
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
 function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&/\.jsonl(?:\.zst)?$/.test(e.name))out.push(p);}return out.sort();}
-function sessionFolders(home,includeHome){
+function sessionFolders(home,includeHome,options){
  const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
  const folders=(base,label)=>roots.map(dir=>({
   root:label+dir,provider:dir.startsWith('.claude')?'claude':'codex',
   files:filesIn(path.join(base,dir))
  }));
- const local=folders(home,'~/');
+ const local=[...folders(home,'~/'),...toolFolders(home,'~/',options)];
  if(!includeHome)return local;
- const extra=folders(path.resolve(includeHome),'Second computer / ');
- if(!extra.some(s=>s.files.length))throw Error('No supported sessions in the second home. Choose the folder containing .claude or .codex.');
+ const extra=[...folders(path.resolve(includeHome),'Second computer / '),...toolFolders(path.resolve(includeHome),'Second computer / ')];
+ if(!extra.some(s=>s.files.length))throw Error('No supported sessions in the second home. Choose the home folder containing supported tool histories.');
  return [...local,...extra];
 }
 // Directory metadata only. Never return individual session names or absolute paths.
-export function inspectSources({home,codexArchive,includeHome}){
- const sources=sessionFolders(home,includeHome).map(({root,files})=>({root,files:files.length}));
+export function inspectSources(options){
+ const {home,codexArchive,includeHome}=options;
+ const sources=sessionFolders(home,includeHome,options).map(({root,files})=>({root,files:files.length}));
  if(codexArchive){
   const archive=path.resolve(codexArchive);
   if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
@@ -111,7 +113,7 @@ export async function scanAll(options={}){
    }
   }
  }
- const folders=sessionFolders(home,options.includeHome);
+ const folders=sessionFolders(home,options.includeHome,options);
  const byTool=provider=>folders.filter(f=>f.provider===provider).flatMap(f=>f.files);
  const claudeFiles=byTool('claude');options.onProgress?.({provider:'claude',files:claudeFiles.length});
  for(const f of claudeFiles)await ingest(f,'claude');
@@ -160,9 +162,13 @@ export async function scanAll(options={}){
   entries.push({...event,usage:u,priced});if(nativeSessions.has(event.session))legacyPrefixRecords++;
  }
  if(options.ssh){if(!/^[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,200}$/.test(options.ssh))throw new Error('Invalid SSH host');warn('SSH cache merging is disabled: dated request records are required to avoid double counting.');}
+ for(const row of await scanTools(folders,{year,cutoff,warn,onProgress:options.onProgress}))entries.push(row);
  const present=new Set(entries.map(e=>e.provider));
  if(fs.existsSync(path.join(home,'.claude','stats-cache.json'))&&!present.has('claude'))warn('Lifetime Claude cache totals were excluded; dated request logs are required.');
  if(fs.existsSync(path.join(home,'.t3','userdata','usage-summary-cache-v1.json')))warn('T3 summary currency totals were excluded; native request logs are used where available.',!present.size);
+ if(!present.has('cursor')&&[home,options.includeHome].some(base=>base&&fs.existsSync(path.join(base,'.cursor'))))
+  warn('Cursor detected but no dated Cursor usage counted. Export a usage CSV and rerun with --cursor-csv <file>.',false);
+ if(options.usageJsonl)warn('Direct API import: check for overlap with coding tools. Imported requests stay out of public rankings.');
  const rows=new Map(),allRows=new Map(),daily=new Map(),models=new Map(),sources=new Map();let turns=0,unpricedTokens=0,totalTokens=0;
  const tokens=emptyUsage();
  for(const entry of entries){
@@ -175,7 +181,7 @@ export async function scanAll(options={}){
   for(const k of CATEGORIES)all[k]+=usage[k];all.pricingKnown=all.pricingKnown&&known;
   if(known){let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=usage[k];}
   else{unpricedTokens+=count;warn('Some usage has unknown models, cache duration or unsupported pricing and is excluded from cost.',false);}
-  for(const [map,group,extra] of [[daily,entry.day,{day:entry.day}],[models,model,{model}],[sources,entry.provider,{provider:entry.provider,label:entry.provider==='claude'?'Claude Code':'Codex'}]]){
+  for(const [map,group,extra] of [[daily,entry.day,{day:entry.day}],[models,model,{model}],[sources,entry.provider,{provider:entry.provider,label:labels[entry.provider]}]]){
    let v=map.get(group);if(!v){v={...extra,costUsd:0,pricedCostUsd:0,totalTokens:0,unpricedTokens:0,turns:0};map.set(group,v);}
    v.pricedCostUsd+=known?priced.costUsd:0;v.totalTokens+=count;v.turns++;
    if(!known){v.unpricedTokens+=count;v.costUsd=null;}else if(v.costUsd!=null)v.costUsd+=priced.costUsd;

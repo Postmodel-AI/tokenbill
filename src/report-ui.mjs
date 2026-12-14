@@ -128,6 +128,18 @@ if(DATA.warnings.length){
  link.textContent='See details ↗';link.onclick=()=>{$('method-details').open=true;$('method-details').scrollIntoView()};
  $('warnings').append('Partial history. '+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
 }
+const missing=(DATA.topModels||[]).filter(m=>m.unpricedTokens>0).sort((a,b)=>b.unpricedTokens-a.unpricedTokens);
+if(missing.length){
+ const details=document.createElement('details'),summary=document.createElement('summary');
+ summary.textContent='Excluded from the price · '+missing.length+' model labels';
+ details.append(summary);
+ for(const m of missing){
+  const line=document.createElement('p');
+  line.textContent=m.model+' · '+m.unpricedTokens.toLocaleString('en-US')+' unpriced tokens';
+  details.append(line);
+ }
+ $('cost-lines').append(details);
+}
 if(AUDIT.length){
  $('price-audit').hidden=false;
  for(const values of AUDIT.sort((a,b)=>b[5]-a[5])){

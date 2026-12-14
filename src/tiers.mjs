@@ -25,21 +25,21 @@ export const TIERS = [
     "id": "senior-token-burner",
     "min": 20000,
     "name": "Senior Token Burner",
-    "roast": "“Make it shorter” is getting expensive."
+    "roast": "Your “tiny fix” has its own changelog."
   },
   {
     "tier": 5,
     "id": "chief-token-officer",
     "min": 50000,
     "name": "Chief Token Officer",
-    "roast": "Your AI would like a raise."
+    "roast": "You asked AI to make it shorter. The receipt is still printing."
   },
   {
     "tier": 6,
     "id": "token-tycoon",
     "min": 100000,
     "name": "Token Tycoon",
-    "roast": "The cloud sends you a birthday card."
+    "roast": "Your side project needs a finance department."
   },
   {
     "tier": 7,
@@ -53,7 +53,7 @@ export const TIERS = [
     "id": "final-boss",
     "min": 500000,
     "name": "The Final Boss",
-    "roast": "The next data centre should be named after you."
+    "roast": "The cloud checks your calendar before scheduling maintenance."
   }
 ];
 export function getTier(cost) {
