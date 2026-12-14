@@ -1,7 +1,7 @@
 {
   "name": "tokenbill",
-  "version": "0.2.0",
-  "description": "See what your flat AI subscriptions would have cost on API billing. 100% local, zero uploads.",
+  "version": "0.6.0",
+  "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -10,9 +10,18 @@
   "files": [
     "bin/",
     "src/",
-    "assets/",
+    "assets/avatars.json",
+    "assets/avatars/*.webp",
+    "assets/background-*.webp",
+    "assets/grass-still.jpg",
+    "assets/host-grotesk.woff2",
+    "assets/OFL.txt",
+    "assets/postmodel-logo*.png",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "assets/brands/",
+    "assets/tokenbill-mark.svg"
   ],
   "keywords": [
     "ai",
@@ -28,6 +37,14 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "start": "node ./bin/tokenbill.mjs"
+    "start": "node bin/tokenbill.mjs",
+    "test": "node --test test/*.test.mjs",
+    "serve": "node web/server.mjs",
+    "build:web": "node scripts/build-web.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "jspdf": "4.2.1",
+    "jszip": "3.10.2"
   }
 }

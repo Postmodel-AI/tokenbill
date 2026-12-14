@@ -1,0 +1,27 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import http from 'node:http';
+import {createWebHandler} from '../web/app.mjs';import {createVercelHandler} from '../api/index.mjs';
+async function serve(t,handler){const s=http.createServer(handler);await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>s.close(r)));return 'http://127.0.0.1:'+s.address().port;}
+const service={limit:async()=>{},leaderboard:async q=>({metric:q.metric||'api-value',year:Number(q.year),entries:[]})};
+test('portable web app serves branded pages and real API route with injection',async t=>{const base=await serve(t,createWebHandler(service,{env:{}}));const root=await fetch(base+'/');assert.equal(root.status,200);assert.ok((await root.text()).includes('TokenBill'));assert.equal((await fetch(base+'/assets/tokenbill-mark.svg')).headers.get('content-type'),'image/svg+xml');const api=await(await fetch(base+'/api/leaderboard?year=2026')).json();assert.equal(api.metric,'api-value');assert.equal(api.year,2026);const health=await(await fetch(base+'/healthz')).json();assert.equal(health.configured,false);assert.equal((await fetch(base+'/.env')).status,404);});
+test('Vercel wrapper preserves public route and query filters',async t=>{const base=await serve(t,createVercelHandler(createWebHandler(service,{env:{}})));const r=await fetch(base+'/api/index?__tokenbill_route=%2Fapi%2Fleaderboard&year=2026&metric=tokens');assert.equal(r.status,200);assert.equal((await r.json()).metric,'tokens');assert.equal((await fetch(base+'/api/index?__tokenbill_route=%2F')).status,200);});
+test('Vercel wrapper rejects duplicate or malformed route overrides',async t=>{const base=await serve(t,createVercelHandler(createWebHandler(service,{env:{}})));for(const q of ['', '?__tokenbill_route=//evil.test','?__tokenbill_route=/&__tokenbill_route=/api/config','?__tokenbill_route=%2F..%2F.env','?__tokenbill_route=%2F%5Cevil'])assert.ok([400,404].includes((await fetch(base+'/api/index'+q)).status));});
+test('Postmodel mount serves its own URLs and preserves API filters',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill')).text();
+ assert.match(html,/src="\/tokenbill\/public.mjs"/);
+ assert.match(html,/href="\/tokenbill\/manage"/);
+ assert.equal((await (await fetch(base+'/tokenbill/api/leaderboard?year=2026')).json()).year,2026);
+ assert.equal((await fetch(base+'/tokenbill/.env')).status,404);
+});
+
+test('mounted landing page serves a pinned install and hides the unconfigured board',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill')).text();
+ const command=html.match(/<code id="install">([^<]+)<\/code>/)[1];
+ assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/snoopydoppy\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill$/);
+ assert.match(html,/hidden id="board"/);
+ for(const [,asset] of html.matchAll(/(?:src|href)="(\/tokenbill\/[^"]+)"/g)){
+  assert.equal((await fetch(base+asset)).status,200,asset);
+ }
+ assert.equal((await (await fetch(base+'/tokenbill/healthz')).json()).configured,false);
+});

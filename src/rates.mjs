@@ -1,85 +1,34 @@
-/**
- * Bundled 2026 model pricing table (USD per token) + local rate loader.
- * Falls back cleanly by model family so unknown versions still price accurately.
- */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-
-const FALLBACK_RATES = {
-  "claude-opus-5-5": { in: 4e-6, out: 20e-6, cr: 0.2e-6, cw: 5e-6 },
-  "claude-opus-5": { in: 5e-6, out: 25e-6, cr: 0.5e-6, cw: 6.25e-6 },
-  "claude-opus-4-8": { in: 5e-6, out: 25e-6, cr: 0.5e-6, cw: 6.25e-6 },
-  "claude-opus-4-7": { in: 5e-6, out: 25e-6, cr: 0.5e-6, cw: 6.25e-6 },
-  "claude-opus-4-6": { in: 5e-6, out: 25e-6, cr: 0.5e-6, cw: 6.25e-6 },
-  "claude-opus-4-5": { in: 5e-6, out: 25e-6, cr: 0.5e-6, cw: 6.25e-6 },
-  "claude-sonnet-5-5": { in: 2e-6, out: 10e-6, cr: 0.1e-6, cw: 2.5e-6 },
-  "claude-sonnet-5": { in: 2e-6, out: 10e-6, cr: 0.2e-6, cw: 2.5e-6 },
-  "claude-sonnet-4-6": { in: 3e-6, out: 15e-6, cr: 0.3e-6, cw: 3.75e-6 },
-  "claude-fable-5-2": { in: 8e-6, out: 40e-6, cr: 0.2e-6, cw: 10e-6 },
-  "claude-fable-5-1": { in: 10e-6, out: 50e-6, cr: 0.25e-6, cw: 12.5e-6 },
-  "claude-fable-5": { in: 10e-6, out: 50e-6, cr: 1e-6, cw: 12.5e-6 },
-  "claude-haiku-5-5": { in: 0.1e-6, out: 0.5e-6, cr: 0.01e-6, cw: 0.125e-6 },
-  "claude-haiku-4-5": { in: 0.8e-6, out: 4e-6, cr: 0.08e-6, cw: 1e-6 },
-};
-
-export function loadRates() {
-  const t3Path = path.join(os.homedir(), ".t3", "userdata", "usage-model-rates.json");
-  let doc = {};
-  try {
-    if (fs.existsSync(t3Path)) {
-      doc = JSON.parse(fs.readFileSync(t3Path, "utf8")).document || {};
-    }
-  } catch {
-    doc = {};
-  }
-  return doc;
-}
-
-export function getRate(modelName, ratesDoc) {
-  if (!modelName) return { in: 3e-6, out: 15e-6, cr: 0.3e-6, cw: 3.75e-6 };
-  const ml = modelName.toLowerCase();
-
-  for (const key of [modelName, `anthropic/${modelName}`, `openai/${modelName}`, ml]) {
-    const r = ratesDoc[key];
-    if (r && r.input_cost_per_token != null) {
-      const inR = Number(r.input_cost_per_token) || 0;
-      return {
-        in: inR,
-        out: Number(r.output_cost_per_token) || inR * 5,
-        cr: Number(r.cache_read_input_token_cost ?? inR * 0.1),
-        cw: Number(r.cache_creation_input_token_cost ?? inR * 1.25),
-      };
-    }
-  }
-
-  for (const [k, v] of Object.entries(FALLBACK_RATES)) {
-    if (ml.startsWith(k)) return v;
-  }
-  if (ml.includes("opus")) return { in: 5e-6, out: 25e-6, cr: 0.5e-6, cw: 6.25e-6 };
-  if (ml.includes("fable")) return { in: 8e-6, out: 40e-6, cr: 0.5e-6, cw: 10e-6 };
-  if (ml.includes("haiku")) return { in: 0.8e-6, out: 4e-6, cr: 0.08e-6, cw: 1e-6 };
-  if (ml.includes("gpt") || ml.includes("codex") || ml.includes("o3") || ml.includes("o4")) {
-    return { in: 2.5e-6, out: 10e-6, cr: 0.25e-6, cw: 2.5e-6 };
-  }
-  return { in: 3e-6, out: 15e-6, cr: 0.3e-6, cw: 3.75e-6 };
-}
-
-export function priceTokens(modelName, usage, ratesDoc) {
-  const inp = Number(usage.inputTokens ?? usage.input_tokens ?? 0);
-  const out = Number(usage.outputTokens ?? usage.output_tokens ?? 0);
-  const cr = Number(usage.cacheReadInputTokens ?? usage.cache_read_input_tokens ?? 0);
-  const cw = Number(usage.cacheCreationInputTokens ?? usage.cache_creation_input_tokens ?? 0);
-  const r = getRate(modelName, ratesDoc);
-  const costUsd = inp * r.in + out * r.out + cr * r.cr + cw * r.cw;
-  const cacheSavingsUsd = cr * Math.max(0, r.in - r.cr);
-  return {
-    inputTokens: inp,
-    outputTokens: out,
-    cacheReadTokens: cr,
-    cacheWriteTokens: cw,
-    totalTokens: inp + out + cr + cw,
-    costUsd,
-    cacheSavingsUsd,
-  };
-}
+// USD per million, standard valuation snapshot, not historical invoices.
+// Sources checked 2026-12-10: platform.claude.com/docs/en/about-claude/pricing;
+// developers.openai.com/api/docs/models/{gpt-5-codex,gpt-5.1-codex-max,gpt-5.2,gpt-5.4,gpt-6.1-sol,gpt-6.2-astra}.
+export const PRICING_VERSION='standard-usd-2026-12-11-v2';
+export const CATEGORIES=['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','cacheWriteLongTokens'];
+const table={};
+function add(names,rates,threshold=null,long=null){for(const n of names.split(','))table[n]={rates,threshold,long};}
+// Write columns: 5m/1h for Claude; 30m/12h for GPT-6.
+add('claude-opus-5-5',[4,20,.2,5,8]);
+add('claude-opus-5,claude-opus-4-8,claude-opus-4-7,claude-opus-4-6,claude-opus-4-5',[5,25,.5,6.25,10]);
+add('claude-opus-4-1,claude-opus-4',[15,75,1.5,18.75,30]);
+add('claude-sonnet-5-5',[2,10,.1,2.5,4]);
+add('claude-sonnet-5',[2,10,.2,2.5,4]);
+add('claude-sonnet-4-6,claude-sonnet-4-5,claude-sonnet-4',[3,15,.3,3.75,6]);
+add('claude-haiku-4-5',[1,5,.1,1.25,2]);
+add('claude-haiku-5-5',[.1,.5,.01,.125,.2],100000,[.5,2.5,.05,.625,1]);
+add('claude-fable-5-2',[8,40,.2,10,16]);
+add('claude-fable-5-1',[10,50,.25,12.5,20]);
+add('claude-fable-5',[10,50,1,12.5,20]);
+add('gpt-5-codex,gpt-5.1-codex-max',[1.25,10,.125,null,null]);
+add('gpt-5.2',[1.75,14,.175,null,null]);
+add('gpt-5.4',[2.5,15,.25,null,null],272000,[5,22.5,.5,null,null]);
+add('gpt-6.1-sol,gpt-6.2-sol',[2,10,.1,2.5,5],272000,[4,15,.2,5,10]);
+add('gpt-6.2-astra',[8,40,.4,10,20],272000,[16,60,.8,20,40]);
+// Observed legacy models, verified against official model pages on 2026-12-11.
+add('gpt-6-astra',[10,50,1,12.5,25],272000,[20,75,2,25,50]);
+add('gpt-6-sol',[2,10,.2,2.5,5],272000,[4,15,.4,5,10]);
+add('gpt-6-luna',[.1,.5,.01,.125,.25],272000,[.2,.75,.02,.25,.5]);
+add('gpt-6.1-terra',[1,5,.05,1.25,2.5],272000,[2,7.5,.1,2.5,5]);
+export function canonicalModel(name){return String(name||'').toLowerCase().replace(/^(anthropic|openai)\//,'').replace(/-\d{4}-?\d{2}-?\d{2}$/,'');}
+export function getRate(model){return table[canonicalModel(model)]||null;}
+export function validateUsage(usage){const out={};for(const k of CATEGORIES){const n=usage[k]??0;if(!Number.isSafeInteger(n)||n<0)throw new Error('Invalid token count: '+k);out[k]=n;}if(!Number.isSafeInteger(Object.values(out).reduce((a,b)=>a+b,0)))throw new Error('Token total exceeds safe integer');return out;}
+export function contextBand(model,usage){const r=getRate(model);const input=CATEGORIES.filter(k=>k!=='outputTokens').reduce((n,k)=>n+(usage[k]||0),0);return r?.threshold&&input>r.threshold?'long':'standard';}
+export function priceTokens(model,usage,band){const u=validateUsage(usage);const rate=getRate(model);const selected=band||contextBand(model,u);if(!['standard','long'].includes(selected))throw new Error('Invalid pricing band');const rates=selected==='long'?rate?.long:rate?.rates;const totalTokens=Object.values(u).reduce((a,b)=>a+b,0);if(!rates||CATEGORIES.some((k,i)=>u[k]>0&&rates[i]==null))return {...u,totalTokens,costUsd:null,band:selected};const costUsd=CATEGORIES.reduce((n,k,i)=>n+u[k]*(rates[i]||0)/1e6,0);return {...u,totalTokens,costUsd,band:selected};}

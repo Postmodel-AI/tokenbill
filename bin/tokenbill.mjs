@@ -1,115 +1,73 @@
 #!/usr/bin/env node
-/**
- * tokenbill CLI — See what your flat AI subscriptions would have cost on API billing.
- * 100% local. Zero dependencies. Zero uploads.
- */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { execFile } from "node:child_process";
-import { scanAll } from "../src/scanner.mjs";
-import { renderHtml } from "../src/render.mjs";
-import { getTier } from "../src/tiers.mjs";
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFile} from 'node:child_process';
+import {scanAll,inspectSources} from '../src/scanner.mjs';
+import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
+import {renderReport} from '../src/render-report.mjs';
+import {startPreview} from '../src/preview.mjs';
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+try{
+ const opts=parseArgs(process.argv.slice(2));
+ if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
-function parseArgs(argv) {
-  const opts = { subs: 200, year: new Date().getFullYear(), open: true, json: false, noGit: false, share: false, handle: "anonymous", api: process.env.TOKENBILL_API || "https://postmodel.ai/api/tokenbill/submit" };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--help" || a === "-h") opts.help = true;
-    else if (a === "--subs" && argv[i + 1]) opts.subs = Number(argv[++i]);
-    else if (a === "--months" && argv[i + 1]) opts.months = Number(argv[++i]);
-    else if (a === "--year" && argv[i + 1]) opts.year = Number(argv[++i]);
-    else if (a === "--ssh" && argv[i + 1]) opts.ssh = argv[++i];
-    else if (a === "--out" && argv[i + 1]) opts.out = argv[++i];
-    else if (a === "--handle" && argv[i + 1]) opts.handle = argv[++i];
-    else if (a === "--share") opts.share = true;
-    else if (a === "--no-open") opts.open = false;
-    else if (a === "--no-git") opts.noGit = true;
-    else if (a === "--json") opts.json = true;
+Usage: tokenbill [options]
+  --dry-run      Count JSONL files without reading contents or saving a report
+  --codex-archive <dir>   Include backed-up Codex JSONL sessions from this account
+  --year <yyyy>   Calendar year, current year by default
+  --subs <usd>    Your monthly subscription amount, optional and never assumed
+  --months <n>    Months paid, otherwise recorded active months
+  --git          Include optional local Git commit metadata (off by default)
+  --no-git       Explicitly skip Git metadata
+  --no-open      Save a self-contained, customisable offline report and exit
+  --no-browser   Start the local preview without launching a browser
+  --json         Print numeric report JSON and exit
+  --out <path>   Output HTML path
+  --name <name>  Optional certificate display name
+  --avatar <id>  Available character ID, or neutral
+  --share        Open sharing choices; does not upload automatically
+  --api <url>    Opt-in publishing service base URL (or TOKENBILL_API_URL)
+  --ssh <host>   Legacy cache merge disabled; dated request logs are required
+
+Supported: local Claude Code project logs and Codex session/archived logs.
+Private mode uploads nothing. Publishing requires explicit choices. Private exports need no account.
+`);process.exit(0);}
+ if(opts.dryRun){
+  const info=inspectSources(opts);
+  if(opts.json)console.log(JSON.stringify(info));
+  else{
+   console.log('TokenBill · file inventory only · all years');
+   for(const source of info.sources)console.log(source.root+' · '+source.files+' JSONL files');
+   console.log('No file contents read. No report saved. Remove --dry-run to calculate your bill.');
   }
-  return opts;
-}
-
-const opts = parseArgs(process.argv.slice(2));
-
-if (opts.help) {
-  console.log(`
-tokenbill — See what your flat AI subscriptions would have cost on API billing.
-
-Usage:
-  npx tokenbill [options]
-
-Options:
-  --subs <usd>      Total monthly spend across your AI subscriptions (default: 200)
-  --months <n>      Number of months paid (default: active months detected)
-  --year <yyyy>     Year to summarize (default: current year)
-  --ssh <host>      Merge Claude stats from a second Mac/Linux machine via SSH
-  --out <path>      Output HTML file path (default: ~/tokenbill-<year>.html)
-  --share           Opt-in: upload ONLY aggregate numbers to get a share URL & rank
-  --handle <name>   Optional handle for the leaderboard (used with --share)
-  --no-git          Skip scanning local Git repositories
-  --no-open         Don't automatically open the HTML receipt in your browser
-  --json            Print raw JSON summary to stdout
-`);
   process.exit(0);
-}
-
-const data = scanAll(opts);
-
-if (opts.json) {
-  console.log(JSON.stringify(data, null, 2));
-  process.exit(0);
-}
-
-const outPath = opts.out ? path.resolve(opts.out) : path.join(os.homedir(), `tokenbill-${data.year}.html`);
-fs.writeFileSync(outPath, renderHtml(data), "utf8");
-
-const t = data.totals;
-const tier = getTier(t.apiCostUsd);
-const roi = t.subPaidUsd > 0 ? (t.apiCostUsd / t.subPaidUsd).toFixed(1) : "∞";
-console.log("");
-console.log(`  tokenbill · ${data.year} AI usage receipt`);
-console.log(`  ─────────────────────────────────────────────`);
-console.log(`  Rank                 : Tier ${tier.tier}/7 · ${tier.name}`);
-console.log(`  Verdict              : "${tier.roast}"`);
-console.log(`  API-equivalent value : $${Math.round(t.apiCostUsd).toLocaleString("en-US")}`);
-console.log(`  Uncached retail value: $${Math.round(t.uncachedEquivalentUsd).toLocaleString("en-US")}`);
-console.log(`  Flat subscriptions   : $${Math.round(t.subPaidUsd).toLocaleString("en-US")} (${roi}x return)`);
-console.log(`  Total tokens         : ${(t.totalTokens / 1e9).toFixed(1)}B across ${t.turns.toLocaleString("en-US")} turns`);
-console.log(`  Git commits (${data.year})    : ${data.git.totalCommits.toLocaleString("en-US")} (${data.git.lateNightCommits.toLocaleString("en-US")} after midnight)`);
-console.log(`  Privacy              : 0 prompts read · 0 bytes uploaded`);
-console.log(`  Saved receipt        : ${outPath}`);
-console.log("");
-
-if (opts.share) {
-  try {
-    const res = await fetch(opts.api, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        handle: opts.handle,
-        year: data.year,
-        apiCostUsd: t.apiCostUsd,
-        subPaidUsd: t.subPaidUsd,
-        totalTokens: t.totalTokens,
-        gitCommits: data.git.totalCommits,
-        tier: tier.tier,
-        tierName: tier.name,
-      }),
-    });
-    const j = await res.json();
-    if (res.ok && j.url) {
-      console.log(`  Shared receipt       : ${j.url} (Rank #${j.rank})`);
-    } else {
-      console.log(`  Share unavailable    : ${j.error || res.statusText}`);
-    }
-  } catch (e) {
-    console.log(`  Share unavailable    : ${e.message}`);
-  }
-}
-
-if (opts.open) {
-  const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open";
-  const args = process.platform === "win32" ? ["/c", "start", "", outPath] : [outPath];
-  execFile(cmd, args, () => {});
-}
+ }
+ if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions');console.log('Reading recorded counters locally…');}
+ opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+(provider==='claude'?'Claude Code':'Codex')+' log files.');
+ const data=await scanAll(opts);
+ if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
+ const choices=choicesFor((data.tier??data.provisionalTier)?.tier),loaded=loadPreferences(opts.home,(data.tier??data.provisionalTier)?.tier);
+ const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId},choices);
+ const preferences={...loaded,...overrides};savePreferences(preferences.file,preferences.seed,overrides);
+ const assets=embeddedAssets(choices),outPath=opts.out?path.resolve(opts.out):path.join(opts.home,'tokenbill-'+data.year+'.html');
+ fs.mkdirSync(path.dirname(outPath),{recursive:true});fs.writeFileSync(outPath,renderReport(data,preferences,assets,choices),{mode:0o600});
+ fs.chmodSync(outPath,0o600);
+ console.log('Year                 : '+data.year);
+ console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
+ console.log('Recorded coverage    : '+(data.coverage.start?data.coverage.start+' to '+data.coverage.end:'No dated usage found')); 
+ console.log('Standard API rates · subscription charges are separate.');
+ console.log(data.totals.totalTokens>0&&data.totals.unpricedTokens>=data.totals.totalTokens?'API-equivalent value : Unpriced':'API-equivalent value : $'+data.totals.apiCostUsd.toLocaleString('en-US',{maximumFractionDigits:4})+(data.quality.complete?'':' (priced portion only)'));
+ console.log('Tier                 : '+(data.tier?data.tier.tier+'/8 · '+data.tier.name:data.provisionalTier?'Provisional · '+data.provisionalTier.name:'Unavailable until usage is priced'));
+ if(data.tier||data.provisionalTier)console.log('Verdict              : '+(data.tier??data.provisionalTier).roast);
+ console.log('Actual subscriptions : '+(data.totals.subPaidUsd==null?'Not supplied':'$'+data.totals.subPaidUsd));
+ console.log('Saved report         : '+outPath);
+ for(const w of data.warnings)console.log('Coverage notice      : '+w);
+ if(opts.noOpen){if(opts.share)console.log('Sharing was not started. Run without --no-open for opt-in publication.');process.exit(0);}
+ const preview=await startPreview({data,preferences,assets,choices,outPath,apiBase:opts.apiBase||process.env.TOKENBILL_API_URL});
+ console.log('Local preview        : '+preview.url+(opts.share?'&publish=1':''));
+ console.log('Customise or download in your browser. Ctrl+C closes the preview; it also expires after 15 idle minutes.');
+ const cmd=process.platform==='darwin'?'open':process.platform==='win32'?'cmd':'xdg-open',url=preview.url+(opts.share?'&publish=1':'');
+ if(!opts.noBrowser)execFile(cmd,process.platform==='win32'?['/c','start','',url]:[url],error=>{if(error)console.log('Could not open a browser automatically. Use the local preview URL above.');});
+ for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>preview.close().then(()=>process.exit(0)));
+}catch(error){console.error('TokenBill: '+error.message);process.exitCode=1;}

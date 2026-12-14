@@ -1,402 +1,160 @@
-/**
- * 100% local, zero-dependency AI usage & git commit scanner.
- * Reads ONLY numeric token counts, model names, timestamps, and git commit headers.
- * Never reads prompt text, source code, cookies, or credentials.
- */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { execFileSync } from "node:child_process";
-import { loadRates, priceTokens } from "./rates.mjs";
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import readline from 'node:readline';
+import {createHash} from 'node:crypto';
+import {CATEGORIES,canonicalModel,contextBand,priceTokens,PRICING_VERSION,validateUsage} from './rates.mjs';
+import {getTier} from './tiers.mjs';
+import {scanGitCommits} from './git.mjs';
 
-const HOME = os.homedir();
-
-function safeReadJson(p) {
-  try {
-    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf8"));
-  } catch {}
-  return null;
+const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
+const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
+function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&e.name.endsWith('.jsonl'))out.push(p);}return out.sort();}
+// Directory metadata only. Never return individual session names or absolute paths.
+export function inspectSources({home,codexArchive}){
+ const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
+ const sources=roots.map(dir=>({root:'~/'+dir,files:filesIn(path.join(home,dir)).length}));
+ if(codexArchive){
+  const archive=path.resolve(codexArchive);
+  if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
+  sources.push({root:'Your Codex archive',files:filesIn(archive).length});
+ }
+ return {sources};
 }
+async function* records(file,onError){const stream=fs.createReadStream(file,{encoding:'utf8'});const lines=readline.createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of lines){if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;if(line.length>16*1024*1024){onError('oversizedLines');continue;}try{yield JSON.parse(line);}catch{onError('malformedLines');}}}catch{onError('unreadableFiles');}finally{lines.close();stream.destroy();}}
+function dayOf(timestamp){if(typeof timestamp!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(timestamp))return null;const t=Date.parse(timestamp);return Number.isFinite(t)?new Date(t).toISOString().slice(0,10):null;}
+function claudeUsage(raw){
+ const detailed=raw.cache_creation,short=detailed?.ephemeral_5m_input_tokens??0,long=detailed?.ephemeral_1h_input_tokens??0;
+ const write=raw.cache_creation_input_tokens??(short+long);
+ const valid=!!detailed&&short+long===write;
+ return {usage:validateUsage({inputTokens:raw.input_tokens??0,outputTokens:raw.output_tokens??0,cacheReadTokens:raw.cache_read_input_tokens??0,cacheWriteTokens:valid?short:write,cacheWriteLongTokens:valid?long:0}),durationKnown:write===0||valid};
+}
+function codexUsage(raw){const input=raw.input_tokens||0,cached=raw.cached_input_tokens||0,write=raw.cache_write_input_tokens||0;if(cached+write>input)throw new Error('Cached input exceeds total input');return validateUsage({inputTokens:input-cached-write,cacheReadTokens:cached,cacheWriteTokens:write,outputTokens:raw.output_tokens||0});}
+const fingerprint=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
-function ingestClaudeStatsCache(sc, sourceLabel, ratesDoc, state, opts = {}) {
-  if (!sc || !sc.modelUsage) return null;
-  let totalCost = 0;
-  let totalSav = 0;
-  let totalToks = 0;
-  const ratioByModel = {};
-
-  for (const [model, u] of Object.entries(sc.modelUsage)) {
-    const p = priceTokens(model, u, ratesDoc);
-    totalCost += p.costUsd;
-    totalSav += p.cacheSavingsUsd;
-    totalToks += p.totalTokens;
-
-    state.byModel[model] ??= { model, costUsd: 0, totalTokens: 0 };
-    state.byModel[model].costUsd += p.costUsd;
-    state.byModel[model].totalTokens += p.totalTokens;
-
-    const denom = Math.max(1, p.outputTokens + p.inputTokens);
-    ratioByModel[model] = [p.costUsd / denom, p.cacheSavingsUsd / denom, p.totalTokens / denom];
-  }
-
-  state.turns += Number(sc.totalMessages || 0);
-  state.sessions += Number(sc.totalSessions || 0);
-
-  const rawDays = {};
-  let rawSum = 0;
-  for (const row of sc.dailyModelTokens || []) {
-    const day = row.date;
-    if (!day || !day.startsWith(`${opts.year}-`)) continue;
-    if (opts.minDay && day < opts.minDay) continue;
-    if (opts.maxDay && day > opts.maxDay) continue;
-    let dc = 0, ds = 0, dt = 0;
-    for (const [m, tval] of Object.entries(row.tokensByModel || {})) {
-      const [cr, sr, tr] = ratioByModel[m] || [0.0001, 0.001, 100];
-      dc += tval * cr;
-      ds += tval * sr;
-      dt += tval * tr;
+export async function scanAll(options={}){
+ const home=options.home||os.homedir(),year=Number(options.year??new Date().getFullYear());
+ if(!Number.isInteger(year)||year<2020||year>new Date().getFullYear())throw new Error('Select a year from 2020 through the current year');
+ const cutoff=(options.now?new Date(options.now):new Date()).toISOString().slice(0,10);
+ const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set(),turnModels=new Map();let incomplete=false,recoveredModelRecords=0,legacyPrefixRecords=0;
+ const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
+ const recordIssues={malformedLines:0,oversizedLines:0,unreadableFiles:0,invalidUsageRecords:0};
+ const corrupt=(reason='invalidUsageRecords')=>{recordIssues[reason]++;warn('Some usage records could not be read; totals cover readable records only.');};
+ async function ingest(file,provider){let model=null,session=path.basename(file),sessionIdentified=false;
+  for await(const row of records(file,corrupt)){
+   if(provider==='claude'){
+    if(row.type!=='assistant'||!row.message?.usage)continue;
+    const id=row.message.id||row.requestId;if(!id){warn('Claude records without a stable message identifier were excluded.');continue;}
+    const day=dayOf(row.timestamp);if(!day){warn('Undated Claude usage was excluded.');continue;}if(!day.startsWith(year+'-')||day>cutoff)continue;
+    try{const u=claudeUsage(row.message.usage);const value={day,provider:'claude',model:row.message.model,usage:u.usage,priced:u.durationKnown&&(!row.message.service_tier||row.message.service_tier==='standard')};
+     const key=String(row.requestId||'')+':'+id,old=claude.get(key);
+     if(old&&old.model!==value.model){warn('Conflicting Claude model metadata was found.');continue;}
+     if(old&&!old.priced&&value.priced&&['inputTokens','outputTokens','cacheReadTokens'].every(k=>value.usage[k]>=old.usage[k])&&value.usage.cacheWriteTokens+value.usage.cacheWriteLongTokens>=old.usage.cacheWriteTokens+old.usage.cacheWriteLongTokens){claude.set(key,value);continue;}
+     if(old&&Object.keys(value.usage).every(k=>value.usage[k]<=old.usage[k]))continue;
+     if(old&&(old.model!==value.model||Object.keys(value.usage).some(k=>value.usage[k]<old.usage[k]))){warn('Conflicting Claude snapshots were found; affected report is incomplete.');continue;}
+     claude.set(key,value);
+    }catch{corrupt();}
+   }else{
+    if(row.type==='session_meta'&&row.payload?.id&&!sessionIdentified){sessionIdentified=true;session=String(row.payload.id);metadata.set(session,row.payload);if(row.payload.forked_from_id)forks.add(session);}
+    if(row.type==='turn_context'){
+     model=row.payload?.model||null;
+     if(sessionIdentified&&typeof row.payload?.turn_id==='string'&&typeof model==='string'&&model){const key=JSON.stringify([session,row.payload.turn_id]),set=turnModels.get(key)||new Set();set.add(model);turnModels.set(key,set);}
     }
-    rawDays[day] = [dc, ds, dt];
-    rawSum += dc;
-  }
-
-  const scale = rawSum > 0 ? totalCost / rawSum : 1;
-  const days = Object.keys(rawDays).sort();
-  for (const day of days) {
-    const [dc, ds, dt] = rawDays[day];
-    const moKey = day.slice(0, 7);
-    state.byMonth[moKey] ??= { month: moKey, costUsd: 0, verifiedCostUsd: 0, estimatedCostUsd: 0, totalTokens: 0 };
-    state.byMonth[moKey].costUsd += dc * scale;
-    state.byMonth[moKey].verifiedCostUsd += dc * scale;
-    state.byMonth[moKey].totalTokens += Math.round(dt * scale);
-    state.activeDays.add(day);
-  }
-
-  const windowStr = days.length ? `${days[0].slice(5, 7)}–${days[days.length - 1].slice(5, 7)}` : String(opts.year);
-  state.sources.push({
-    label: sourceLabel,
-    window: windowStr,
-    costUsd: totalCost,
-    tokens: totalToks,
-  });
-  state.verifiedCostUsd += totalCost;
-  state.cacheSavingsUsd += totalSav;
-  state.totalTokens += totalToks;
-
-  return { since: days[0] || null, until: days[days.length - 1] || null, costUsd: totalCost, tokens: totalToks };
-}
-
-function fetchRemoteStats(sshHost) {
-  try {
-    const raw = execFileSync(
-      "ssh",
-      ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", sshHost, "cat ~/.claude/stats-cache.json 2>/dev/null || true"],
-      { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }
-    );
-    if (!raw.trim()) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-function scanCodexSessionsDirect(year, ratesDoc, state) {
-  const base = path.join(HOME, ".codex", "sessions", String(year));
-  if (!fs.existsSync(base)) return false;
-  const files = [];
-  const walk = (dir) => {
-    let entries;
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (e.name.endsWith(".jsonl")) files.push(full);
+    const record=row.payload;
+    if(record?.response_id&&record?.usage&&record?.thread_id){
+     if(sessionIdentified&&String(record.thread_id)!==session){if(dayOf(row.timestamp)?.startsWith(year+'-'))warn('Inherited Codex response history was excluded; its original thread records are required.');continue;}
+     try{const usage=codexUsage(record.usage),day=dayOf(row.timestamp);if(!day)throw new Error('Missing native usage timestamp');const old=native.get(record.response_id);const next={session:String(record.thread_id),turnId:typeof record.turn_id==='string'?record.turn_id:null,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model:record.model||null,usage,priced:!usage.cacheWriteTokens};
+      if(old){if(old.ambiguousModel)next.ambiguousModel=true;const same=old.session===next.session&&JSON.stringify(old.usage)===JSON.stringify(next.usage);if(!same)warn('Conflicting response-level usage was found.');if(old.model&&next.model&&old.model!==next.model){warn('Conflicting response-level model metadata was found.');old.ambiguousModel=true;next.ambiguousModel=true;}if(old.turnId&&next.turnId&&old.turnId!==next.turnId){warn('Conflicting response-level turn metadata was found.');old.ambiguousModel=true;next.ambiguousModel=true;}if(same){next.model=old.model||next.model;old.model=next.model;next.turnId=old.turnId||next.turnId;old.turnId=next.turnId;}}
+      if(!old||Date.parse(next.timestamp)<Date.parse(old.timestamp))native.set(record.response_id,next);
+     }catch{corrupt();}continue;
     }
-  };
-  walk(base);
-  if (!files.length) return false;
-
-  let totalCost = 0, totalSav = 0, totalToks = 0;
-  const days = new Set();
-  for (const fp of files) {
-    let model = "gpt-5-codex";
-    let lastTotal = null;
-    let fileDay = null;
-    try {
-      const lines = fs.readFileSync(fp, "utf8").split("\n");
-      for (const line of lines) {
-        if (!line) continue;
-        if (line.includes('"turn_context"')) {
-          try {
-            const d = JSON.parse(line);
-            if (d.payload?.model) model = d.payload.model;
-          } catch {}
-        } else if (line.includes('"token_count"')) {
-          try {
-            const d = JSON.parse(line);
-            const u = d.payload?.info?.total_token_usage;
-            if (u) {
-              lastTotal = u;
-              if (d.timestamp) fileDay = String(d.timestamp).slice(0, 10);
-            }
-          } catch {}
-        }
-      }
-    } catch { continue; }
-    if (!lastTotal) continue;
-    const day = fileDay && fileDay.startsWith(`${year}-`) ? fileDay : `${year}-01-01`;
-    const inp = Math.max(0, Number(lastTotal.input_tokens || 0) - Number(lastTotal.cached_input_tokens || 0));
-    const p = priceTokens(model, {
-      inputTokens: inp,
-      outputTokens: Number(lastTotal.output_tokens || 0),
-      cacheReadInputTokens: Number(lastTotal.cached_input_tokens || 0),
-      cacheCreationInputTokens: 0,
-    }, ratesDoc);
-    totalCost += p.costUsd;
-    totalSav += p.cacheSavingsUsd;
-    totalToks += p.totalTokens;
-    days.add(day);
-    state.activeDays.add(day);
-    state.byModel[model] ??= { model, costUsd: 0, totalTokens: 0 };
-    state.byModel[model].costUsd += p.costUsd;
-    state.byModel[model].totalTokens += p.totalTokens;
-    const moKey = day.slice(0, 7);
-    state.byMonth[moKey] ??= { month: moKey, costUsd: 0, verifiedCostUsd: 0, estimatedCostUsd: 0, totalTokens: 0 };
-    state.byMonth[moKey].costUsd += p.costUsd;
-    state.byMonth[moKey].verifiedCostUsd += p.costUsd;
-    state.byMonth[moKey].totalTokens += p.totalTokens;
+    if(row.payload?.type!=='token_count')continue;
+    const raw=row.payload?.info?.total_token_usage;if(!raw)continue;
+    try{const usage=codexUsage(raw),day=dayOf(row.timestamp);if(!day)throw new Error('Missing timestamp');
+     const key=session+':'+fingerprint({timestamp:new Date(row.timestamp).toISOString(),usage}),old=codex.get(key);
+     if(old&&old.model!==model)warn('Conflicting Codex model metadata was found.');
+     codex.set(key,{session,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model,usage,last:row.payload.info.last_token_usage,priced:!usage.cacheWriteTokens});
+    }catch{corrupt();}
+   }
   }
-
-  if (totalCost > 0.5) {
-    const sorted = [...days].sort();
-    state.sources.push({
-      label: "ChatGPT / Codex",
-      window: sorted.length ? `${sorted[0].slice(5, 7)}–${sorted[sorted.length - 1].slice(5, 7)}` : String(year),
-      costUsd: totalCost,
-      tokens: totalToks,
-    });
-    state.verifiedCostUsd += totalCost;
-    state.cacheSavingsUsd += totalSav;
-    state.totalTokens += totalToks;
-    return true;
+ }
+ const claudeFiles=filesIn(path.join(home,'.claude','projects'));options.onProgress?.({provider:'claude',files:claudeFiles.length});
+ for(const f of claudeFiles)await ingest(f,'claude');
+ // Include preceding years so the first selected-year event has a cumulative baseline.
+ const codexFiles=['sessions','archived_sessions'].flatMap(folder=>filesIn(path.join(home,'.codex',folder)));if(options.codexArchive){
+  const archive=path.resolve(options.codexArchive);
+  if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
+  const extra=filesIn(archive);
+  if(!extra.length)throw Error('No JSONL files in the Codex archive');
+  codexFiles.push(...extra);
+ }
+ options.onProgress?.({provider:'codex',files:codexFiles.length});
+ for(const f of codexFiles)await ingest(f,'codex');
+ for(const entry of native.values()){
+  if(entry.ambiguousModel){entry.model=null;continue;}
+  if(!entry.model&&entry.turnId){const candidates=turnModels.get(JSON.stringify([entry.session,entry.turnId]));if(candidates?.size===1){entry.model=[...candidates][0];if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)recoveredModelRecords++;}}
+ }
+ for(const entry of claude.values())entries.push(entry);
+ for(const entry of native.values())if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)entries.push(entry);
+ const previous=new Map(),nativeSessions=new Set([...native.values()].map(e=>e.session));
+ const nativeCoverage=new Map();
+ const nativeBySession=new Map(),legacyBySession=new Map();
+ for(const e of native.values()){const a=nativeBySession.get(e.session)||[];a.push(e);nativeBySession.set(e.session,a);}
+ for(const e of codex.values()){const a=legacyBySession.get(e.session)||[];a.push(e);legacyBySession.set(e.session,a);}
+ for(const session of nativeSessions){
+  const records=nativeBySession.get(session).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)),legacy=(legacyBySession.get(session)||[]).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));
+  const first=Date.parse(records[0].timestamp),prefix=legacy.filter(e=>Date.parse(e.timestamp)<first).at(-1),totals=prefix?{...prefix.usage}:emptyUsage();let index=0,matched=false,lastMatched=!legacy.length;
+  for(const checkpoint of legacy){if(Date.parse(checkpoint.timestamp)<first)continue;while(index<records.length&&Date.parse(records[index].timestamp)<=Date.parse(checkpoint.timestamp)){for(const k of CATEGORIES)totals[k]+=records[index].usage[k];index++;}lastMatched=!forks.has(session)&&CATEGORIES.every(k=>totals[k]===checkpoint.usage[k]);matched=matched||lastMatched;}
+  nativeCoverage.set(session,{reconciled:lastMatched,first,includePrefix:!!prefix&&matched});
+ }
+ for(const event of [...codex.values()].sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp))){
+  if(nativeSessions.has(event.session)){const coverage=nativeCoverage.get(event.session);if(!coverage.reconciled&&event.day.startsWith(year+'-'))warn('Mixed native and legacy Codex history has an unreconciled gap; only reconciled prefix and response-level records were included.');if(!coverage.includePrefix||Date.parse(event.timestamp)>=coverage.first)continue;}
+  if(forks.has(event.session)){if(event.day.startsWith(year+'-'))warn('Inherited Codex fork counters were excluded to prevent replay inflation.');continue;}
+  const prev=previous.get(event.session)||emptyUsage(),totalInput=u=>u.inputTokens+u.cacheReadTokens+u.cacheWriteTokens;
+  if(!previous.has(event.session)&&event.day.startsWith(year+'-')){const created=dayOf(metadata.get(event.session)?.timestamp);if(!created||!created.startsWith(year+'-')){previous.set(event.session,event.usage);warn('A Codex session has no dated starting baseline; its first cumulative record was excluded.');continue;}}
+  const inputDelta=totalInput(event.usage)-totalInput(prev),cacheDelta=event.usage.cacheReadTokens-prev.cacheReadTokens;
+  if(inputDelta<0||cacheDelta<0||cacheDelta>inputDelta||event.usage.outputTokens<prev.outputTokens){if(event.day.startsWith(year+'-'))warn('A Codex cumulative counter reset was excluded; this report is incomplete.');previous.set(event.session,event.usage);continue;}
+  const writeDelta=event.usage.cacheWriteTokens-prev.cacheWriteTokens;
+  if(writeDelta<0||cacheDelta+writeDelta>inputDelta){previous.set(event.session,event.usage);warn('Invalid Codex cache counters were excluded.');continue;}
+  const u=validateUsage({inputTokens:inputDelta-cacheDelta-writeDelta,cacheReadTokens:cacheDelta,cacheWriteTokens:writeDelta,outputTokens:event.usage.outputTokens-prev.outputTokens});
+  previous.set(event.session,event.usage);
+  if(!event.day.startsWith(year+'-')||event.day>cutoff||!Object.values(u).some(Boolean))continue;
+  let priced=event.priced;
+  if(event.last){try{const last=codexUsage(event.last);if(CATEGORIES.some(k=>last[k]!==u[k]))priced=false;}catch{priced=false;}}
+  else if(contextBand(event.model,u)==='long')priced=false;
+  entries.push({...event,usage:u,priced});if(nativeSessions.has(event.session))legacyPrefixRecords++;
+ }
+ if(options.ssh){if(!/^[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,200}$/.test(options.ssh))throw new Error('Invalid SSH host');warn('SSH cache merging is disabled: dated request records are required to avoid double counting.');}
+ const present=new Set(entries.map(e=>e.provider));
+ if(fs.existsSync(path.join(home,'.claude','stats-cache.json'))&&!present.has('claude'))warn('Lifetime Claude cache totals were excluded; dated request logs are required.');
+ if(fs.existsSync(path.join(home,'.t3','userdata','usage-summary-cache-v1.json')))warn('T3 summary currency totals were excluded; native request logs are used where available.',!present.size);
+ const rows=new Map(),allRows=new Map(),daily=new Map(),models=new Map(),sources=new Map();let turns=0,unpricedTokens=0,totalTokens=0;
+ const tokens=emptyUsage();
+ for(const entry of entries){
+  const usage=entry.usage,model=canonicalModel(entry.model)||'unknown',band=contextBand(model,usage),priced=priceTokens(model,usage,band),count=priced.totalTokens;
+  if(!count)continue;
+  totalTokens+=count;if(!Number.isSafeInteger(totalTokens))throw new Error('Recorded token total exceeds safe integer');
+  turns++;for(const k of CATEGORIES)tokens[k]+=usage[k];
+  const known=entry.priced&&priced.costUsd!=null,key=model+':'+band;
+  let all=allRows.get(key);if(!all){all={model,band,...emptyUsage(),pricingKnown:true};allRows.set(key,all);}
+  for(const k of CATEGORIES)all[k]+=usage[k];all.pricingKnown=all.pricingKnown&&known;
+  if(known){let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=usage[k];}
+  else{unpricedTokens+=count;warn('Some usage has unknown models, cache duration or unsupported pricing and is excluded from cost.',false);}
+  for(const [map,group,extra] of [[daily,entry.day,{day:entry.day}],[models,model,{model}],[sources,entry.provider,{provider:entry.provider,label:entry.provider==='claude'?'Claude Code':'Codex'}]]){
+   let v=map.get(group);if(!v){v={...extra,costUsd:0,pricedCostUsd:0,totalTokens:0,unpricedTokens:0,turns:0};map.set(group,v);}
+   v.pricedCostUsd+=known?priced.costUsd:0;v.totalTokens+=count;v.turns++;
+   if(!known){v.unpricedTokens+=count;v.costUsd=null;}else if(v.costUsd!=null)v.costUsd+=priced.costUsd;
   }
-  return false;
-}
-
-function ingestT3Cache(state, year, skipClaude) {
-  const p = path.join(HOME, ".t3", "userdata", "usage-summary-cache-v1.json");
-  const data = safeReadJson(p);
-  if (!data?.entries?.length) return;
-  const best = data.entries.reduce((a, b) =>
-    (b.summary?.buckets?.length || 0) > (a.summary?.buckets?.length || 0) ? b : a
-  );
-  const byProv = {};
-  for (const b of best.summary?.buckets || []) {
-    const day = b.day || "";
-    if (!day.startsWith(`${year}-`)) continue;
-    const prov = b.provider || "other";
-    if (skipClaude && prov === "claude") continue;
-    const t = b.totals || {};
-    const toks = Number(t.uncachedInputTokens || 0) + Number(t.cachedInputTokens || 0) + Number(t.cacheCreationTokens || 0) + Number(t.outputTokens || 0);
-    const cost = Number(b.costUsd || 0);
-    const sav = Number(b.cacheSavingsUsd || 0);
-
-    byProv[prov] ??= { cost: 0, toks: 0, days: new Set() };
-    byProv[prov].cost += cost;
-    byProv[prov].toks += toks;
-    byProv[prov].days.add(day);
-
-    const model = b.model || "unknown";
-    state.byModel[model] ??= { model, costUsd: 0, totalTokens: 0 };
-    state.byModel[model].costUsd += cost;
-    state.byModel[model].totalTokens += toks;
-
-    const moKey = day.slice(0, 7);
-    state.byMonth[moKey] ??= { month: moKey, costUsd: 0, verifiedCostUsd: 0, estimatedCostUsd: 0, totalTokens: 0 };
-    state.byMonth[moKey].costUsd += cost;
-    state.byMonth[moKey].verifiedCostUsd += cost;
-    state.byMonth[moKey].totalTokens += toks;
-
-    state.verifiedCostUsd += cost;
-    state.cacheSavingsUsd += sav;
-    state.totalTokens += toks;
-    state.turns += Number(b.records || 0);
-    state.activeDays.add(day);
-  }
-
-  for (const [prov, v] of Object.entries(byProv)) {
-    if (v.cost < 1) continue;
-    const label = prov === "codex" ? "ChatGPT / Codex" : prov === "antigravity" ? "Antigravity" : prov;
-    const sorted = [...v.days].sort();
-    state.sources.push({
-      label,
-      window: sorted.length ? `${sorted[0].slice(5, 7)}–${sorted[sorted.length - 1].slice(5, 7)}` : String(year),
-      costUsd: v.cost,
-      tokens: v.toks,
-    });
-  }
-}
-
-function scanGitCommits(year) {
-  let gitEmail = "";
-  let gitName = "";
-  try { gitEmail = execFileSync("git", ["config", "--global", "user.email"], { encoding: "utf8" }).trim().toLowerCase(); } catch {}
-  try { gitName = execFileSync("git", ["config", "--global", "user.name"], { encoding: "utf8" }).trim().toLowerCase(); } catch {}
-
-  const tokens = [gitEmail, gitName].filter(Boolean);
-  const roots = ["code", "projects", "dev", "src", "repos", "workspace", "Documents", "Desktop"];
-  const found = [];
-
-  for (const r of roots) {
-    const base = path.join(HOME, r);
-    if (!fs.existsSync(base)) continue;
-    const walk = (dir, depth) => {
-      if (depth > 3) return;
-      let entries;
-      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-      if (entries.some((e) => e.name === ".git")) {
-        found.push(dir);
-        return;
-      }
-      for (const e of entries) {
-        if (e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules") {
-          walk(path.join(dir, e.name), depth + 1);
-        }
-      }
-    };
-    walk(base, 0);
-  }
-
-  // Deduplicate worktrees via git-common-dir
-  const canonical = new Map();
-  for (const repo of found) {
-    try {
-      const cd = execFileSync("git", ["-C", repo, "rev-parse", "--git-common-dir"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-      const abs = fs.realpathSync(path.resolve(repo, cd));
-      if (!canonical.has(abs)) canonical.set(abs, repo);
-    } catch {}
-  }
-
-  const seen = new Set();
-  const byHour = Array(24).fill(0);
-  const byDay = {};
-  let lateNight = 0;
-  let activeRepos = 0;
-
-  for (const repo of canonical.values()) {
-    let out = "";
-    try {
-      out = execFileSync("git", ["-C", repo, "log", "--all", `--since=${year}-01-01`, "--format=%H|%ae|%an|%aI"], {
-        encoding: "utf8",
-        maxBuffer: 25 * 1024 * 1024,
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch { continue; }
-    let repoCount = 0;
-    for (const line of out.split("\n")) {
-      if (!line) continue;
-      const [sha, email = "", name = "", iso = ""] = line.split("|");
-      if (!sha || seen.has(sha)) continue;
-      if (tokens.length && !tokens.some((t) => email.toLowerCase().includes(t) || name.toLowerCase().includes(t))) continue;
-      seen.add(sha);
-      repoCount++;
-      const day = iso.slice(0, 10);
-      byDay[day] = (byDay[day] || 0) + 1;
-      const hr = Number(iso.slice(11, 13));
-      if (!Number.isNaN(hr) && hr >= 0 && hr < 24) {
-        byHour[hr]++;
-        if (hr <= 4) lateNight++;
-      }
-    }
-    if (repoCount > 0) activeRepos++;
-  }
-
-  const peakDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0] || null;
-  const days = Object.keys(byDay).sort();
-  let maxStreak = 0, cur = 0, prev = null;
-  for (const d of days) {
-    const dt = new Date(d + "T00:00:00Z");
-    cur = prev && (dt - prev) === 86400000 ? cur + 1 : 1;
-    if (cur > maxStreak) maxStreak = cur;
-    prev = dt;
-  }
-
-  return {
-    totalCommits: seen.size,
-    activeRepos,
-    lateNightCommits: lateNight,
-    longestStreak: maxStreak,
-    peakDay: peakDay ? { day: peakDay[0], commits: peakDay[1] } : null,
-    byHour,
-  };
-}
-
-export function scanAll(options = {}) {
-  const year = Number(options.year || new Date().getFullYear());
-  const ratesDoc = loadRates();
-  const state = {
-    year,
-    verifiedCostUsd: 0,
-    estimatedCostUsd: 0,
-    cacheSavingsUsd: 0,
-    totalTokens: 0,
-    turns: 0,
-    sessions: 0,
-    activeDays: new Set(),
-    sources: [],
-    byModel: {},
-    byMonth: {},
-  };
-
-  let remoteCutoff = null;
-  if (options.ssh) {
-    const remoteSc = fetchRemoteStats(options.ssh);
-    if (remoteSc) {
-      const r = ingestClaudeStatsCache(remoteSc, `Claude · ${options.ssh}`, ratesDoc, state, { year });
-      if (r?.until) remoteCutoff = r.until;
-    }
-  }
-
-  const localSc = safeReadJson(path.join(HOME, ".claude", "stats-cache.json"));
-  const hasLocalClaude = Boolean(localSc?.modelUsage);
-  if (hasLocalClaude) {
-    const minDay = remoteCutoff ? new Date(new Date(remoteCutoff).getTime() + 86400000).toISOString().slice(0, 10) : null;
-    ingestClaudeStatsCache(localSc, "Claude · This machine", ratesDoc, state, { year, minDay });
-  }
-
-  const hadT3 = fs.existsSync(path.join(HOME, ".t3", "userdata", "usage-summary-cache-v1.json"));
-  if (hadT3) {
-    ingestT3Cache(state, year, hasLocalClaude);
-  } else {
-    scanCodexSessionsDirect(year, ratesDoc, state);
-  }
-
-  const git = options.noGit ? { totalCommits: 0, activeRepos: 0, lateNightCommits: 0, longestStreak: 0, peakDay: null, byHour: Array(24).fill(0) } : scanGitCommits(year);
-
-  const monthly = Object.values(state.byMonth).sort((a, b) => a.month.localeCompare(b.month));
-  const topModels = Object.values(state.byModel).sort((a, b) => b.costUsd - a.costUsd).slice(0, 6);
-  const totalApiUsd = state.verifiedCostUsd + state.estimatedCostUsd;
-  const subMonthly = Number(options.subs ?? 200);
-  const subMonths = Number(options.months ?? Math.max(1, monthly.length));
-  const subPaidUsd = subMonthly * subMonths;
-
-  return {
-    year,
-    totals: {
-      apiCostUsd: Math.round(totalApiUsd * 100) / 100,
-      verifiedCostUsd: Math.round(state.verifiedCostUsd * 100) / 100,
-      cacheSavingsUsd: Math.round(state.cacheSavingsUsd * 100) / 100,
-      uncachedEquivalentUsd: Math.round((totalApiUsd + state.cacheSavingsUsd) * 100) / 100,
-      totalTokens: state.totalTokens,
-      turns: state.turns,
-      activeDays: state.activeDays.size,
-      subPaidUsd,
-      subMonthly,
-      subMonths,
-    },
-    sources: state.sources,
-    monthly,
-    topModels,
-    git,
-  };
+ }
+ const aggregates=[...rows.values()].sort((a,b)=>(a.model+a.band).localeCompare(b.model+b.band));
+ const usageAggregates=[...allRows.values()].sort((a,b)=>(a.model+a.band).localeCompare(b.model+b.band));
+ const apiCostUsd=round(aggregates.reduce((n,r)=>n+priceTokens(r.model,r,r.band).costUsd,0));
+ const days=[...daily.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(d=>({...d,costUsd:d.costUsd==null?null:round(d.costUsd),pricedCostUsd:round(d.pricedCostUsd)}));
+ const monthly=new Map();for(const d of days){const m=d.day.slice(0,7),v=monthly.get(m)||{month:m,costUsd:0,totalTokens:0};v.costUsd=v.costUsd==null||d.costUsd==null?null:v.costUsd+d.costUsd;v.totalTokens+=d.totalTokens;monthly.set(m,v);}
+ const allDates=entries.map(e=>e.day).sort(),complete=!incomplete&&unpricedTokens===0;
+ let subMonthly=null,subMonths=null,subPaidUsd=null;
+ if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
+ const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
+ const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
+ return {schemaVersion:2,usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }
