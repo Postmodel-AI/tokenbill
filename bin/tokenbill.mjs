@@ -48,7 +48,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
   }
   process.exit(0);
  }
- if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
+ if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.claude-api/projects · ~/.claude_api/projects · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+labels[provider]+' log files.');
  const data=await scanAll(opts);
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}

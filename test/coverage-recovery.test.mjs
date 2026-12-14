@@ -68,3 +68,14 @@ test('two homes merge Claude and Codex identities before pricing, including sync
  assert.equal(merged.sources.find(s=>s.provider==='claude').pricedCostUsd,6);
  await assert.rejects(scanAll({...opts,includeHome:includeHome+'/missing'}),/No supported sessions/);
 });
+test('alternate Claude profiles across both homes count unique requests once',async t=>{
+ const {claude}=await import('./fixtures.mjs');
+ const {inspectSources}=await import('../src/scanner.mjs');
+ const row=id=>claude(id,'2026-02-01T10:00:00Z','claude-sonnet-4-6',{input_tokens:100,output_tokens:10});
+ const home=await fixture(t,{'.claude/projects/p/a.jsonl':[row('a')],'.claude-api/projects/p/b.jsonl':[row('a'),row('b')]});
+ const includeHome=await fixture(t,{'.claude_api/projects/p/c.jsonl':[row('b'),row('c')]});
+ assert.equal(inspectSources({home,includeHome}).sources.reduce((n,r)=>n+r.files,0),3);
+ const d=await scanAll({home,includeHome,year:2026,now:'2026-12-14'});
+ assert.equal(d.totals.totalTokens,330);
+ assert.equal(d.sources.length,1);
+});

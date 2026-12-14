@@ -11,7 +11,7 @@ The first command lists file counts without opening sessions. The second prints 
 
 | Tool | Where the scanner looks |
 | --- | --- |
-| Claude Code | ~/.claude/projects |
+| Claude Code | ~/.claude/projects, ~/.claude-api/projects and ~/.claude_api/projects |
 | Codex | ~/.codex/sessions and ~/.codex/archived_sessions |
 | Gemini CLI | ~/.gemini/tmp/*/chats, JSON messages and JSONL rows with timestamps and token counters |
 | GitHub Copilot CLI | ~/.copilot/session-state/**/events.jsonl, session.usage_record events only. IDE completions and shutdown summaries are excluded |

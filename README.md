@@ -66,7 +66,7 @@ Offline report edits can be retained using Save offline report. The live preview
 
 ## Real usage and calculated value
 
-- Claude Code: dated assistant records under `~/.claude/projects/**/*.jsonl`, deduplicated by request/message identity and streaming snapshots.
+- Claude Code: dated assistant records in the projects folders of `~/.claude`, `~/.claude-api` and `~/.claude_api`, deduplicated by request/message identity and streaming snapshots.
 - Codex: response-level usage, or conservative legacy cumulative deltas, under `~/.codex/sessions` and `~/.codex/archived_sessions`. Input/cache/output categories stay separate; reasoning already included in output is not counted twice. Native records missing a model use explicit matching thread/turn metadata only. Ambiguous identities stay unpriced. Legacy prefixes are included only after category-by-category reconciliation against a native checkpoint.
 - The selected calendar year uses UTC dates. Previous-year baselines, copied histories, fork replay and counter resets have regression coverage. Undated/inconsistent records produce visible warnings.
 - Recorded totals cover retained supported logs, not deleted history, all devices, browser subscriptions or every AI provider. “Consistent” is not a guarantee of complete account history.

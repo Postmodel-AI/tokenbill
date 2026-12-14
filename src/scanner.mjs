@@ -15,7 +15,13 @@ const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
 function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&/\.jsonl(?:\.zst)?$/.test(e.name))out.push(p);}return out.sort();}
 function sessionFolders(home,includeHome,options){
  const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
- const folders=(base,label)=>roots.map(dir=>({
+ // Alternate Claude profiles use the same request IDs as the default store.
+ // Always feed them through the shared deduplicator, including on a second home.
+ const folders=(base,label)=>[...roots,...['.claude-api','.claude_api'].filter(dir=>{
+  const profile=path.join(base,dir),projects=path.join(profile,'projects');
+  return fs.existsSync(profile)&&fs.lstatSync(profile).isDirectory()&&
+   fs.existsSync(projects)&&fs.lstatSync(projects).isDirectory();
+ }).map(dir=>dir+'/projects')].map(dir=>({
   root:label+dir,provider:dir.startsWith('.claude')?'claude':'codex',
   files:filesIn(path.join(base,dir))
  }));
