@@ -1,23 +1,49 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TokenBill by Postmodel · What would your AI usage cost?</title><link rel="stylesheet" href="/site.css"><body><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill <small>by Postmodel</small></a><nav><a hidden id="board-link" href="#board">Leaderboard ↓</a> <a href="https://github.com/snoopydoppy/tokenbill">GitHub ↗</a></nav></header><div class="hero"><div>
-<h1>What if you paid<br><span>by the token?</span></h1>
-<p>Turn your Claude Code and Codex history into a restaurant bill. See what the recorded usage would cost at standard API rates, then get your roast.</p>
-<p class="fine">This compares API prices. Your subscription charge stays separate.</p>
-</div><div class="cast" aria-hidden="true"><img src="/assets/avatars/tier-01-token-tourist-female.webp" alt=""><img src="/assets/avatars/tier-08-final-boss-male.webp" alt=""></div></div>
-<section class="start" id="start"><h2>Get your bill</h2>
-<p>Paste this into Terminal or PowerShell on the computer with your logs. You’ll need Node.js 18+ and npm.</p>
-<div class="command"><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/262086570ddafc4cba8943c1f86550916355280e -- tokenbill</code><button id="copy-install" type="button">Copy command</button></div>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TokenBill by Postmodel · What would your AI usage cost?</title><link rel="stylesheet" href="/site.css"><body class="bill"><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill </a><a class="by" href="https://postmodel.ai">by Postmodel</a><nav><a hidden id="board-link" href="#board">Wall of Regulars</a> <a href="https://github.com/snoopydoppy/tokenbill">GitHub</a></nav></header><section class="scene">
+<div class="intro">
+<h1>What would your AI usage cost <span>at API prices?</span></h1>
+<p>Turn your Claude Code and Codex history into an itemized receipt. Compare it with what you paid for your subscription.</p>
+<a class="primary" href="#start">Get my bill</a>
+<p class="quiet">Runs locally on desktop. No sign-in.</p></div>
+<div class="sample">
+<div class="ticket" id="ticket">
+<div class="brand"><img src="/assets/tokenbill-mark.svg" width="30" alt=""> TokenBill</div>
+<div class="stamp">SAMPLE · 2026</div>
+<div class="lines"><div>Claude Code <b>$4,560</b></div><div>Codex <b>$2,640</b></div></div>
+<div class="sum">At API rates<strong>$7,200</strong></div>
+<div class="lines"><div>Subscription <b>$240</b></div><div>Difference <b>$6,960</b></div></div>
+<small>Example only. Nothing due.</small></div>
+<div class="ticket award" id="award" hidden><div class="stamp">HOUSE RECOGNITION · 2026</div>
+<img src="/assets/avatars/tier-03-token-goblin-female.webp" alt="">
+<strong>Token Goblin</strong>Even your follow-up questions have follow-ups.<small>Sample · $7,200 at API rates</small></div>
+<button id="flip" aria-controls="ticket award">See sample roast</button></div></section>
+<section class="start" id="start"><div><h2>Get your bill</h2>
+<p>Copy the command into Terminal or PowerShell on the computer with your logs. Requires Node.js 18+ and npm.</p>
+<p id="next-step" aria-live="polite">Your private report opens in your browser. Export your receipt, carousel or roast.</p></div>
+<div class="controls"><div class="command"><details id="source"><summary>View command</summary><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/262086570ddafc4cba8943c1f86550916355280e -- tokenbill</code></details><button id="copy-install" type="button">Copy command</button></div>
 <label class="inventory"><input id="inventory" type="checkbox"> Count files first without reading their contents</label>
 <label hidden class="inventory" id="participate"><input type="checkbox" id="join"> Open optional ranking after my local scan</label>
-<p id="next-step" aria-live="polite">A private report opens in your browser. Choose your character and download a receipt, carousel or anonymous roast.</p>
+</div></section>
+<section class="faq"><details><summary>Compare my bill with my subscription</summary>
+<p>Enter the API total from your report and what you paid in USD for the same dates and tools. Use subscription usage only. These numbers stay on this page.</p>
+<div class="compare"><label>At API rates ($)<input type="number" min="0" step="0.01" id="api-total" placeholder="7,200"></label><label>Subscription total ($)<input type="number" min="0" step="0.01" id="paid" placeholder="240"></label><output id="difference" aria-live="polite"></output></div></details>
 <details><summary>What does this read and send?</summary>
 <p>npm downloads the pinned source from GitHub and its dependencies from the npm registry. The command disables install scripts and runs TokenBill on your computer.</p>
 <p>TokenBill reads local JSONL logs in ~/.claude/projects, ~/.codex/sessions and ~/.codex/archived_sessions. These files can contain conversations. The scanner extracts usage data locally. Your prompts stay on your computer.</p>
 <p>The HTML report in your home folder includes your usage details. Keep it private. Sharing files or opening a social composer is your choice. No account is required for local exports.</p></details>
 <details><summary>How are the dollars calculated?</summary>
 <p>We apply a snapshot of standard model rates to input, output and cache tokens. Deleted sessions and other devices can leave gaps. Unpriced records are excluded from the dollar total. A partial result is labeled on your report.</p>
-<a href="https://github.com/snoopydoppy/tokenbill/blob/262086570ddafc4cba8943c1f86550916355280e/src/rates.mjs">Review model rates on GitHub ↗</a></details></section>
+<a href="https://github.com/snoopydoppy/tokenbill/blob/262086570ddafc4cba8943c1f86550916355280e/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <section hidden id="board">
-<div class="landscape"><span>TokenBill / Community leaderboard</span><h2>Wall of Regulars</h2>
-<a href="#start" id="join-link">Bring my bill ↑</a></div>
-<p class="context">Self-reported usage, ranked by what it would cost at standard API rates. Subscription payments stay separate. Only fully priced reports qualify for dollar rankings.</p>
-<form id="filters"><label>Year <input id="year" type="number" min="2020" required></label><label>Entry type <select id="scope"><option value="personal">Personal</option><option value="team">Team</option></select></label><label>Metric <select id="metric"><option value="api-value">API-equivalent cost</option><option value="tokens">Recorded tokens</option></select></label><button>Update</button></form><p id="status" role="status" aria-live="polite">Loading entries…</p><div id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div></section><footer hidden id="management">To remove an entry, reopen the ranking on the same computer and choose Manage existing entries. <a href="/manage">Recover or remove your entries ↗</a></footer></main><script type="module" src="/public.mjs"></script></body></html>
+
+<div class="boardhead"><div><h2>Wall of Regulars</h2><p>What would everyone else have paid at API rates? These are voluntary, self-reported totals. Dates vary. Only fully priced reports qualify for the dollar ranking.</p></div>
+<a href="#start" id="join-link">Bring my bill</a></div>
+<form id="filters">
+<fieldset><legend>Entry type</legend><label><input type="radio" name="scope" value="personal" checked>Personal</label><label><input type="radio" name="scope" value="team">Team</label></fieldset>
+<fieldset><legend>Rank by</legend><label><input type="radio" name="metric" value="api-value" checked>API cost</label><label><input type="radio" name="metric" value="tokens">Tokens</label></fieldset>
+<label class="year">Year <input id="year" type="number" min="2020" required></label></form>
+<details hidden id="position"><summary>Where would my bill fit?</summary>
+<div class="compare"><label>My API total ($)<input type="number" min="0" step="0.01" id="mine"></label>
+<output id="estimate" aria-live="polite"></output></div>
+<small>Private preview for a new entry. Use a fully priced report for the selected year. Nothing is published.</small></details>
+<div id="featured"></div><div hidden id="empty"><img src="/assets/avatars/tier-01-token-tourist-female.webp" alt=""><div><h3>No bills here yet.</h3>Try another year or see which character you’d get.<button id="demo">Preview a roast</button></div></div>
+<button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div></section><footer hidden id="management">To remove an entry, reopen the ranking on the same computer and choose Manage existing entries. <a href="/manage">Recover or remove your entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>
