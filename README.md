@@ -7,7 +7,7 @@ Your recorded AI usage, served as a restaurant bill and a certificate worth shar
 Use Node.js 18+ with npm. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/99c4f15ed89bd50bfe03759f12b8ce3933be3652 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/262086570ddafc4cba8943c1f86550916355280e -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -17,7 +17,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout 99c4f15ed89bd50bfe03759f12b8ce3933be3652
+git checkout 262086570ddafc4cba8943c1f86550916355280e
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
