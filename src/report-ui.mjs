@@ -145,14 +145,28 @@ $('movie').onclick=async()=>{
  let stream,rec;
  try{
   button.disabled=true;button.textContent='Preparing video…';
-  const frames=await Promise.all(slides.map(slideCanvas));
-  const pendingBill=await slideCanvas({...slides[0],svg:slides[0].svg.replace('<g id="printed-total">','<g opacity="0">')});
+  const reel=slides.slice();
+  const frames=await Promise.all(reel.map(slideCanvas));
+  // Hide only the parts that will be drawn separately. PDF and PNG stay static.
+  const plates=await Promise.all(reel.map(async(slide,i)=>{
+   const svg=slide.svg.replaceAll('data-motion=', 'opacity="0" data-motion=')
+    .replace('<g id="printed-total">','<g opacity="0">');
+   if(svg===slide.svg)return frames[i];
+   const image=await slideCanvas({svg});
+   const plate=document.createElement('canvas');
+   plate.width=1080;plate.height=1350;
+   plate.getContext('2d').drawImage(image,0,0,1080,1350);
+   image.width=0;
+   return plate;
+  }));
+  const stamps=reel.map(s=>s.svg.split('data-motion="stamp"').length-1);
+  const mark=new Image();mark.src=ASSETS['tokenbill-mark.svg'];await mark.decode();
   const backs=frames.map(f=>{
     const b=document.createElement('canvas');b.width=270;b.height=480;
     const ctx=b.getContext('2d');ctx.filter='blur(12px)';ctx.drawImage(f,-90,-30,450,550);
     ctx.fillStyle='rgba(10,22,17,.62)';ctx.fillRect(0,0,270,480);return b;
   });
-  const duration=slides.map(s=>({bill:4700,comparison:3600,menu:2300,peak:2600,cache:2200,certificate:4100,'get-yours':2300})[s.id]);
+  const duration=reel.map(s=>({bill:3500,comparison:3600,menu:2700,peak:3100,cache:2900,certificate:4100,'get-yours':2300})[s.id]);
   const total=duration.reduce((a,b)=>a+b,0);
   const c=document.createElement('canvas');c.width=1080;c.height=1920;
   const g=c.getContext('2d'),chunks=[];
@@ -163,13 +177,13 @@ $('movie').onclick=async()=>{
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>x*x*(3-2*x);
   function paint(i,p){
-    const id=slides[i].id;
+    const id=reel[i].id;
     g.drawImage(backs[i],0,0,1080,1920);
     g.save();g.translate(540,950);
     const zoom=.94+.055*ease(p);
     g.scale(zoom,zoom);g.rotate((i%2?1:-1)*.025*(1-p));
     if(id==='bill'){
-     const feed=ease(clamp(p/.42));
+     const feed=ease(clamp(p/.30));
      const metal=g.createLinearGradient(0,-744,0,-650);
      metal.addColorStop(0,'#f3efe3');metal.addColorStop(.6,'#aea99c');metal.addColorStop(1,'#655f53');
      g.fillStyle=metal;g.beginPath();g.roundRect(-460,-750,920,112,30);g.fill();
@@ -182,12 +196,43 @@ $('movie').onclick=async()=>{
      g.lineTo(342,631);g.lineTo(-293,650);g.closePath();g.clip();
     }
     g.shadowColor='#080c09aa';g.shadowBlur=44;g.shadowOffsetY=25;
-    if(id==='bill'&&p<.52){
-     g.drawImage(pendingBill,-540,-675,1080,1350);
-     g.globalAlpha*=ease(clamp((p-.42)/.10));
-    }
-    g.drawImage(frames[i],-540,-675,1080,1350);
+    g.drawImage(plates[i],-540,-675,1080,1350);
     g.shadowColor='transparent';
+    // Match SVG artwork coordinates in the 4:5 export.
+    g.save();g.translate(-540,-675);g.scale(1080/1122,1350/1402);
+    function reveal(x,y,w,h,scale=1){
+     g.save();g.translate(x+w/2,y+h/2);g.scale(scale,scale);
+     g.drawImage(frames[i],x*2160/1122,y*2700/1402,w*2160/1122,h*2700/1402,-w/2,-h/2,w,h);
+     g.restore();
+    }
+    if(id==='bill'){
+     const ink=ease(clamp((p-.30)/.09));
+     if(ink>0)reveal(250,545,640*ink,202);
+    }else if(id==='menu'){
+     const arc=ease(clamp((p-.12)/.32))*Math.PI*2;
+     g.translate(340,750);g.rotate(-8*Math.PI/180);
+     g.lineCap='round';g.lineWidth=5;g.strokeStyle='#ae4520';
+     g.beginPath();g.ellipse(0,0,155,94,0,-1.3,arc-1.3);g.stroke();
+    }else if(id==='peak'){
+     const hit=clamp((p-.18)/.12);
+     if(hit>0){
+      g.globalAlpha*=Math.min(1,hit*3);
+      reveal(264,878,594,128,1+.32*(1-hit)**3-.06*Math.sin(Math.PI*hit));
+     }
+    }else if(id==='cache'){
+     for(let k=0;k<stamps[i];k++){
+      const hit=clamp((p-.05-k*.05)/.12);
+      if(!hit)break;
+      g.save();g.translate(313+k%5*124,765+Math.floor(k/5)*135);
+      const size=1+.8*(1-hit)**3-.14*Math.sin(Math.PI*hit);
+      g.scale(size,size);g.globalAlpha*=Math.min(1,hit*2);
+      g.drawImage(mark,-36,-18,72,36);g.restore();
+     }
+    }else if(id==='certificate'){
+     const width=810*ease(clamp((p-.18)/.22));
+     if(width>0)reveal(156,730,width,112);
+    }
+    g.restore();
     if(id==='certificate'){
       const x=-900+2200*p;
       const shine=g.createLinearGradient(x-200,0,x+200,-120);
@@ -206,12 +251,23 @@ $('movie').onclick=async()=>{
    let t=elapsed,i=0;while(i<duration.length-1&&t>=duration[i])t-=duration[i++];
    const p=clamp(t/duration[i]),a=ease(clamp((t-duration[i]+470)/470));
    if(a>0&&i<frames.length-1){
-    paint(i+1,0);g.save();
-    if(slides[i+1].id==='certificate'){
-     g.beginPath();g.rect(0,0,1080,1920);g.moveTo(540+1120*a,960);g.arc(540,960,1120*a,0,2*Math.PI,true);g.clip('evenodd');
-     paint(i,p);g.strokeStyle='#ff8c43';g.lineWidth=12;g.beginPath();g.arc(540,960,1120*a,0,2*Math.PI);g.stroke();
+    g.save();
+    if(reel[i+1].id==='certificate'){
+     // The final punched sun rises from its own position on the refill card.
+     paint(i,p);
+     const last=stamps[i]-1;
+     const x=last<0?540:540+(313+last%5*124-561)*.95;
+     const y=last<0?960:950+(783+Math.floor(last/5)*135-701)*.95;
+     const horizon=y+(1930-y)*a;
+     const radius=34+2090*a;
+     g.drawImage(mark,x-radius,horizon-radius,2*radius,radius);
+     if(a>.16){
+      g.globalAlpha=ease((a-.16)/.84);
+      g.beginPath();g.arc(x,horizon,radius,Math.PI,2*Math.PI);g.closePath();g.clip();
+      paint(i+1,0);
+     }
     }else{
-     const dir=i%2?1:-1;g.translate(dir*1340*a,-210*a);g.rotate(dir*.16*a);paint(i,p);
+     paint(i+1,0);const dir=i%2?1:-1;g.translate(dir*1340*a,-210*a);g.rotate(dir*.16*a);paint(i,p);
      const x=dir<0?1080:0;const grad=g.createLinearGradient(x,0,x+dir*165,0);grad.addColorStop(0,'#fff9ecbb');grad.addColorStop(.28,'#100d0b44');grad.addColorStop(1,'#00000000');g.fillStyle=grad;g.fillRect(0,0,1080,1920);
     }g.restore();
    }else paint(i,p);

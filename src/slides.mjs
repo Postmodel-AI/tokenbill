@@ -53,12 +53,12 @@ export function makeSlides(data,prefs,assets,choices){
  }
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)" opacity=".93">${receipt}</g>`;
  let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+(complete?' by API-equivalent cost':' · share of priced API usage'),32,400,'middle');
- story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=modelDisplayName(row.label);const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,Math.round(row.cost/(story.menuTotal||1)*100)+'%',112,600,'middle')+T(x,916,usd(row.cost),34,400,'middle')+(i===0?'<ellipse cx="340" cy="750" rx="155" ry="94" fill="none" stroke="#ae4520" stroke-width="5" transform="rotate(-8 340 750)"/>':'');});
+ story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=modelDisplayName(row.label);const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,Math.round(row.cost/(story.menuTotal||1)*100)+'%',112,600,'middle')+T(x,916,usd(row.cost),34,400,'middle')+(i===0?'<ellipse data-motion="ink" cx="340" cy="750" rx="155" ry="94" fill="none" stroke="#ae4520" stroke-width="5" transform="rotate(-8 340 750)"/>':'');});
  if(story.menuOther)menu+=T(561,1080,(story.menuBy==='tool'?'Other tools':'Other models')+' · '+usd(story.menuOther),28,400,'middle');
  menu+=T(561,1190,'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
  const peak=story.peak;
  let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,330,'What happened on',70,600,'middle');
- if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day+'?',76,600,'middle')+T(561,730,usd(peak.costUsd),Math.min(110,800/(usd(peak.costUsd).length*.56)),600,'middle')+T(561,800,complete?'API-equivalent cost that day':'Recorded API value · priced portion',35,400,'middle')+'<rect x="275" y="890" width="572" height="105" stroke="#13251b" stroke-width="4" fill="none"/>'+T(561,955,peak.ratio.toFixed(1)+'× median priced day',36,500,'middle')+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
+ if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day+'?',76,600,'middle')+T(561,730,usd(peak.costUsd),Math.min(110,800/(usd(peak.costUsd).length*.56)),600,'middle')+T(561,800,complete?'API-equivalent cost that day':'Recorded API value · priced portion',35,400,'middle')+'<g data-motion="impact"><rect x="275" y="890" width="572" height="105" stroke="#13251b" stroke-width="4" fill="none"/>'+T(561,955,peak.ratio.toFixed(1)+'× median priced day',36,500,'middle')+'</g>'+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
  biggest+=logo(466,1220);
  const input=t.inputTokens+t.cacheReadTokens+t.cacheWriteTokens+t.cacheWriteLongTokens;
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
@@ -67,7 +67,7 @@ export function makeSlides(data,prefs,assets,choices){
  for(let i=0;i<10;i++){
  const x=313+i%5*124,y=765+Math.floor(i/5)*135;
  cache+='<circle cx="'+x+'" cy="'+y+'" r="48" stroke="#13251b" stroke-width="4" fill="none" opacity=".4"/>';
- if(i<Math.round(10*story.cacheShare))cache+=I('tokenbill-mark.svg',x-36,y-18,72,36);
+ if(i<Math.round(10*story.cacheShare))cache+='<g data-motion="stamp">'+I('tokenbill-mark.svg',x-36,y-18,72,36)+'</g>';
  }
  cache+=T(561,1060,'Your AI reused earlier context.',35,400,'middle')+T(561,1160,'I’ll spare you the recap.',40,500,'middle')+logo(466,1280);
  let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
@@ -77,7 +77,9 @@ export function makeSlides(data,prefs,assets,choices){
  if(nameLines[1])cert+=T(734,641,nameLines[1],Math.min(94,340/Math.max(nameLines[1].length*.52,1)),600,'middle');
  const roast=tier?.roast||(complete?'Your first token is still on the house.':'The bill needs a few more receipts.');
  const words=roast.split(' '),roastLines=[''];for(const word of words){if((roastLines.at(-1)+' '+word).trim().length>34&&roastLines.length<2)roastLines.push(word);else roastLines[roastLines.length-1]=(roastLines.at(-1)+' '+word).trim();}
+ cert+='<g data-motion="punchline">';
  roastLines.forEach((s,i)=>cert+=T(561,774+i*52,s,Math.min(40,760/Math.max(s.length*.48,1)),400,'middle'));
+ cert+='</g>';
  const ranked=!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
  cert+=prefs.hideMoney?line(874)+T(561,983,'For all those “quick questions.”',37,500,'middle') :line(874)+T(561,ranked?930:943,cost,Math.min(76,760/(cost.length*.56)),500,'middle')+T(561,ranked?972:989,label,28,400,'middle')+T(561,ranked?1012:1042,data.provisionalTier?'Partial records · not a payment':'At standard rates · not a payment',22,400,'middle','#55555C');
  if(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
