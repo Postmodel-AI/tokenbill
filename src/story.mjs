@@ -18,3 +18,31 @@ export function storyFor(data){
  const cacheShare=input>0?totals.cacheReadTokens/input:0;
  return {ids:['bill',...((consistent||partial)&&menuRows.length>1?['menu']:[]),...(peak?['peak']:[]),...((partial||(data.usageQuality?.complete??data.quality?.complete))&&cacheShare>=.2?['cache']:[]),'certificate','get-yours'],menuRows,menuTotal,menuOther,menuBy:tools.length>1?'tool':'model',peak,cacheShare};
 }
+
+// Compare like periods in UTC. Never round a day's cost up to the threshold.
+export function breakEven(data,paid,month=''){
+ const invalid=state=>({state,day:null});
+ if(!Number.isFinite(paid)||paid<0||!Number.isSafeInteger(Math.round(paid*100))||
+    Math.round(paid*100)/100!==paid)return invalid('invalid');
+ if(paid===0)return invalid('free');
+ if(month&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return invalid('invalid');
+ const rows=(data.daily||[]).filter(r=>!month||r.day.slice(0,7)===month).sort((a,b)=>a.day.localeCompare(b.day));
+ if(!rows.length)return invalid('empty');
+ const first=month?month+'-01':data.coverage.start;
+ const last=month?new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).toISOString().slice(0,10):data.coverage.end;
+ let partial=!data.quality.complete||!first||!last||data.coverage.start>first||data.coverage.end<last;
+ let day=null,priced=false;
+ const threshold=BigInt(Math.round(paid*100))*100000000n;
+ let scaled=0n;
+ for(const row of rows){
+  if(row.costUsd==null||row.unpricedTokens>0)partial=true;
+  const amount=row.pricedCostUsd??row.costUsd;
+  if(!Number.isFinite(amount)||amount<0){partial=true;continue;}
+  if(row.costUsd!=null||amount>0)priced=true;
+  scaled+=BigInt(Math.round(amount*1e10));
+  if(!day&&scaled>=threshold)day=row.day;
+ }
+ if(!priced)return invalid('unpriced');
+ const total=Number(scaled)/1e10;
+ return {state:day?'reached':'below',day,partial,total,first,last};
+}

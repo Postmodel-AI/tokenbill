@@ -53,3 +53,23 @@ aside{padding:clamp(16px,4vh,58px) 0}
 #formats[open] .sharing{margin-top:12px}
 body.anonymous .intro,body.anonymous footer,body.anonymous #warnings,
 body.anonymous #slides figure:not([data-slide="certificate"]){display:none!important}
+.even{margin:16px 0;padding:16px 0;border-block:1px solid #c9cfc5}
+.even summary{font-weight:600;cursor:pointer}
+.even .period{display:flex;gap:4px;padding:4px;border-radius:32px;background:#e6e8df;margin-block:12px}
+.even .period button{background:transparent;color:#13251b;border:none;border-radius:24px;flex:1;padding:9px 5px}
+.even .period button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #1527151a}
+.even label:not([hidden]),.even output{display:block;font-size:15px;margin-top:12px}
+.even input:not([type=checkbox]){width:100%;margin-top:5px;padding:10px;border:1px solid #b8c2ad;border-radius:10px;background:white;color:#13251b}
+.even output{font-weight:600;line-height:1.45}
+.even p{font-size:14px;line-height:1.4;color:#536258}
+#cost-lines img{vertical-align:middle;margin-right:8px;border-radius:5px}
+@media print{.even{display:none!important}}
+
+.price-table{max-height:340px;overflow:auto}
+.price-table table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+.price-table td,.price-table th{padding:9px;text-align:right;white-space:nowrap;border-bottom:1px solid #ccd3cb}
+.price-table :is(td,th):nth-child(-n+3){text-align:left}
+.price-table th{position:sticky;top:0;background:#f7f5ef}
+footer:has(#price-audit[open]){display:block}
+footer:has(#price-audit[open]) #method-details{max-width:100%;margin-top:18px}
+footer #price-audit{max-width:100%;min-width:0}

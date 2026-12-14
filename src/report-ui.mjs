@@ -46,7 +46,7 @@ $('html').onclick=async()=>{try{await saving;if(RUNTIME.local){const result=awai
 $('print').onclick=()=>window.print();
 $('tier-name').textContent=DATA.tier?.name||(DATA.totals.totalTokens?'Recorded usage':'No usage found');$('roast').textContent=DATA.tier?.roast||(DATA.totals.totalTokens?'Your tokens are counted. A complete priced record is needed for a title.':'No supported usage found on this computer. Check your retained Claude Code or Codex logs, then run TokenBill again.');
 $('scope').textContent=DATA.coverage.start?DATA.totals.totalTokens.toLocaleString('en-US')+' recorded tokens · '+DATA.coverage.start+' to '+DATA.coverage.end:'No dated usage found. Check the supported logs on this computer.';
-$('method').textContent=DATA.valuation+'. Pricing version: '+DATA.pricingVersion+'. Sources: '+(DATA.sources.map(s=>s.label).join(', ')||'none found')+'.';$('subscriptions').textContent=DATA.totals.subPaidUsd==null?'Actual subscription payments were not supplied.':usd(DATA.totals.subPaidUsd)+' subscription amount supplied by you; shown separately.';
+$('method').textContent=DATA.valuation+'. Pricing version: '+DATA.pricingVersion+'. Sources: '+(DATA.sources.map(s=>s.label).join(', ')||'none found')+'.';
 for(const warning of DATA.warnings){const p=document.createElement('p');p.textContent=warning;$('warnings').append(p);}
 async function openPublish(){if(!RUNTIME.local){status('Rerun TokenBill in the terminal for optional public participation. Private downloads work here.');return;}$('publish').showModal();$('handle').value=prefs.name.replace(/[^a-zA-Z0-9._-]/g,'').slice(0,32)||'token-regular';$('publish-fields').textContent=DATA.totals.totalTokens.toLocaleString('en-US')+' recorded tokens · '+apiAmount(DATA)+' '+apiLabel(DATA).toLowerCase()+' · '+(DATA.coverage.start||'no coverage')+' to '+(DATA.coverage.end||'no coverage');try{const state=await local('/api/auth/status');publishingConfigured=state.configured;updatePublishAvailability();$('owned-entries').replaceChildren();for(const e of state.entries||[]){const o=document.createElement('option');o.value=e.id;o.textContent=e.year+' · '+e.scope;$('owned-entries').append(o);}$('owned-label').hidden=!state.entries?.length;$('delete-public').hidden=!state.entries?.length;$('recovery').hidden=!state.authenticated;if(state.destination){$('recover-link').href=state.destination+'/manage';$('recover-link').target='_blank';$('recover-link').rel='noopener noreferrer';$('recover-link').hidden=false;}$('publish-status').textContent=!state.configured?'Public service is not configured. Private exports work normally.':'Destination: '+state.destination+'. Nothing is published until you choose and confirm.';}catch(e){$('publish-status').textContent=e.message;}}
 $('entry-metric').onchange=updatePublishAvailability;$('share').onclick=openPublish;$('manage').onclick=openPublish;
@@ -92,8 +92,9 @@ $('roast-only').onchange=()=>{
  panelGeneration++;
  prepared=null;
  const active=roastMode();
+ if(active)$('include-paid').checked=false;
  document.body.classList.toggle('anonymous',active);
- for(const selector of ['.intro','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+ for(const selector of ['.intro','#break-panel','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
   const control=document.querySelector(selector);
   if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
   else control.hidden=control.dataset.restoreHidden==='true';
@@ -109,6 +110,10 @@ for(const source of DATA.sources){
  const amount=source.pricedCostUsd??source.costUsd;
  row.textContent=source.label+' · '+(amount==null||source.unpricedTokens>=source.totalTokens?'Unpriced':usd(amount)+' at API rates')+
   (source.unpricedTokens?' · '+source.unpricedTokens.toLocaleString('en-US')+' unpriced tokens':'');
+ const file=source.provider==='claude'?'brands/claude-code.png':source.provider==='codex'?'brands/codex.png':null;
+ if(file&&ASSETS[file]){
+  const icon=new Image(24,24);icon.alt='';icon.src=ASSETS[file];row.prepend(icon);
+ }
  $('cost-lines').append(row);
 }
 if(provisional)document.querySelector('.eyebrow').textContent='Provisional title · priced usage';
@@ -123,20 +128,59 @@ if(DATA.warnings.length){
  link.textContent='See details ↗';link.onclick=()=>{$('method-details').open=true;$('method-details').scrollIntoView()};
  $('warnings').append('Partial history. '+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
 }
-function refreshComparison(){
- const field=$('paid'),n=field.valueAsNumber,option=$('include-paid');
- option.disabled=!field.validity.valid||!Number.isFinite(n)||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
- if(option.disabled)option.checked=false;
- const cents=Math.round(t.apiCostUsd*100)-Math.round(n*100);
- $('subscriptions').textContent=option.disabled?'':(cents===0?'Same total':(DATA.quality.complete?'API total':'Priced portion')+' is $'+(Math.abs(cents)/100).toLocaleString('en-US',{minimumFractionDigits:2})+(cents>0?' higher':' lower'))+(cents===0?'.':' than the entered payment.');
- revision++;prepared=null;panelGeneration++;
- $('continue-post').hidden=$('save-post').hidden=true;
- render();
+if(AUDIT.length){
+ $('price-audit').hidden=false;
+ for(const values of AUDIT.sort((a,b)=>b[5]-a[5])){
+  const row=$('audit-lines').insertRow();
+  values.forEach((v,i)=>{row.insertCell().textContent=i===5?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6}):i===3?v.toLocaleString('en-US'):String(v)});
+ }
 }
-$('include-paid').checked=false;
-$('include-paid').onchange=refreshComparison;
-$('paid').oninput=refreshComparison;
-if(t.subPaidUsd!=null){$('paid').value=t.subPaidUsd;refreshComparison()}
+$('audit-source').textContent='Source scope · '+(DATA.usageQuality?.scope||'retained records')+'. Dates use UTC. Rates · '+DATA.pricingVersion+'.';
+const billMonth=$('bill-month'),paidInput=$('paid'),consent=$('include-paid');
+let monthlyMode=false;
+const prices=[t.subPaidUsd??'',t.subMonthly??''];
+billMonth.min=DATA.year+'-01';
+billMonth.max=DATA.coverage.asOf?.startsWith(DATA.year+'-')?DATA.coverage.asOf.slice(0,7):DATA.year+'-12';
+billMonth.value=DATA.coverage.end?.slice(0,7)||billMonth.max;
+function refreshComparison(){
+ const amount=paidInput.valueAsNumber,month=monthlyMode?billMonth.value:'';
+ const invalidMonth=monthlyMode&&(!month||!billMonth.validity.valid);
+ const r=breakEven(DATA,invalidMonth||!paidInput.validity.valid?NaN:amount,month);
+ const valid=['free','below','reached'].includes(r.state);
+ consent.disabled=monthlyMode||!valid||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
+ if(consent.disabled)consent.checked=false;
+ $('paid-permission').hidden=monthlyMode;
+ const fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+ const date=r.day?new Date(r.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'';
+ const text={free:'Free plan. There is no paid threshold.',empty:'No recorded usage for these dates.',unpriced:'No priced records for these dates.',invalid:invalidMonth?'Choose a month in this report year.':'Enter a nonnegative amount in dollars and cents.',
+ reached:r.partial?'Priced usage reached your payment by '+date+'.':'Break-even on '+date+'.',
+ below:r.partial?'Priced records alone did not reach your payment.':'API cost stayed below your payment.'};
+ const delta=r.total-amount;
+ const gap=delta===0?' Exactly equal.':' '+(Math.abs(delta)<.01?'Less than 1¢':fmt(Math.abs(delta)))+(delta>0?' above':' below')+' the entered payment.';
+ $('subscriptions').textContent=(paidInput.value===''&&!invalidMonth&&!paidInput.validity.badInput?'':text[r.state])+
+  (r.total!=null?' '+fmt(r.total)+' at API rates.'+gap+(r.partial?' Partial coverage.'+(r.day?' The exact date is uncertain.':''):''):'');
+ if(consent.checked||slides.some(s=>s.id==='comparison')){
+  revision++;prepared=null;panelGeneration++;
+  $('continue-post').hidden=$('save-post').hidden=true;
+  render();
+ }
+}
+function changePeriod(monthly){
+ monthlyMode=monthly;
+ $('whole').setAttribute('aria-pressed',String(!monthly));
+ $('monthly').setAttribute('aria-pressed',String(monthly));
+ $('month-row').hidden=!monthly;
+ $('paid-label').textContent=monthly?'Paid that month ($)':'Total paid for this report ($)';
+ paidInput.value=prices[Number(monthly)];
+ consent.checked=false;
+ refreshComparison();
+}
+$('whole').onclick=()=>changePeriod(false);
+$('monthly').onclick=()=>changePeriod(true);
+consent.onchange=refreshComparison;
+paidInput.oninput=()=>{prices[Number(monthlyMode)]=paidInput.value;consent.checked=false;refreshComparison()};
+billMonth.oninput=refreshComparison;
+changePeriod(false);
 const movieType='video/mp4;codecs=avc1.420028';
 $('movie').hidden=!globalThis.MediaRecorder?.isTypeSupported(movieType)||!HTMLCanvasElement.prototype.captureStream||!hasTitle;
 $('movie').onclick=async()=>{

@@ -1,4 +1,4 @@
-import {storyFor} from './story.mjs';
+import {storyFor,breakEven} from './story.mjs';
 export const escapeXml=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 export const modelDisplayName=name=>String(name).replace(/^claude-(sonnet|opus|haiku)-(\d+)-(\d+)(?=-|$)/,(_,family,major,minor)=>'Claude '+family[0].toUpperCase()+family.slice(1)+' '+major+'.'+minor).replace(/^gpt-(\d+)-(\d+)(?=-|$)/,'GPT-$1.$2');
 export const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:n>0&&n<1?4:0});
@@ -30,7 +30,9 @@ export function makeSlides(data,prefs,assets,choices){
  receipt+=line(809,58,642);
  sourceRows.forEach((source,i)=>{
   const amount=source.costUsd??source.pricedCostUsd;
-  receipt+=T(58,880+i*62,source.label,36,500)+T(642,880+i*62,amount>0?usd(amount):source.costUsd===0?'$0':'Unpriced',36,500,'end');
+  const icon=source.label==='Claude Code'?'brands/claude-code.png':source.label==='Codex'?'brands/codex.png':null;
+  if(icon&&assets[icon])receipt+=I(icon,58,845+i*62,44,44);
+  receipt+=T(icon&&assets[icon]?116:58,880+i*62,source.label,36,500)+T(642,880+i*62,amount>0?usd(amount):source.costUsd===0?'$0':'Unpriced',36,500,'end');
  });
  receipt+=line(993,58,642)+T(58,1056,t.activeDays+' active days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
  receipt+=T(58,1196,'I only had one quick question.',35,500)+logo(58,1240,170);
@@ -48,7 +50,11 @@ export function makeSlides(data,prefs,assets,choices){
   text+=T(58,760,'Subscription paid',34)+T(58,858,subscription,fit(subscription),600)+line(908,58,642);
   text+=T(58,988,delta===0?'Same total':delta>0?'API total above subscription':'API total below subscription',34);
   text+=T(58,1083,difference,fit(difference),600,'start','#a33a0a');
-  text+=T(58,1160,complete?'Based on standard API prices.':'Partial comparison. Gaps remain.',31)+logo(58,1240,170);
+  const cross=breakEven(data,paid);
+  const day=cross.day?new Date(cross.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}):'';
+  const note=day?(cross.partial?'Priced usage reached it by ':'Break-even on ')+day:
+   paid===0?'No paid threshold.':complete?'Below subscription price.':'Partial comparison. Gaps remain.';
+  text+=T(58,1160,note,Math.min(31,560/(note.length*.53)))+logo(58,1240,170);
   comparison=bg('background-bill.webp')+'<g transform="translate(210 90) rotate(-1.5) scale(.99)">'+text+'</g>';
  }
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)" opacity=".93">${receipt}</g>`;

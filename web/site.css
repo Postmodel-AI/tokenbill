@@ -128,3 +128,5 @@
 #position .compare{margin:16px 0}
 #position output{font-weight:600}
 #featured img[src$=".svg"]{width:72px;margin:12px}
+.lines img{display:inline-block;width:21px;height:21px;margin-right:6px;border-radius:4px;vertical-align:middle}
+.faq>p{font-size:14px;color:#465447}

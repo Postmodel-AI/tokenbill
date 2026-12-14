@@ -3,12 +3,12 @@
 <h1>What would your AI usage cost <span>at API prices?</span></h1>
 <p>Turn your Claude Code and Codex history into an itemized receipt. Compare it with what you paid for your subscription.</p>
 <a class="primary" href="#start">Get my bill</a>
-<p class="quiet">Runs locally on desktop. No sign-in.</p></div>
+<p class="quiet">Local scan · No account · Sharing is optional</p></div>
 <div class="sample">
 <div class="printer" aria-hidden="true"></div><div class="feed"><div class="ticket" id="ticket">
 <div class="brand"><img src="/assets/tokenbill-mark.svg" width="30" alt=""> TokenBill</div>
 <div class="stamp">SAMPLE · 2026</div>
-<div class="lines"><div>Claude Code <b>$4,560</b></div><div>Codex <b>$2,640</b></div></div>
+<div class="lines"><div><span><img src="/assets/brands/claude-code.png" alt="">Claude Code</span> <b>$4,560</b></div><div><span><img src="/assets/brands/codex.png" alt="">Codex</span> <b>$2,640</b></div></div>
 <div class="sum">At API rates<strong>$7,200</strong></div>
 <div class="lines"><div>Subscription <b>$240</b></div><div>Difference <b>$6,960</b></div></div>
 <small>Example only. Nothing due.</small></div></div>
@@ -23,7 +23,7 @@
 <label class="inventory"><input id="inventory" type="checkbox"> Count files first without reading their contents</label>
 <label hidden class="inventory" id="participate"><input type="checkbox" id="join"> Open optional ranking after my local scan</label>
 </div></section>
-<section class="faq"><details><summary>Compare my bill with my subscription</summary>
+<section class="faq"><p>Independent open source project by Postmodel. No affiliation with Anthropic or OpenAI.</p><details><summary>Compare my bill with my subscription</summary>
 <p>Enter the API total from your report and what you paid in USD for the same dates and tools. Use subscription usage only. These numbers stay on this page.</p>
 <div class="compare"><label>At API rates ($)<input type="number" min="0" step="0.01" id="api-total" placeholder="7,200"></label><label>Subscription total ($)<input type="number" min="0" step="0.01" id="paid" placeholder="240"></label><output id="difference" aria-live="polite"></output></div></details>
 <details><summary>What does this read and send?</summary>
