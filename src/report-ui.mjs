@@ -88,7 +88,8 @@ $('roast-only').onchange=()=>{
  panelGeneration++;
  prepared=null;
  const active=roastMode();
- for(const selector of ['.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+ document.body.classList.toggle('anonymous',active);
+ for(const selector of ['.intro','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
   const control=document.querySelector(selector);
   if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
   else control.hidden=control.dataset.restoreHidden==='true';

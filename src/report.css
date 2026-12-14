@@ -51,3 +51,5 @@ aside{padding:clamp(16px,4vh,58px) 0}
 #roast-only{width:18px;height:18px;accent-color:#153827}
 #cost-lines p{font-variant-numeric:tabular-nums;margin:6px 0}
 #formats[open] .sharing{margin-top:12px}
+body.anonymous .intro,body.anonymous footer,body.anonymous #warnings,
+body.anonymous #slides figure:not([data-slide="certificate"]){display:none!important}
