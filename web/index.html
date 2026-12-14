@@ -5,13 +5,13 @@
 <a class="primary" href="#start">Get my bill</a>
 <p class="quiet">Runs locally on desktop. No sign-in.</p></div>
 <div class="sample">
-<div class="ticket" id="ticket">
+<div class="printer" aria-hidden="true"></div><div class="feed"><div class="ticket" id="ticket">
 <div class="brand"><img src="/assets/tokenbill-mark.svg" width="30" alt=""> TokenBill</div>
 <div class="stamp">SAMPLE · 2026</div>
 <div class="lines"><div>Claude Code <b>$4,560</b></div><div>Codex <b>$2,640</b></div></div>
 <div class="sum">At API rates<strong>$7,200</strong></div>
 <div class="lines"><div>Subscription <b>$240</b></div><div>Difference <b>$6,960</b></div></div>
-<small>Example only. Nothing due.</small></div>
+<small>Example only. Nothing due.</small></div></div>
 <div class="ticket award" id="award" hidden><div class="stamp">HOUSE RECOGNITION · 2026</div>
 <img src="/assets/avatars/tier-03-token-goblin-female.webp" alt="">
 <strong>Token Goblin</strong>Even your follow-up questions have follow-ups.<small>Sample · $7,200 at API rates</small></div>
@@ -19,7 +19,7 @@
 <section class="start" id="start"><div><h2>Get your bill</h2>
 <p>Copy the command into Terminal or PowerShell on the computer with your logs. Requires Node.js 18+ and npm.</p>
 <p id="next-step" aria-live="polite">Your private report opens in your browser. Export your receipt, carousel or roast.</p></div>
-<div class="controls"><div class="command"><details id="source"><summary>View command</summary><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/262086570ddafc4cba8943c1f86550916355280e -- tokenbill</code></details><button id="copy-install" type="button">Copy command</button></div>
+<div class="controls"><div class="command"><details id="source"><summary>View command</summary><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ba072a813c5046d65dd5032b367d68413c101ea6 -- tokenbill</code></details><button id="copy-install" type="button">Copy command</button></div>
 <label class="inventory"><input id="inventory" type="checkbox"> Count files first without reading their contents</label>
 <label hidden class="inventory" id="participate"><input type="checkbox" id="join"> Open optional ranking after my local scan</label>
 </div></section>
@@ -32,7 +32,7 @@
 <p>The HTML report in your home folder includes your usage details. Keep it private. Sharing files or opening a social composer is your choice. No account is required for local exports.</p></details>
 <details><summary>How are the dollars calculated?</summary>
 <p>We apply a snapshot of standard model rates to input, output and cache tokens. Deleted sessions and other devices can leave gaps. Unpriced records are excluded from the dollar total. A partial result is labeled on your report.</p>
-<a href="https://github.com/snoopydoppy/tokenbill/blob/262086570ddafc4cba8943c1f86550916355280e/src/rates.mjs">Review model rates on GitHub</a></details></section>
+<a href="https://github.com/snoopydoppy/tokenbill/blob/ba072a813c5046d65dd5032b367d68413c101ea6/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <section hidden id="board">
 
 <div class="boardhead"><div><h2>Wall of Regulars</h2><p>What would everyone else have paid at API rates? These are voluntary, self-reported totals. Dates vary. Only fully priced reports qualify for the dollar ranking.</p></div>

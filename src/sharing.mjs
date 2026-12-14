@@ -5,10 +5,10 @@ export function reportCaption(data){
   ? 'At standard API rates, my '+data.year+' usage would cost '+priced+(data.quality.complete?'.':' for the priced portion alone.')+' My subscription is separate.'
   : 'My '+data.year+' AI usage has no available API price.';
  const title=data.tier?'\n'+(data.provisionalTier?'Provisional title · ':'')+data.tier.name+'. '+data.tier.roast:'';
- return intro+title+'\nWhat would yours cost?\nFind yours: https://github.com/snoopydoppy/tokenbill';
+ return intro+title+'\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
 }
 export function platformUrl(platform,caption){
- if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].trim()).slice(0,240).join(''),url:'https://github.com/snoopydoppy/tokenbill'});
+ if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].trim()).slice(0,240).join(''),url:'https://postmodel.ai/tokenbill'});
  if(platform==='linkedin')return 'https://www.linkedin.com/feed/';
  if(platform==='instagram')return 'https://www.instagram.com/';
  throw new Error('Unsupported platform');
