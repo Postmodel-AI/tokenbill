@@ -11,3 +11,17 @@ test('bill and certificate lead with dollar cost while retaining actual tokens a
 test('unpriced histories never present a false zero-dollar bill',()=>{const d=report();d.totals.unpricedTokens=1000;d.totals.apiCostUsd=0;d.quality.complete=false;assert.equal(apiAmount(d),'Unpriced');d.totals.unpricedTokens=500;d.totals.apiCostUsd=4;assert.equal(apiAmount(d),'$4');assert.equal(apiLabel(d),'Priced portion · API cost');});
 test('display names preserve identity while making common version syntax readable',()=>{assert.equal(modelDisplayName('claude-opus-4-6'),'Claude Opus 4.6');assert.equal(modelDisplayName('claude-sonnet-4-6-20261201'),'Claude Sonnet 4.6-20261201');assert.equal(modelDisplayName('gpt-5-2-codex'),'GPT-5.2-codex');assert.equal(modelDisplayName('custom-model-123'),'custom-model-123');});
 test('published synthetic dollar example reconciles model costs exactly',async()=>{const {priceTokens}=await import('../src/rates.mjs');const sonnet=priceTokens('claude-sonnet-4-6',{inputTokens:1200000000,outputTokens:120000000,cacheReadTokens:2400000000});const opus=priceTokens('claude-opus-4-6',{inputTokens:1600000000,outputTokens:160000000,cacheReadTokens:3200000000});assert.equal(sonnet.costUsd,6120);assert.equal(opus.costUsd,13600);assert.equal(sonnet.costUsd+opus.costUsd,19720);assert.equal(sonnet.totalTokens+opus.totalTokens,8680000000);});
+test('comparison is explicit, handles zero, and stays out of hidden-money and unpriced stories',()=>{
+ const d=report();
+ d.totals.subPaidUsd=20;
+ const get=p=>makeSlides(d,p,{},[]).find(s=>s.id==='comparison');
+ assert.equal(get({}),undefined);
+ assert.equal(get({sharePaid:0,hideMoney:true}),undefined);
+ assert.match(get({sharePaid:0}).svg,/above subscription/);
+ assert.match(get({sharePaid:10}).svg,/Same total/);
+ assert.match(get({sharePaid:12.34}).svg,/\$2\.34/);
+ d.quality.complete=false;
+ assert.match(get({sharePaid:20}).svg,/Partial comparison/);
+ d.totals.unpricedTokens=d.totals.totalTokens;
+ assert.equal(get({sharePaid:20}),undefined);
+});
