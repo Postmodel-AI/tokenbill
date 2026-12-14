@@ -49,3 +49,9 @@ Normalized input excludes cache reads and writes. Output includes reasoning once
 - Browser-only ChatGPT and Claude.ai conversations do not supply supported billing logs here. No word-count estimates. Missing sessions can change both the total and the date your recorded usage crossed your payment.
 - Use `--no-open` to save a private HTML report or `--json` for private automation. Only share the reviewed image or PDF. The report can contain model identifiers, dates and amounts.
 - An empty year is not proof of zero usage. Check --dry-run on the machine that ran the agent. If OpenCode reports an unsupported database, check Node and the message schema. Cursor installation alone does not establish usage.
+
+### Unified Cursor and Grok dashboard
+
+If Cursor redirects to Usage & Billing, filter Usage events to your own Cursor and Grok Build records. Export intervals of at most 31 days. Verify the dates in each CSV. Place them in ~/.tokenbill/cursor. Use one export format per period. The unified importer deduplicates by Billing Item ID, skips unrelated products, and ignores the email and contracted amount columns. Do not mix team or shared-account files with personal exports.
+
+TokenBill values Grok 4.7 High Fast at the standard [Grok 4.7 API rate](https://docs.x.ai/developers/pricing), without the Cursor-only Fast premium. Reasoning presets use the base model for matching named variants. Unknown routes, Composer and cache writes with unknown duration remain unpriced. The comparison covers text tokens only.

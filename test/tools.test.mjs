@@ -61,3 +61,13 @@ test('direct API response formats separate cached input and never double reasoni
  assert.equal(d.totals.totalTokens,330);assert.equal(d.totals.unpricedTokens,110);
  assert.equal(d.totals.outputTokens,30);assert.equal(d.totals.cacheReadTokens,30);
 });
+test('unified import isolates coding products, deduplicates by billing ID, and skips private fields',async t=>{
+ const home=await fixture(t,{}),cursorCsv=home+'/usage.csv';
+ const header='Billing Item ID,Event Time,Product,Model,Usage,User Email,Pricing Contracted';
+ const row='event-1,'+timestamp+',cursor,grok-4.7-high-fast,"{""prompt-text-tokens"":""1"",""cached-prompt-text-tokens"":""199999"",""completion-text-tokens"":""2""}",PRIVATE_EMAIL,99999';
+ await fs.writeFile(cursorCsv,[header,row,row,row.replace('cursor','grok-bot').replace('event-1','other'),row.replace('cursor','grok-build').replace('event-1','event-2')].join('\n'));
+ const d=await scanAll({...opts,home,cursorCsv});
+ assert.equal(d.totals.totalTokens,400004);
+ assert.equal(d.totals.apiCostUsd,.400054);
+ assert.doesNotMatch(JSON.stringify(d),/PRIVATE_EMAIL|event-1/);
+});

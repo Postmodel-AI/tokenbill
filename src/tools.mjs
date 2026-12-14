@@ -46,10 +46,36 @@ function csv(line){
  if(quoted)throw Error('Incomplete row');
  return [...fields,s.trim()];
 }
+// The unified dashboard exports independent token buckets. Ignore user IDs,
+// email, subscription credits, contracted amounts and unrelated products.
+const unifiedFields=['Billing Item ID','Event Time','Product','Model','Usage'];
+const legacyFields=['Date','Model','Total Tokens','Input (w/ Cache Write)','Input (w/o Cache Write)','Cache Read','Output Tokens'];
+function unifiedRow(get){
+ if(!['cursor','grok-build'].includes(get('Product')))return null;
+ const id=get('Billing Item ID');
+ if(!id)throw Error('Missing event ID');
+ const raw=JSON.parse(get('Usage'));
+ const fields=['prompt-text-tokens','completion-text-tokens','cached-prompt-text-tokens','cache-write-text-tokens'];
+ if(!Object.keys(raw).length||Object.keys(raw).some(k=>!fields.includes(k)))throw Error('Unsupported usage');
+ const [inputTokens,outputTokens,cacheReadTokens,cacheWriteTokens]=fields.map(k=>{
+  if(!Object.hasOwn(raw,k))return 0;
+  if(!/^\d+$/.test(String(raw[k])))throw Error('Bad count');
+  return integer(Number(raw[k]));
+ });
+ const aliases=new Map([
+  ['grok-4.7-high-fast','grok-4.7'],['gpt-6.2-sol-high','gpt-6.2-sol'],
+  ['claude-4.5-sonnet','claude-sonnet-4-5'],['claude-4.5-sonnet-thinking','claude-sonnet-4-5'],
+  ['claude-4.6-sonnet-medium-thinking','claude-sonnet-4-6'],['claude-sonnet-5-5-high','claude-sonnet-5-5'],
+  ['gpt-5.2-high','gpt-5.2'],['gpt-5.2-low','gpt-5.2'],['gpt-5.4-medium','gpt-5.4']
+ ]);
+ const model=aliases.get(get('Model'))??get('Model');
+ return {id,timestamp:get('Event Time'),model,usage:{inputTokens,outputTokens,cacheReadTokens,cacheWriteTokens}};
+}
 function cursorRow(columns,line){
  const cells=csv(line);
  if(cells.length!==columns.length)throw Error('Missing columns');
  const get=k=>cells[columns.indexOf(k)];
+ if(columns.includes('Billing Item ID'))return unifiedRow(get);
  const num=k=>{const s=get(k);if(!/^\d+$/.test(s))throw Error('Missing counter');return integer(Number(s))};
  const printed=num('Input (w/ Cache Write)'),inputTokens=num('Input (w/o Cache Write)');
  const cacheReadTokens=num('Cache Read'),outputTokens=num('Output Tokens');
@@ -149,7 +175,11 @@ export async function scanTools(folders,{year,cutoff,warn,onProgress}){
       if(!line.trim())continue;
       if(line.length>16*1024*1024){issue();continue}
       if(provider==='cursor'){
-       if(!columns){columns=csv(line);if(!['Date','Model','Total Tokens','Input (w/ Cache Write)','Input (w/o Cache Write)','Cache Read','Output Tokens'].every(k=>columns.includes(k)))throw Error('Wrong file')}
+       if(!columns){
+        columns=csv(line);
+        const required=columns.includes('Billing Item ID')?unifiedFields:legacyFields;
+        if(!required.every(k=>columns.includes(k))||new Set(columns).size!==columns.length)throw Error('Wrong file');
+       }
        else emit(()=>cursorRow(columns,line));
        continue;
       }
