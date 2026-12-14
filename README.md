@@ -26,6 +26,19 @@ The command reads supported logs on **this computer**, counts the recorded token
 
 The bare npm package named tokenbill belongs to another project. Use the GitHub checkout above.
 
+### Using two computers
+
+Mount your other home folder or a backup containing your own `.claude/projects` or `.codex/sessions` on this computer. Use a private, trusted mount. TokenBill reads the logs through that mount, including files that can contain conversations. It does not sign in to a remote computer or upload your prompts.
+
+From the checkout, replace the example path with the mounted home. First check the file counts, then run the scan.
+
+```sh
+node bin/tokenbill.mjs --include-home "/Volumes/My Mac/Users/me" --dry-run
+node bin/tokenbill.mjs --include-home "/Volumes/My Mac/Users/me"
+```
+
+The scanner reconciles the two sets of request and session records before calculating one total. Adding two finished reports can count synced sessions twice. A summary cache alone cannot replace missing request logs. Use the same ID format on both sides. Do not mix hashed IDs with original logs.
+
 If older Codex sessions disappear, include your own backup with `node bin/tokenbill.mjs --codex-archive /path/to/sessions`. Use the same account. The scanner reconciles overlapping records before pricing. Only retained records can be counted. A provisional title never qualifies for the dollar ranking.
 
 

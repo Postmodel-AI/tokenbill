@@ -31,7 +31,8 @@
 <p>TokenBill reads local JSONL logs in ~/.claude/projects, ~/.codex/sessions and ~/.codex/archived_sessions. These files can contain conversations. The scanner extracts usage data locally. Your prompts stay on your computer.</p>
 <p>The HTML report in your home folder includes your usage details. Keep it private. Sharing files or opening a social composer is your choice. No account is required for local exports.</p></details>
 <details><summary>How are the dollars calculated?</summary>
-<p>We apply a snapshot of standard model rates to input, output and cache tokens. Deleted sessions and other devices can leave gaps. Unpriced records are excluded from the dollar total. A partial result is labeled on your report.</p>
+<p>TokenBill reads saved usage counts for each model. It prices new input, output, cache reads and cache writes separately, then adds them up. For example, at $3 per million new input tokens, 100,000 cost $0.30. Your subscription payment is separate.</p>
+<p>The report uses a fixed price list. Missing logs and unpriced requests can leave gaps. By default only this computer counts. If you also use another computer, see the two-computer instructions on GitHub.</p>
 <a href="https://github.com/snoopydoppy/tokenbill/blob/ba072a813c5046d65dd5032b367d68413c101ea6/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <section hidden id="board">
 

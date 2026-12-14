@@ -7,13 +7,14 @@ import {scanAll,inspectSources} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
 Usage: tokenbill [options]
   --dry-run      Count JSONL files without reading contents or saving a report
+  --include-home <dir>    Combine this computer with your mounted home or backup
   --codex-archive <dir>   Include backed-up Codex JSONL sessions from this account
   --year <yyyy>   Calendar year, current year by default
   --subs <usd>    Your monthly subscription amount, optional and never assumed
@@ -43,7 +44,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
   }
   process.exit(0);
  }
- if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions');console.log('Reading recorded counters locally…');}
+ if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.codex/sessions · ~/.codex/archived_sessions');if(opts.includeHome)console.log('Also checking your second home for both tools.');console.log('Reading recorded counters locally…');}
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+(provider==='claude'?'Claude Code':'Codex')+' log files.');
  const data=await scanAll(opts);
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
@@ -58,6 +59,11 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  console.log('Recorded coverage    : '+(data.coverage.start?data.coverage.start+' to '+data.coverage.end:'No dated usage found')); 
  console.log('Standard API rates · subscription charges are separate.');
  console.log(data.totals.totalTokens>0&&data.totals.unpricedTokens>=data.totals.totalTokens?'API-equivalent value : Unpriced':'API-equivalent value : $'+data.totals.apiCostUsd.toLocaleString('en-US',{maximumFractionDigits:4})+(data.quality.complete?'':' (priced portion only)'));
+ for(const source of data.sources){
+  const value=source.costUsd??source.pricedCostUsd;
+  const price=source.unpricedTokens>=source.totalTokens?'Unpriced':value.toLocaleString('en-US',{style:'currency',currency:'USD'});
+  console.log('  '+source.label+' · '+price+(source.unpricedTokens?' (partial)':''));
+ }
  console.log('Tier                 : '+(data.tier?data.tier.tier+'/8 · '+data.tier.name:data.provisionalTier?'Provisional · '+data.provisionalTier.name:'Unavailable until usage is priced'));
  if(data.tier||data.provisionalTier)console.log('Verdict              : '+(data.tier??data.provisionalTier).roast);
  console.log('Actual subscriptions : '+(data.totals.subPaidUsd==null?'Not supplied':'$'+data.totals.subPaidUsd));

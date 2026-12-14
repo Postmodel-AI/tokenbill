@@ -12,10 +12,21 @@ import {scanGitCommits} from './git.mjs';
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
 function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&/\.jsonl(?:\.zst)?$/.test(e.name))out.push(p);}return out.sort();}
-// Directory metadata only. Never return individual session names or absolute paths.
-export function inspectSources({home,codexArchive}){
+function sessionFolders(home,includeHome){
  const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
- const sources=roots.map(dir=>({root:'~/'+dir,files:filesIn(path.join(home,dir)).length}));
+ const folders=(base,label)=>roots.map(dir=>({
+  root:label+dir,provider:dir.startsWith('.claude')?'claude':'codex',
+  files:filesIn(path.join(base,dir))
+ }));
+ const local=folders(home,'~/');
+ if(!includeHome)return local;
+ const extra=folders(path.resolve(includeHome),'Second computer / ');
+ if(!extra.some(s=>s.files.length))throw Error('No supported sessions in the second home. Choose the folder containing .claude or .codex.');
+ return [...local,...extra];
+}
+// Directory metadata only. Never return individual session names or absolute paths.
+export function inspectSources({home,codexArchive,includeHome}){
+ const sources=sessionFolders(home,includeHome).map(({root,files})=>({root,files:files.length}));
  if(codexArchive){
   const archive=path.resolve(codexArchive);
   if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
@@ -100,10 +111,12 @@ export async function scanAll(options={}){
    }
   }
  }
- const claudeFiles=filesIn(path.join(home,'.claude','projects'));options.onProgress?.({provider:'claude',files:claudeFiles.length});
+ const folders=sessionFolders(home,options.includeHome);
+ const byTool=provider=>folders.filter(f=>f.provider===provider).flatMap(f=>f.files);
+ const claudeFiles=byTool('claude');options.onProgress?.({provider:'claude',files:claudeFiles.length});
  for(const f of claudeFiles)await ingest(f,'claude');
  // Include preceding years so the first selected-year event has a cumulative baseline.
- const codexFiles=['sessions','archived_sessions'].flatMap(folder=>filesIn(path.join(home,'.codex',folder)));if(options.codexArchive){
+ const codexFiles=byTool('codex');if(options.codexArchive){
   const archive=path.resolve(options.codexArchive);
   if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
   const extra=filesIn(archive);
@@ -178,5 +191,5 @@ export async function scanAll(options={}){
  if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
  const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
  const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
- return {schemaVersion:2,usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
+ return {schemaVersion:2,usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }

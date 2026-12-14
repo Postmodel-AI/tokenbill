@@ -47,3 +47,24 @@ test('compressed sessions count once with a plain copy and are visible to file i
  assert.equal(broken.usageQuality.recordIssues.unreadableFiles,1);
  assert.equal(broken.quality.complete,false);
 });
+
+test('two homes merge Claude and Codex identities before pricing, including synced copies',async t=>{
+ const {claude}=await import('./fixtures.mjs');
+ const {inspectSources}=await import('../src/scanner.mjs');
+ const day='2026-03-01T00:00:00Z';
+ const c=id=>claude(id,day,'claude-sonnet-4-6',{input_tokens:1000000});
+ const n=id=>native(id,'t',day,1000000,'gpt-5.4');
+ const log=(a,b)=>({'.claude/projects/p/log.jsonl':a,'.codex/sessions/log.jsonl':[meta('root'),...b]});
+ const home=await fixture(t,log([c('1')],[n('1')]));
+ const includeHome=await fixture(t,log([c('1'),c('2')],[n('1'),n('2')]));
+ const opts={home,year:2026,noGit:true};
+ const inventory=inspectSources({...opts,includeHome});
+ assert.equal(inventory.sources.length,6);
+ assert.ok(!JSON.stringify(inventory).includes(includeHome));
+ const merged=await scanAll({...opts,includeHome});
+ const reference=await scanAll({...opts,home:includeHome});
+ assert.deepEqual(merged.totals,reference.totals);
+ assert.equal(merged.sources.length,2);
+ assert.equal(merged.sources.find(s=>s.provider==='claude').pricedCostUsd,6);
+ await assert.rejects(scanAll({...opts,includeHome:includeHome+'/missing'}),/No supported sessions/);
+});
