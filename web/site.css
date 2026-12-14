@@ -3,50 +3,115 @@
 #certificate{max-width:680px;padding:0;border:0;background:transparent}#public-artwork svg{width:100%;height:auto;display:block}#public-artwork text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}
 
 [hidden]{display:none!important}.manage{max-width:680px}.manage form{display:block}.manage form button{margin-top:16px}
-
-[hidden]{display:none!important}pre{overflow:auto}code{line-height:1.75}header img{vertical-align:baseline;margin-right:6px}
-.hero,.command,.inventory,.cast{display:flex;align-items:center}
-.hero{gap:4%;justify-content:space-between}
-.hero>div:first-child{max-width:640px}
-.hero p{font-size:20px;line-height:1.42;max-width:52ch}
-.hero p.fine,.start #next-step{font-size:15px;color:#565851}
-.cast{width:37%;align-self:end}
-.cast img{width:60%;min-width:0}
-.cast img+img{margin-left:-20%}
-.start{margin:0;padding:30px 0;border-top:1px solid #c7cbc0}
-.start h2{margin:0}
-.command{border-radius:14px;background:#13251b;padding:12px;gap:14px}
-.command code{font:14px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;flex:1;min-width:0;padding:6px}
-.command button{margin:0;background:#ff985c;color:#13251b;white-space:nowrap;border:0;padding:16px 21px;font-weight:600}
-.inventory{gap:10px;margin-top:18px}
-.inventory input{margin:0;width:18px;height:18px;accent-color:#13251b}
-.start details{border-top:1px solid #d6d7cd;padding:16px 0;max-width:80ch}
-.start summary{cursor:pointer;font-weight:500}
-.start a{text-decoration:underline}
-@media(max-width:680px){main{padding:22px 18px}header{margin-bottom:38px;font-size:13px}header small{display:none}.cast{display:none}.command{flex-direction:column;align-items:stretch}.hero p{font-size:17px}.command code{font-size:12px}}
-header nav{display:flex;gap:22px;align-items:center;font-size:15px}
-header nav a:first-child{font-size:inherit;font-weight:500}
-#board{scroll-margin:20px;margin:12px 0}
-.landscape{background:linear-gradient(90deg,#061e16aa,transparent),url(./assets/grass-still.jpg) center 60%/cover;color:#fff;padding:42px;border-radius:20px}
-.landscape h2{font-size:clamp(38px,5vw,68px);letter-spacing:-.05em;line-height:1.04;margin:16px 0 32px}
-.landscape a{display:inline-block;border-radius:100px;padding:12px 20px;background:#fff9ef;color:#14251c;font-weight:550}
-#board .context{color:#4b544d;max-width:76ch}
-#filters{margin:24px 0;gap:12px}
-#filters label{font-size:14px}
-#filters input,#filters select,#filters button{height:44px}
-#entries td:nth-child(2){font-weight:550;overflow-wrap:anywhere;max-width:260px}
-#entries img{height:46px;width:46px;margin-right:12px;object-fit:contain;vertical-align:middle;border-radius:50%;background:#ebe7db}
-#entries td:first-child{font-size:22px;font-weight:550;letter-spacing:-.04em}
-#entries tr:first-child td:first-child{color:#ae450c}
+.bill{color:#12291f}
+.bill main{max-width:1270px;padding-top:24px}
+.bill header{margin-bottom:24px;gap:8px}
+.bill nav{display:flex;gap:24px;margin-left:auto}
+.bill nav a:first-child,.bill .by,.bill nav a{font-size:15px;font-weight:550}
+.bill .by{color:#525e54}
+.scene{display:grid;grid-template-columns:55% 45%;align-items:center;margin:0;padding:52px 5%;border-radius:26px;color:#fffaf0;background:linear-gradient(90deg,#001c11ed,#04231575 54%,transparent),url(./assets/grass-still.jpg) center/cover}
+.scene h1{font-size:clamp(48px,5.7vw,80px);letter-spacing:-.058em;line-height:1;max-width:13ch}
+.scene h1 span{color:#ffb581}
+.intro p{font-size:19px;max-width:40ch;line-height:1.42}
+.intro .quiet{font-size:14px;margin-bottom:0}
+.primary,#join-link,.command button{display:inline-block;background:#ff985c;color:#14251c;border:none;border-radius:100px;padding:15px 25px;font-weight:600;margin:8px 0 0}
+.primary:hover,.command button:hover{background:#ffb785;text-decoration:none}
+.sample{text-align:center}
+.ticket{position:relative;background:repeating-linear-gradient(#fffbef,#fffbef 2px,#faf6eb 3px);margin:auto;width:min(100%,324px);padding:30px 24px;color:#19271f;transform:rotate(4deg);box-shadow:4px 12px 30px #00160566;font:15px ui-monospace,monospace;animation:print .45s ease-out}
+.ticket:before,.ticket:after{content:'';position:absolute;inset:auto 0 99%;height:8px;background:linear-gradient(135deg,transparent 50%,#fffbef 51%) 0 0/12px 12px,linear-gradient(225deg,transparent 50%,#fffbef 51%) 0 0/12px 12px}
+.ticket:after{top:99%;bottom:auto;transform:rotate(180deg)}
+@keyframes print{from{transform:translateY(-12px) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.ticket{animation:none}}
+.brand{font:600 29px Host;letter-spacing:-1px}
+.stamp{font-size:12px;letter-spacing:2px;margin:6px 0}
+.lines{border-block:1px dashed #73766c;margin:18px 0;padding:12px 0}
+.lines div{display:flex;justify-content:space-between;line-height:1.7}
+.ticket strong{display:block;font:600 58px/1.05 Host;letter-spacing:-.06em}
+.ticket small{display:block;font-size:12px}
+.award{font:18px Host;transform:rotate(-3deg);border:6px double #786840}
+.award:before,.award:after{display:none}
+.award img{width:170px;display:block;margin:auto}
+.award strong{font-size:36px;margin-bottom:10px}
+.award small{margin-top:24px}
+#flip{margin:32px auto 0;border:1px solid #ffffff70;background:#102d20dc;border-radius:40px;padding:10px 20px}
+.bill h2{font-size:clamp(34px,4vw,54px);margin:0;letter-spacing:-.055em;line-height:1.1}
+.start,.boardhead{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.start{margin:0;padding:48px 4%;scroll-margin:20px}
+.start p,.boardhead p{max-width:56ch;margin:12px 0 0}
+#next-step,.boardhead p{color:#515c52}
+.command{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#112b1e;padding:10px 12px 10px 22px;color:white;border-radius:16px}
+.command button{margin:0;font-size:15px}
+.command details[open]{width:100%}
+.command code{font:13px/1.55 monospace;overflow-wrap:anywhere;padding:12px 0}
+.bill summary{list-style:none;cursor:pointer;font-weight:550}
+.bill summary::-webkit-details-marker{display:none}
+.bill summary:before{content:'+';display:inline-block;width:25px;font-size:20px}
+.bill details[open]>summary:before{content:'−'}
+.inventory{display:flex;align-items:center;gap:10px;margin-top:14px}
+.inventory input{margin:0;accent-color:#153e27;width:18px;height:18px}
+.faq{margin:0 4%;border-bottom:1px solid #c9cfc5}
+.faq details{border-top:1px solid #c9cfc5;padding:16px 0}
+.faq a,#management a{text-decoration:underline}
+.compare,#filters,#filters fieldset,#empty{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.compare input{width:150px}
+#board{margin:70px 4% 0;scroll-margin:24px}
+.boardhead{grid-template-columns:1fr auto}
+#join-link{background:#123420;color:white}
+#filters fieldset{margin:0;padding:4px;border:0;border-radius:50px;background:#e6e8df;gap:0;min-width:0}
+#filters legend{position:absolute;clip-path:inset(100%)}
+#filters fieldset label{position:relative;padding:11px 18px;font-weight:550;cursor:pointer;border-radius:40px}
+#filters fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+#filters label:has(:checked){background:white;box-shadow:0 1px 5px #14261524}
+#filters label:has(:focus-visible),.bill summary:focus-visible{outline:3px solid #ec772d}
+.year{display:flex;align-items:center;gap:8px;margin-left:auto}
+.year input{width:94px;margin:0;border-radius:40px;text-align:center}
+#featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+#featured article,#empty{background:#e8e8db;border-radius:18px;padding:24px;overflow-wrap:anywhere}
+#featured article:first-child{background:#143825;color:#fff9ed}
+#featured article:first-child span{color:#ffac73}
+#featured img{float:right;width:36%;max-width:118px}
+#featured strong{display:block;font-size:clamp(26px,3vw,40px);letter-spacing:-.05em;margin:12px 0 4px;line-height:1}
+#featured p{clear:both;margin:0;padding-top:16px;line-height:1.35}
+#empty{justify-content:center}
+#empty img{width:150px}
+#empty h3{margin:0;font-size:26px}
+#demo{border-radius:50px}
+.table-scroll{overflow:auto}
+.bill table{width:100%;border-collapse:collapse;text-align:left}
+.bill td,.bill th{padding:14px 6px;border-bottom:1px solid #ccd1c6;overflow-wrap:anywhere}
+.bill th,#status{font-size:14px;color:#566358}
+#entries img{width:54px;vertical-align:middle;margin-right:10px}
+#entries small{display:none}
 #entries td:nth-child(4){font-weight:600}
-#management a{text-decoration:underline}
-@media(max-width:680px){
- header nav{font-size:13px;gap:12px}
- .landscape{padding:24px}
- #filters{display:grid;grid-template-columns:1fr 1fr}
- #filters select,#filters input{width:100%;min-width:0;font-size:14px;padding:6px}
- #filters label{min-width:0}
- #board th:nth-child(5),#entries td:nth-child(5),#board th:nth-child(3),#entries td:nth-child(3){display:none}
- #entries img{width:32px;height:32px;margin-right:6px}
- #entries td{font-size:14px}
+#management{margin:32px 4%}
+@media(max-width:820px){
+.bill main{padding:16px}
+.bill nav{gap:12px}
+.bill header a:first-child{font-size:20px}
+.bill .by{display:none}
+.bill nav a:first-child,.bill nav a{font-size:13px}
+.scene,.start,.boardhead{display:block}
+.scene{padding:32px 22px}
+.intro p{font-size:16px}
+.sample{margin-top:36px}
+.ticket{padding:20px 16px;transform:rotate(2deg)}
+.controls{margin-top:20px}
+.command{padding:12px;font-size:14px}
+.command button{padding:12px 14px}
+#filters{gap:8px}
+#filters fieldset label{padding:10px 13px}
+#join-link{margin-top:16px}
+.year{margin-left:0}
+#entries small{display:block}
+.bill td,.bill th{font-size:13px;padding:10px 3px}
+.bill td:nth-child(3),.bill th:nth-child(3){display:none}
+.bill table{table-layout:fixed}
+.bill th:first-child{width:14%}
+#entries img{display:none}
+#empty img{width:100px}
+}
+.scene h1 span{display:block}
+@media(max-width:820px){
+.scene{background-image:linear-gradient(#001c11e0,#04231599 40%,transparent 80%),url(./assets/grass-still.jpg)}
+.scene h1{font-size:clamp(36px,11vw,56px)}
 }
