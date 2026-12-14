@@ -40,3 +40,21 @@ test('CAPTCHA-required recovery fails before email send without a verified chall
  await assert.rejects(api.recoveryRequest({email:'builder@example.com'}),/Complete browser verification/);assert.equal(calls,0);
  await api.recoveryRequest({email:'builder@example.com',captchaToken:'verified-challenge'});assert.equal(calls,1);
 });
+
+test('restricted board routes keep the server key out of client config and bind the user token',async()=>{
+ const requests=[];
+ const config={...env,SUPABASE_SERVICE_ROLE_KEY:undefined,TOKENBILL_GATEWAY_KEY:'private-gateway'};
+ const service=createService(config,async(url,options)=>{
+  requests.push([url,options]);
+  return Response.json(url.endsWith('/user')?{id:'11111111-1111-1111-1111-111111111111'}:[]);
+ });
+ assert.ok(!JSON.stringify(service.config()).includes('private-gateway'));
+ await service.leaderboard({year:2026});
+ assert.equal(requests[0][1].headers.Authorization,undefined);
+ await service.mine({year:2026},'Bearer test-session');
+ const [url,options]=requests.at(-1);
+ assert.equal(url,'https://test.supabase.co/rest/v1/rpc/tokenbill_gateway');
+ assert.equal(options.headers.Authorization,'Bearer test-session');
+ assert.equal(options.headers['x-tokenbill-key'],'private-gateway');
+ assert.equal(JSON.parse(options.body).args.p_owner,'11111111-1111-1111-1111-111111111111');
+});
