@@ -46,3 +46,8 @@ aside{padding:clamp(16px,4vh,58px) 0}
 #stage{min-height:0;padding:0;border-radius:4px}
 #stage svg{height:min(53vh,620px)}
 #filmstrip button>div{height:64px}#filmstrip svg{height:56px;width:45px}
+
+#roast-option{display:flex;align-items:center;gap:9px;font-size:15px;margin:12px 0 16px;cursor:pointer}
+#roast-only{width:18px;height:18px;accent-color:#153827}
+#cost-lines p{font-variant-numeric:tabular-nums;margin:6px 0}
+#formats[open] .sharing{margin-top:12px}

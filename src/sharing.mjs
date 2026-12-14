@@ -1,6 +1,11 @@
 import {apiAmount,apiLabel} from './slides.mjs';
 export function reportCaption(data){
- return (data.tier?(data.provisionalTier?'My provisional title is ':'TokenBill gave me ')+data.tier.name+'.\n“'+data.tier.roast+'”\n':'My '+data.year+' TokenBill.\n')+apiAmount(data)+' '+apiLabel(data)+' at standard rates. This is what the API would have cost, not my subscription payment'+'.'+'\nRetained local usage'+(data.coverage.start?' from '+data.coverage.start+' to '+data.coverage.end:'')+'.\nWhat did you get?\nFind yours: https://github.com/snoopydoppy/tokenbill';
+ const priced=apiAmount(data);
+ const intro=priced.startsWith('$')
+  ? 'At standard API rates, my '+data.year+' usage would cost '+priced+(data.quality.complete?'.':' for the priced portion alone.')+' My subscription is separate.'
+  : 'My '+data.year+' AI usage has no available API price.';
+ const title=data.tier?'\n'+(data.provisionalTier?'Provisional title · ':'')+data.tier.name+'. '+data.tier.roast:'';
+ return intro+title+'\nWhat would yours cost?\nFind yours: https://github.com/snoopydoppy/tokenbill';
 }
 export function platformUrl(platform,caption){
  if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].trim()).slice(0,240).join(''),url:'https://github.com/snoopydoppy/tokenbill'});

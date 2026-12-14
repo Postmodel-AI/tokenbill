@@ -10,6 +10,17 @@ import {scanGitCommits} from './git.mjs';
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
 function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&e.name.endsWith('.jsonl'))out.push(p);}return out.sort();}
+// Directory metadata only. Never return individual session names or absolute paths.
+export function inspectSources({home,codexArchive}){
+ const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
+ const sources=roots.map(dir=>({root:'~/'+dir,files:filesIn(path.join(home,dir)).length}));
+ if(codexArchive){
+  const archive=path.resolve(codexArchive);
+  if(!fs.statSync(archive).isDirectory())throw Error('Choose a Codex session archive directory');
+  sources.push({root:'Your Codex archive',files:filesIn(archive).length});
+ }
+ return {sources};
+}
 async function* records(file,onError){const stream=fs.createReadStream(file,{encoding:'utf8'});const lines=readline.createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of lines){if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;if(line.length>16*1024*1024){onError('oversizedLines');continue;}try{yield JSON.parse(line);}catch{onError('malformedLines');}}}catch{onError('unreadableFiles');}finally{lines.close();stream.destroy();}}
 function dayOf(timestamp){if(typeof timestamp!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(timestamp))return null;const t=Date.parse(timestamp);return Number.isFinite(t)?new Date(t).toISOString().slice(0,10):null;}
 function claudeUsage(raw){

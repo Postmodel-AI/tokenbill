@@ -4,8 +4,13 @@ function updatePublishAvailability(){$('publish-action').disabled=!publishingCon
 let prefs=JSON.parse($('preferences').textContent),slides=[],selected=0,saving=Promise.resolve(),publishing=false,exporting=false,platform=null,prepared=null,panelGeneration=0,revision=0,rankSnapshot=null,captchaToken=null,challengeWindow=null,challengeState=null,challengeOrigin=null;
 function status(text){$('status').textContent=text;}
 async function local(path,body){if(!RUNTIME.local)throw new Error('Rerun TokenBill in your terminal to manage public entries. Private exports work here.');const response=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'X-TokenBill-Token':RUNTIME.token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});const value=await response.json();if(!response.ok)throw new Error(value.error||'Action failed');return value;}
-function showSlide(index){selected=(index+slides.length)%slides.length;$('stage').innerHTML=slides[selected].svg;{shareTarget=['bill','certificate'].includes(slides[selected].id)?slides[selected].id:'carousel';}updateShare();$('stage-label').textContent=String(selected+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0')+' · '+slides[selected].title;$('slide-position').textContent=(selected+1)+' / '+slides.length+' · '+slides[selected].title;for(const [i,b] of [...$('filmstrip').children].entries())b.setAttribute('aria-pressed',String(i===selected));}
-function render(){const previousId=slides[selected]?.id;slides=makeSlides({...DATA,rankSnapshot},prefs,ASSETS,CHOICES);$('filmstrip').replaceChildren();$('slides').replaceChildren();for(const [i,s] of slides.entries()){const button=document.createElement('button');button.setAttribute('aria-label',s.title);const thumb=document.createElement('div');thumb.innerHTML=s.svg;const text=document.createElement('span');text.textContent=(i+1)+' · '+s.title;button.append(thumb,text);button.onclick=()=>showSlide(i);$('filmstrip').append(button);const figure=document.createElement('figure');figure.innerHTML=s.svg;figure.dataset.slide=s.id;$('slides').append(figure);}$('filmstrip').style.gridTemplateColumns='repeat('+slides.length+',minmax(0,1fr))';selected=Math.max(0,slides.findIndex(s=>s.id===previousId));showSlide(selected);$('personal-preview').innerHTML=slides.find(s=>s.id==='certificate').svg;for(const [i,b] of [...$('avatars').children].entries()){b.setAttribute('aria-pressed',String(b.dataset.id===prefs.avatarId));b.hidden=!expandedCharacters&&i>=2&&b.dataset.id!=='neutral'&&b.dataset.id!==prefs.avatarId;}$('preferences').textContent=JSON.stringify(prefs).replace(/</g,'\\u003c');$('greeting').textContent=prefs.name?prefs.name+', the bill is in.':'The bill is in.';}
+const roastMode=()=>$('roast-only').checked;
+$('roast-only').checked=false;
+function showSlide(index){
+ if(roastMode())index=slides.findIndex(s=>s.id==='certificate');
+selected=(index+slides.length)%slides.length;$('stage').innerHTML=slides[selected].svg;{shareTarget=['bill','certificate'].includes(slides[selected].id)?slides[selected].id:'carousel';}updateShare();$('stage-label').textContent=String(selected+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0')+' · '+slides[selected].title;$('slide-position').textContent=(selected+1)+' / '+slides.length+' · '+slides[selected].title;for(const [i,b] of [...$('filmstrip').children].entries())b.setAttribute('aria-pressed',String(i===selected));}
+function render(){const previousId=slides[selected]?.id;slides=makeSlides({...DATA,rankSnapshot:roastMode()?null:rankSnapshot},
+ roastMode()?{...prefs,name:'Anonymous',hideMoney:true}:prefs,ASSETS,CHOICES);$('filmstrip').replaceChildren();$('slides').replaceChildren();for(const [i,s] of slides.entries()){const button=document.createElement('button');button.setAttribute('aria-label',s.title);const thumb=document.createElement('div');thumb.innerHTML=s.svg;const text=document.createElement('span');text.textContent=(i+1)+' · '+s.title;button.append(thumb,text);button.onclick=()=>showSlide(i);$('filmstrip').append(button);const figure=document.createElement('figure');figure.innerHTML=s.svg;figure.dataset.slide=s.id;$('slides').append(figure);}$('filmstrip').style.gridTemplateColumns='repeat('+slides.length+',minmax(0,1fr))';selected=Math.max(0,slides.findIndex(s=>s.id===previousId));showSlide(selected);$('personal-preview').innerHTML=slides.find(s=>s.id==='certificate').svg;for(const [i,b] of [...$('avatars').children].entries()){b.setAttribute('aria-pressed',String(b.dataset.id===prefs.avatarId));b.hidden=!expandedCharacters&&i>=2&&b.dataset.id!=='neutral'&&b.dataset.id!==prefs.avatarId;}$('preferences').textContent=JSON.stringify(prefs).replace(/</g,'\\u003c');$('greeting').textContent=prefs.name?prefs.name+', the bill is in.':'The bill is in.';}
 function persist(){revision++;prepared=null;$('continue-post').hidden=true;$('save-post').hidden=true;rankSnapshot=null;render();if(!RUNTIME.local){$('save-status').textContent='Save an offline copy to keep edits.';return Promise.resolve();}const next={...prefs};$('save-status').textContent='Saving…';saving=saving.catch(()=>{}).then(()=>local('/api/preferences',{name:next.name,avatarId:next.avatarId})).then(()=>$('save-status').textContent='Saved on this device.').catch(e=>{$('save-status').textContent='Not saved. '+e.message;throw e;});return saving;}
 for(const [i,choice] of CHOICES.entries()){const b=document.createElement('button');b.dataset.id=choice.id;if(i>=2&&choice.id!=='neutral')b.hidden=true;b.setAttribute('aria-label',choice.id==='neutral'?'Neutral prompt key':'Character '+(i+1));if(choice.file){const img=document.createElement('img');img.src=ASSETS[choice.file];img.alt='';b.append(img);}else b.textContent='>_';b.onclick=()=>{prefs.avatarId=choice.id;selected=slides.findIndex(s=>s.id==='certificate');persist().catch(()=>{});};$('avatars').append(b);}
 $('cost-total').textContent=apiAmount(DATA);$('cost-summary-label').textContent=apiLabel(DATA);$('cost-total').title=DATA.valuation;$('active-days').textContent=DATA.totals.activeDays.toLocaleString('en-US');$('more-characters').hidden=CHOICES.length<=3;let expandedCharacters=false;$('more-characters').onclick=()=>{expandedCharacters=!expandedCharacters;for(const [i,b] of [...$('avatars').children].entries())if(i>=2&&b.dataset.id!=='neutral')b.hidden=!expandedCharacters&&b.dataset.id!==prefs.avatarId;$('more-characters').textContent=expandedCharacters?'Fewer characters':'More characters';};
@@ -13,15 +18,24 @@ $('name').value=prefs.name;$('name').oninput=()=>{prefs.name=$('name').value;per
 $('customise').onclick=()=>{shareTarget='certificate';showSlide(slides.findIndex(s=>s.id==='certificate'));$('personalize').showModal();};$('personal-done').onclick=async()=>{try{await saving;$('personalize').close();}catch(e){$('save-status').textContent=e.message;}};$('shuffle').onclick=()=>{const choices=CHOICES.filter(a=>a.id!==prefs.avatarId);if(choices.length){prefs.avatarId=choices[Math.floor(Math.random()*choices.length)].id;selected=slides.findIndex(s=>s.id==='certificate');persist().catch(()=>{});}};
 $('reset').onclick=()=>{prefs={name:'',avatarId:CHOICES.at(-1).id};$('name').value='';persist().catch(()=>{});};
 $('previous').onclick=()=>showSlide(selected-1);$('next').onclick=()=>showSlide(selected+1);$('stage').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();showSlide(selected+(e.key==='ArrowRight'?1:-1));}};
-function updateShare(){for(const b of document.querySelectorAll('[data-share]'))b.setAttribute('aria-pressed',String(b.dataset.share===shareTarget));$('download').textContent=shareTarget==='bestof'?'Download bill + certificate · PDF ↓':shareTarget==='carousel'?'Download carousel · PDF ↓':'Download '+shareTarget+' · PNG ↓';$('share-help').textContent=shareTarget==='bestof'?'Two pages. Your bill and your title.':shareTarget==='carousel'?slides.length+' slides, including your bill and certificate.':'One image. '+(shareTarget==='bill'?'Your recorded usage, itemised.':'Your name, character and earned title.');}
+function updateShare(){
+ if(roastMode()){
+  shareTarget='certificate';
+  $('download').textContent='Download anonymous roast · PNG ↓';
+  $('share-help').textContent='Only your character, year, title and joke. Your title still hints at your usage tier.';
+  return;
+ }
+for(const b of document.querySelectorAll('[data-share]'))b.setAttribute('aria-pressed',String(b.dataset.share===shareTarget));$('download').textContent=shareTarget==='bestof'?'Download bill + certificate · PDF ↓':shareTarget==='carousel'?'Download carousel · PDF ↓':'Download '+shareTarget+' · PNG ↓';$('share-help').textContent=shareTarget==='bestof'?'Two pages. Your bill and your title.':shareTarget==='carousel'?slides.length+' slides, including your bill and certificate.':'One image. '+(shareTarget==='bill'?'Your recorded usage, itemised.':'Your name, character and earned title.');}
 for(const b of document.querySelectorAll('[data-share]'))b.onclick=()=>{shareTarget=b.dataset.share;if(shareTarget==='bestof')updateShare();else if(shareTarget!=='carousel')showSlide(slides.findIndex(s=>s.id===shareTarget));else updateShare();};
-async function exportFile(format,target){if(exporting)return;exporting=true;const version=revision,snapshot=exportSelection(slides,target),caption=captionForSelection();try{await saving;const blob=await prepareExport(snapshot,DATA.year,format,caption,status);if(version!==revision)throw new Error('Your character changed. Export again to use the latest version.');downloadBlob(blob,'tokenbill-'+DATA.year+'-'+target+'.'+format);status(format.toUpperCase()+' download prepared.');}catch(e){status(e.message);}finally{exporting=false;}}
+async function exportFile(format,target){
+ if(roastMode()&&(format!=='png'||target!=='certificate'))return;
+if(exporting)return;exporting=true;const version=revision,snapshot=exportSelection(slides,target),caption=captionForSelection();try{await saving;const blob=await prepareExport(snapshot,DATA.year,format,caption,status);if(version!==revision)throw new Error('Your character changed. Export again to use the latest version.');downloadBlob(blob,'tokenbill-'+DATA.year+'-'+(roastMode()?'anonymous-roast':target)+'.'+format);status(format.toUpperCase()+' download prepared.');}catch(e){status(e.message);}finally{exporting=false;}}
 $('download').onclick=()=>exportFile(['bestof','carousel'].includes(shareTarget)?'pdf':'png',shareTarget);$('bestof').onclick=()=>exportFile('pdf','bestof');$('pdf').onclick=()=>exportFile('pdf','carousel');$('zip').onclick=()=>exportFile('zip','carousel');
 async function copyText(text,target=status){try{if(!navigator.clipboard)throw new Error();await navigator.clipboard.writeText(text);target('Caption copied.');}catch{if(!$('social').open){panelGeneration++;platform=null;prepared=null;$('social-title').textContent='Copy your caption.';$('social-help').textContent='Select the text below and copy it for your post.';$('prepare-post').hidden=true;$('save-post').hidden=true;$('continue-post').hidden=true;$('social-status').textContent='';$('social').showModal();}$('post-caption').value=text;$('post-caption').focus();$('post-caption').select();target('Select and copy the caption below.');}}
 $('caption').onclick=()=>copyText(captionForSelection());
 for(const b of document.querySelectorAll('[data-platform]'))b.onclick=()=>{panelGeneration++;platform=b.dataset.platform;prepared=null;$('prepare-post').hidden=false;const format=shareFormat(shareTarget,platform);$('social-title').textContent='Share your '+(shareTarget==='bestof'?'bill and certificate':shareTarget)+' on '+(platform==='x'?'X':platform==='linkedin'?'LinkedIn':'Instagram');$('post-caption').value=captionForSelection();$('social-help').textContent=format==='zip'?'Download and extract the ZIP, then upload the numbered images in order. Copy the caption below. You review the post before publishing.':format==='pdf'?'Download the carousel PDF and attach it as a document to your LinkedIn post. Copy the caption below.':'Download your '+shareTarget+' image, then attach it to your post with the caption below. You review the post before publishing.';$('prepare-post').textContent='Prepare '+(format==='zip'?'carousel images · ZIP':format==='pdf'?'carousel · PDF':shareTarget+' · PNG');$('continue-post').hidden=true;$('save-post').hidden=true;$('social-status').textContent='';$('social').showModal();$('prepare-post').click();};
 $('copy-post').onclick=()=>copyText($('post-caption').value,t=>$('social-status').textContent=t);
-$('prepare-post').onclick=async()=>{if(exporting)return;exporting=true;$('prepare-post').disabled=true;const version=revision,generation=panelGeneration,intendedPlatform=platform,intendedTarget=shareTarget,snapshot=exportSelection(slides,shareTarget);try{await saving;const format=shareFormat(intendedTarget,intendedPlatform),blob=await prepareExport(snapshot,DATA.year,format,$('post-caption').value,t=>$('social-status').textContent=t);if(generation!==panelGeneration)return;if(version!==revision)throw new Error('Your report changed. Prepare it again.');$('prepare-post').hidden=true;prepared={blob,name:'tokenbill-'+DATA.year+'-'+intendedTarget+'.'+format};$('save-post').hidden=false;$('continue-post').hidden=false;$('continue-post').textContent='Continue to '+(platform==='x'?'X':platform==='linkedin'?'LinkedIn':'Instagram');$('social-status').textContent='Ready. Download the file and copy your caption before continuing.';}catch(e){if(generation===panelGeneration)$('social-status').textContent=e.message;}finally{exporting=false;$('prepare-post').disabled=false;}};
+$('prepare-post').onclick=async()=>{if(exporting)return;exporting=true;$('prepare-post').disabled=true;const version=revision,generation=panelGeneration,intendedPlatform=platform,intendedTarget=shareTarget,snapshot=exportSelection(slides,shareTarget);try{await saving;const format=shareFormat(intendedTarget,intendedPlatform),blob=await prepareExport(snapshot,DATA.year,format,$('post-caption').value,t=>$('social-status').textContent=t);if(generation!==panelGeneration)return;if(version!==revision)throw new Error('Your report changed. Prepare it again.');$('prepare-post').hidden=true;prepared={blob,name:'tokenbill-'+DATA.year+'-'+(roastMode()?'anonymous-roast':intendedTarget)+'.'+format};$('save-post').hidden=false;$('continue-post').hidden=false;$('continue-post').textContent='Continue to '+(platform==='x'?'X':platform==='linkedin'?'LinkedIn':'Instagram');$('social-status').textContent='Ready. Download the file and copy your caption before continuing.';}catch(e){if(generation===panelGeneration)$('social-status').textContent=e.message;}finally{exporting=false;$('prepare-post').disabled=false;}};
 $('save-post').onclick=()=>{if(prepared)downloadBlob(prepared.blob,prepared.name);};
 $('continue-post').onclick=async()=>{if(!prepared)return;const file=new File([prepared.blob],prepared.name,{type:prepared.blob.type});if(platform==='instagram'&&prepared.blob.type.startsWith('image/')&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],text:$('post-caption').value});$('social-status').textContent='Returned from device sharing. Check your chosen app to confirm posting.';}catch(e){$('social-status').textContent=e.name==='AbortError'?'Sharing cancelled. Your prepared file is still available.':'Device sharing unavailable. Download your file and upload it in Instagram.';}return;}const target=window.open(platformUrl(platform,$('post-caption').value),'_blank','noopener,noreferrer');$('social-status').textContent='Continue in your platform and attach the downloaded file. If no tab opened, allow popups or open the platform yourself.';};
 $('html').onclick=async()=>{try{await saving;if(RUNTIME.local){const result=await local('/api/export',{});downloadBlob(new Blob([result.html],{type:'text/html'}),'tokenbill-'+DATA.year+'.html');}else{const clone=document.documentElement.cloneNode(true),nonce=document.querySelector('script[nonce]').nonce;for(const id of ['stage','filmstrip','slides','avatars','warnings','owned-entries','personal-preview'])clone.querySelector('#'+id).replaceChildren();for(const d of clone.querySelectorAll('dialog'))d.removeAttribute('open');for(const id of ['status','save-status','publish-status','email-status','social-status'])clone.querySelector('#'+id).textContent='';clone.querySelector('#email').value='';clone.querySelector('#email-code').value='';let text='<!doctype html>'+clone.outerHTML;text=text.replace(/<script([^>]*?) nonce=""/g,'<script$1 nonce="'+nonce+'"');downloadBlob(new Blob([text],{type:'text/html'}),'tokenbill-'+DATA.year+'.html');}status('Offline report download prepared.');}catch(e){status(e.message);}};
@@ -68,6 +82,30 @@ $('share-result').onclick=()=>{
 };
 $('hide-money').onchange=()=>{prefs.hideMoney=$('hide-money').checked;revision++;render()};
 $('hide-money').checked=!!prefs.hideMoney;
+$('roast-option').hidden=!hasTitle;
+$('roast-only').onchange=()=>{
+ revision++;
+ panelGeneration++;
+ prepared=null;
+ const active=roastMode();
+ for(const selector of ['.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+  const control=document.querySelector(selector);
+  if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
+  else control.hidden=control.dataset.restoreHidden==='true';
+ }
+ $('movie').hidden=active||!globalThis.MediaRecorder?.isTypeSupported(movieType)||!HTMLCanvasElement.prototype.captureStream||!hasTitle;
+ community.hidden=active||!RUNTIME.configured;
+ $('name').value=prefs.name;
+ render();
+ status(active?'Roast only. Your private report still contains your full usage.':'Full sharing options restored.');
+};
+for(const source of DATA.sources){
+ const row=document.createElement('p');
+ const amount=source.pricedCostUsd??source.costUsd;
+ row.textContent=source.label+' · '+(amount==null||source.unpricedTokens>=source.totalTokens?'Unpriced':usd(amount)+' at API rates')+
+  (source.unpricedTokens?' · '+source.unpricedTokens.toLocaleString('en-US')+' unpriced tokens':'');
+ $('cost-lines').append(row);
+}
 if(provisional)document.querySelector('.eyebrow').textContent='Provisional title · priced usage';
 const t=DATA.totals;
 if(DATA.warnings.length){
@@ -78,14 +116,14 @@ if(DATA.warnings.length){
  $('issues').append(details);
  const link=document.createElement('button');link.className='text-action';
  link.textContent='See details ↗';link.onclick=()=>{$('method-details').open=true;$('method-details').scrollIntoView()};
- $('warnings').append('Partial history. '+(t.totalTokens?(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2)+'% of recorded tokens priced. ':'No priced records. '),link);
+ $('warnings').append('Partial history. '+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
 }
 $('paid').oninput=()=>{const n=$('paid').valueAsNumber;$('subscriptions').textContent=n>0&&t.apiCostUsd>0?'Recorded API value '+(t.apiCostUsd/n).toFixed(2)+'× the amount you entered'+(DATA.quality.complete?'.':' (partial history).'):''};
 if(t.subPaidUsd>0){$('paid').value=t.subPaidUsd;$('paid').oninput()}
 const movieType='video/mp4;codecs=avc1.420028';
 $('movie').hidden=!globalThis.MediaRecorder?.isTypeSupported(movieType)||!HTMLCanvasElement.prototype.captureStream||!hasTitle;
 $('movie').onclick=async()=>{
- if(exporting)return;
+ if(exporting||roastMode())return;
  exporting=true;const button=$('movie'),version=revision;
  let stream,rec;
  try{
@@ -153,4 +191,9 @@ $('movie').onclick=async()=>{
  finally{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());button.disabled=false;button.textContent='Save video · MP4 ↓';exporting=false}
 };
 
-function captionForSelection(){return prefs.hideMoney&&shareTarget==='certificate'?DATA.tier.name+' · '+DATA.tier.roast+'\nWhat did you get?':reportCaption(DATA)}
+function captionForSelection(){
+ if(DATA.tier&&(roastMode()||(prefs.hideMoney&&shareTarget==='certificate'))){
+  return (DATA.provisionalTier?'Provisional title · ':'')+DATA.tier.name+' · '+DATA.tier.roast+'\nWhat did you get?\nhttps://github.com/snoopydoppy/tokenbill';
+ }
+ return reportCaption(DATA);
+}
