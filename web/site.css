@@ -24,3 +24,29 @@
 .start summary{cursor:pointer;font-weight:500}
 .start a{text-decoration:underline}
 @media(max-width:680px){main{padding:22px 18px}header{margin-bottom:38px;font-size:13px}header small{display:none}.cast{display:none}.command{flex-direction:column;align-items:stretch}.hero p{font-size:17px}.command code{font-size:12px}}
+header nav{display:flex;gap:22px;align-items:center;font-size:15px}
+header nav a:first-child{font-size:inherit;font-weight:500}
+#board{scroll-margin:20px;margin:12px 0}
+.landscape{background:linear-gradient(90deg,#061e16aa,transparent),url(./assets/grass-still.jpg) center 60%/cover;color:#fff;padding:42px;border-radius:20px}
+.landscape h2{font-size:clamp(38px,5vw,68px);letter-spacing:-.05em;line-height:1.04;margin:16px 0 32px}
+.landscape a{display:inline-block;border-radius:100px;padding:12px 20px;background:#fff9ef;color:#14251c;font-weight:550}
+#board .context{color:#4b544d;max-width:76ch}
+#filters{margin:24px 0;gap:12px}
+#filters label{font-size:14px}
+#filters input,#filters select,#filters button{height:44px}
+#entries td:nth-child(2){font-weight:550;overflow-wrap:anywhere;max-width:260px}
+#entries img{height:46px;width:46px;margin-right:12px;object-fit:contain;vertical-align:middle;border-radius:50%;background:#ebe7db}
+#entries td:first-child{font-size:22px;font-weight:550;letter-spacing:-.04em}
+#entries tr:first-child td:first-child{color:#ae450c}
+#entries td:nth-child(4){font-weight:600}
+#management a{text-decoration:underline}
+@media(max-width:680px){
+ header nav{font-size:13px;gap:12px}
+ .landscape{padding:24px}
+ #filters{display:grid;grid-template-columns:1fr 1fr}
+ #filters select,#filters input{width:100%;min-width:0;font-size:14px;padding:6px}
+ #filters label{min-width:0}
+ #board th:nth-child(5),#entries td:nth-child(5),#board th:nth-child(3),#entries td:nth-child(3){display:none}
+ #entries img{width:32px;height:32px;margin-right:6px}
+ #entries td{font-size:14px}
+}

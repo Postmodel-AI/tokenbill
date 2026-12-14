@@ -12,3 +12,6 @@ alter table public.tokenbill_receipts enable row level security;
 drop policy if exists "Public read tokenbill receipts" on public.tokenbill_receipts;
 create policy "Public read tokenbill receipts" on public.tokenbill_receipts for select using(true);
 grant select on public.tokenbill_receipts to anon,authenticated;
+create or replace function auth.uid() returns uuid language sql stable as $$
+ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid;
+$$;
