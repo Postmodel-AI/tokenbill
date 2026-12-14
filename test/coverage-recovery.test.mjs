@@ -25,3 +25,25 @@ test('backups restore missing responses without counting shared responses twice'
  const d=await scanAll({home,year:2026,codexArchive:home+'/archive'});
  assert.equal(d.totals.totalTokens,4000);assert.equal(d.totals.apiCostUsd,.008);
 });
+
+test('compressed sessions count once with a plain copy and are visible to file inventory',async t=>{
+ const zlib=await import('node:zlib');
+ const fs=await import('node:fs/promises');
+ const {inspectSources}=await import('../src/scanner.mjs');
+ const rows=[meta('root'),native('same','a','2026-02-02T00:00:00Z',1000,'gpt-5.4')];
+ const home=await fixture(t,{'.codex/sessions/sample.jsonl':rows});
+ const file=home+'/.codex/sessions/sample.jsonl';
+ const baseline=await scanAll({home,noGit:true,year:2026});
+ await fs.writeFile(file+'.zst',zlib.zstdCompressSync?zlib.zstdCompressSync(await fs.readFile(file)):Buffer.from('unsupported'));
+ assert.equal(inspectSources({home}).sources[1].files,2);
+ const both=await scanAll({home,noGit:true,year:2026});
+ assert.equal(both.totals.totalTokens,baseline.totals.totalTokens);
+ if(!zlib.zstdCompressSync){assert.match(both.warnings.join(' '),/Zstandard/);return;}
+ await fs.unlink(file);
+ const only=await scanAll({home,noGit:true,year:2026});
+ assert.deepEqual(only.totals,baseline.totals);
+ await fs.writeFile(file+'.zst','not compressed');
+ const broken=await scanAll({home,noGit:true,year:2026});
+ assert.equal(broken.usageQuality.recordIssues.unreadableFiles,1);
+ assert.equal(broken.quality.complete,false);
+});

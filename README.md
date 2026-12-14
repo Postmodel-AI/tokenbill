@@ -4,7 +4,7 @@ Your recorded AI usage, served as a restaurant bill and a certificate worth shar
 
 ## Run it yourself
 
-Use Node.js 18+ with npm. Paste this single command into Terminal or PowerShell on the computer that has your logs.
+Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
 npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ba072a813c5046d65dd5032b367d68413c101ea6 -- tokenbill

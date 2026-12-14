@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import zlib from 'node:zlib';
+import {pipeline} from 'node:stream/promises';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -9,7 +11,7 @@ import {scanGitCommits} from './git.mjs';
 
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
-function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&e.name.endsWith('.jsonl'))out.push(p);}return out.sort();}
+function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&/\.jsonl(?:\.zst)?$/.test(e.name))out.push(p);}return out.sort();}
 // Directory metadata only. Never return individual session names or absolute paths.
 export function inspectSources({home,codexArchive}){
  const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
@@ -21,7 +23,27 @@ export function inspectSources({home,codexArchive}){
  }
  return {sources};
 }
-async function* records(file,onError){const stream=fs.createReadStream(file,{encoding:'utf8'});const lines=readline.createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of lines){if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;if(line.length>16*1024*1024){onError('oversizedLines');continue;}try{yield JSON.parse(line);}catch{onError('malformedLines');}}}catch{onError('unreadableFiles');}finally{lines.close();stream.destroy();}}
+async function* records(file,onError){
+ const compressed=file.endsWith('.zst');
+ if(compressed&&!zlib.createZstdDecompress){onError('unsupportedCompression');return;}
+ const input=fs.createReadStream(file);
+ const stream=compressed?zlib.createZstdDecompress():input;
+ let failed=false;
+ const pipe=compressed?pipeline(input,stream).catch(()=>{failed=true;}):null;
+ const lines=readline.createInterface({input:stream.setEncoding('utf8'),crlfDelay:Infinity});
+ try{
+  for await(const line of lines){
+   if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;
+   if(line.length>16*1024*1024){onError('oversizedLines');continue;}
+   try{yield JSON.parse(line);}catch{onError('malformedLines');}
+  }
+ }catch{failed=true;}
+ finally{
+  lines.close();stream.destroy();input.destroy();
+  await pipe;
+  if(failed)onError('unreadableFiles');
+ }
+}
 function dayOf(timestamp){if(typeof timestamp!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(timestamp))return null;const t=Date.parse(timestamp);return Number.isFinite(t)?new Date(t).toISOString().slice(0,10):null;}
 function claudeUsage(raw){
  const detailed=raw.cache_creation,short=detailed?.ephemeral_5m_input_tokens??0,long=detailed?.ephemeral_1h_input_tokens??0;
@@ -39,8 +61,8 @@ export async function scanAll(options={}){
  const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set(),turnModels=new Map();let incomplete=false,recoveredModelRecords=0,legacyPrefixRecords=0;
  const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
  const recordIssues={malformedLines:0,oversizedLines:0,unreadableFiles:0,invalidUsageRecords:0};
- const corrupt=(reason='invalidUsageRecords')=>{recordIssues[reason]++;warn('Some usage records could not be read; totals cover readable records only.');};
- async function ingest(file,provider){let model=null,session=path.basename(file),sessionIdentified=false;
+ const corrupt=(reason='invalidUsageRecords')=>{if(reason==='unsupportedCompression'){recordIssues.unreadableFiles++;warn('Compressed session files require Node.js with Zstandard support. Use Node.js 24 or newer to include them.');return;}recordIssues[reason]++;warn('Some usage records could not be read; totals cover readable records only.');};
+ async function ingest(file,provider){let model=null,session=path.basename(file).replace(/\.zst$/,''),sessionIdentified=false;
   for await(const row of records(file,corrupt)){
    if(provider==='claude'){
     if(row.type!=='assistant'||!row.message?.usage)continue;
