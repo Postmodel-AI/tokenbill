@@ -25,3 +25,15 @@ test('mounted landing page serves a pinned install and hides the unconfigured bo
  }
  assert.equal((await (await fetch(base+'/tokenbill/healthz')).json()).configured,false);
 });
+test('landing page offers a private comparison and direct scope and metric choices',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill')).text();
+ assert.doesNotMatch(html,/<select\b/);
+ assert.equal((html.match(/type="radio"/g)||[]).length,4);
+ assert.match(html,/value="api-value" checked/);
+ assert.match(html,/hidden id="position"/);
+ assert.match(html,/Example only. Nothing due/);
+ for(const id of ['api-total','paid','mine']){
+  assert.match(html,new RegExp('<input type="number" min="0" step="0.01" id="'+id+'"'));
+ }
+});

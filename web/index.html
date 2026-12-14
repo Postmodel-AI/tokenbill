@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TokenBill by Postmodel · What would your AI usage cost?</title><link rel="stylesheet" href="/site.css"><body class="bill"><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill </a><a class="by" href="https://postmodel.ai">by Postmodel</a><nav><a hidden id="board-link" href="#board">Wall of Regulars</a> <a href="https://github.com/snoopydoppy/tokenbill">GitHub</a></nav></header><section class="scene">
 <div class="intro">
-<h1>What would your AI cost <span>at API prices?</span></h1>
+<h1>What would your AI usage cost <span>at API prices?</span></h1>
 <p>Turn your Claude Code and Codex history into an itemized receipt. Compare it with what you paid for your subscription.</p>
 <a class="primary" href="#start">Get my bill</a>
 <p class="quiet">Runs locally on desktop. No sign-in.</p></div>
@@ -35,11 +35,15 @@
 <a href="https://github.com/snoopydoppy/tokenbill/blob/262086570ddafc4cba8943c1f86550916355280e/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <section hidden id="board">
 
-<div class="boardhead"><div><h2>Wall of Regulars</h2><p>What would everyone else’s bill look like? These are voluntary, self-reported totals. Dates vary. Only fully priced reports qualify for the dollar ranking.</p></div>
+<div class="boardhead"><div><h2>Wall of Regulars</h2><p>What would everyone else have paid at API rates? These are voluntary, self-reported totals. Dates vary. Only fully priced reports qualify for the dollar ranking.</p></div>
 <a href="#start" id="join-link">Bring my bill</a></div>
 <form id="filters">
 <fieldset><legend>Entry type</legend><label><input type="radio" name="scope" value="personal" checked>Personal</label><label><input type="radio" name="scope" value="team">Team</label></fieldset>
 <fieldset><legend>Rank by</legend><label><input type="radio" name="metric" value="api-value" checked>API cost</label><label><input type="radio" name="metric" value="tokens">Tokens</label></fieldset>
 <label class="year">Year <input id="year" type="number" min="2020" required></label></form>
+<details hidden id="position"><summary>Where would my bill fit?</summary>
+<div class="compare"><label>My API total ($)<input type="number" min="0" step="0.01" id="mine"></label>
+<output id="estimate" aria-live="polite"></output></div>
+<small>Private preview for a new entry. Use a fully priced report for the selected year. Nothing is published.</small></details>
 <div id="featured"></div><div hidden id="empty"><img src="/assets/avatars/tier-01-token-tourist-female.webp" alt=""><div><h3>No bills here yet.</h3>Try another year or see which character you’d get.<button id="demo">Preview a roast</button></div></div>
 <button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div></section><footer hidden id="management">To remove an entry, reopen the ranking on the same computer and choose Manage existing entries. <a href="/manage">Recover or remove your entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>

@@ -115,3 +115,7 @@
 .scene{background-image:linear-gradient(#001c11e0,#04231599 40%,transparent 80%),url(./assets/grass-still.jpg)}
 .scene h1{font-size:clamp(36px,11vw,56px)}
 }
+#position{margin:-6px 0 24px}
+#position .compare{margin:16px 0}
+#position output{font-weight:600}
+#featured img[src$=".svg"]{width:72px;margin:12px}

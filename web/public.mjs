@@ -56,6 +56,12 @@ if($('filters')){
   const row=rowFor(entry,tokens);
   const avatar=row.querySelector('img');
   if(avatar)card.append(avatar);
+  else{
+   const mark=document.createElement('img');
+   mark.src=mount+'/assets/tokenbill-mark.svg';
+   mark.alt='';
+   card.append(mark);
+  }
   for(const [tag,value] of [['b','#'+entry.rank+' · '+entry.handle],['strong',row.cells[3].textContent],['span',row.cells[2].textContent],['p',roasts[entry.tier_name]||'']]){
    const part=document.createElement(tag);
    part.textContent=value;
@@ -85,6 +91,9 @@ if($('filters')){
  async function load(){
   const current=++revision;
   $('featured').replaceChildren();
+  $('position').hidden=true;
+  $('estimate').textContent='';
+  $('mine').oninput=null;
   $('empty').hidden=$('retry').hidden=true;
   if(!$('year').validity.valid){
    $('standings').hidden=true;
@@ -99,6 +108,18 @@ if($('filters')){
    if(current!==revision)return;
    const tokens=result.metric==='tokens';
    $('empty').hidden=!!result.entries.length;
+   if(!tokens&&result.entries.length){
+    $('position').hidden=false;
+    $('mine').oninput=()=>{
+     const amount=$('mine').valueAsNumber;
+     const ahead=result.entries.filter(e=>Number(e.api_cost_usd)>amount).length;
+     const truncated=ahead===result.entries.length&&ahead<Number(result.entries[0].participants);
+     $('estimate').textContent=!$('mine').validity.valid||!Number.isFinite(amount)
+      ? 'Enter a total in dollars and cents.'
+      : truncated?'Outside the top '+ahead+'.':'Approximate position #'+(ahead+1);
+    };
+    if($('mine').value)$('mine').oninput();
+   }
    $('featured').replaceChildren(...result.entries.slice(0,3).map(e=>feature(e,tokens)));
    $('metric-label').textContent=tokens?'Recorded tokens':'API equivalent';
    $('entries').replaceChildren(...result.entries.map(entry=>rowFor(entry,tokens)));
