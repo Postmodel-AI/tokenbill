@@ -79,3 +79,33 @@ test('alternate Claude profiles across both homes count unique requests once',as
  assert.equal(d.totals.totalTokens,330);
  assert.equal(d.sources.length,1);
 });
+test('custom profile and third home retain independent requests and flag summary-only days',async t=>{
+ const {claude}=await import('./fixtures.mjs');
+ const row=id=>claude(id,'2026-03-01T10:00:00Z','claude-sonnet-4-6',{input_tokens:100,output_tokens:10});
+ const home=await fixture(t,{'.claude/projects/a.jsonl':[row('a')]});
+ const dir=await fixture(t,{'projects/b.jsonl':[row('a'),row('b')],'stats-cache.json':{dailyActivity:[{date:'2026-02-01'},{date:'2026-03-01'}]}});
+ const third=await fixture(t,{'.claude/projects/c.jsonl':[row('c')]});
+ const d=await scanAll({home,includeHome:home,moreHomes:[third],claudeDirs:[dir],year:2026,now:'2026-12-14'});
+ assert.equal(d.totals.totalTokens,330);
+ assert.equal(d.usageQuality.claudeSummaryGapDays,1);
+ assert.equal(d.leaderboardEligible,false);
+ assert.equal(d.sources[0].activeDays,1);
+ assert.equal(d.sources[0].firstDay,'2026-03-01');
+ assert.ok(!JSON.stringify(d).includes(dir));
+});
+test('overlapping payments use cents independently of devices, activity or model count',async t=>{
+ const home=await fixture(t,{}),base={home,year:2026,now:'2026-05-01'};
+ const d=await scanAll({...base,plans:['20@01-03','20@02-03','0.15@03-04']});
+ assert.equal(d.totals.subPaidUsd,100.30);
+ assert.equal(d.planSummary.months['2026-03'],40.15);
+ assert.equal(d.planSummary.months['2026-05'],undefined);
+ for(const p of ['10@03-01','10@01-06','-1@01-01','1.345@01-02'])await assert.rejects(scanAll({...base,plans:[p]}));
+ await assert.rejects(scanAll({...base,plans:['5@01-02'],subs:5}));
+});
+test('custom Codex roots include archive and deduplicate copies',async t=>{
+ const home=await fixture(t,{}),rows=[meta('root'),ctx('turn','gpt-5.2'),native('r','turn','2026-03-12T12:00:00Z',100)];
+ const dir=await fixture(t,{'sessions/a.jsonl':rows,'archived_sessions/a.jsonl':rows});
+ const d=await scanAll({home,codexDirs:[dir],year:2026,now:'2026-12-14'});
+ assert.equal(d.totals.turns,1);
+ assert.equal(d.sources[0].provider,'codex');
+});

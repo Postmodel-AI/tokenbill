@@ -8,7 +8,7 @@ import {scanAll,inspectSources} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--by-model':'byModel','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);opts[values[a]]=argv[++i];}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--plan':'plans','--claude-dir':'claudeDirs','--codex-dir':'codexDirs','--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--by-model':'byModel','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);const k=values[a],v=argv[++i];if(['plans','claudeDirs','codexDirs'].includes(k))(opts[k]??=[]).push(v);else if(k==='includeHome'&&opts.includeHome)(opts.moreHomes??=[]).push(v);else opts[k]=v;}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
@@ -18,7 +18,10 @@ Usage: tokenbill [options]
   --dry-run      Count supported files without reading contents or saving a report
   --cursor-csv <file>     Import a Cursor usage CSV with token counts
   --usage-jsonl <file>    Import normalized direct API requests (see README)
-  --include-home <dir>    Combine this computer with your mounted home or backup
+  --include-home <dir>    Add a home folder or backup (repeatable)
+  --claude-dir <dir>      Add a Claude profile containing projects (repeatable)
+  --codex-dir <dir>       Add a Codex profile containing sessions (repeatable)
+  --plan USD@MM-MM       Add one monthly subscription for paid months (repeatable)
   --codex-archive <dir>   Include backed-up Codex JSONL sessions from this account
   --year <yyyy>   Calendar year, current year by default
   --subs <usd>    Your monthly subscription amount, optional and never assumed
@@ -52,6 +55,8 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+labels[provider]+' log files.');
  const data=await scanAll(opts);
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
+ console.log('Profiles are log locations. Account identities and subscription payments are not inferred.');
+ if(data.planSummary)console.log('Payment periods supplied: '+data.planSummary.count);
  const choices=choicesFor((data.tier??data.provisionalTier)?.tier),loaded=loadPreferences(opts.home,(data.tier??data.provisionalTier)?.tier);
  const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId},choices);
  const preferences={...loaded,...overrides};savePreferences(preferences.file,preferences.seed,overrides);
@@ -75,7 +80,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  for(const source of data.sources){
   const value=source.costUsd??source.pricedCostUsd;
   const price=source.unpricedTokens>=source.totalTokens?'Unpriced':value.toLocaleString('en-US',{style:'currency',currency:'USD'});
-  console.log('  '+source.label+' · '+price+(source.unpricedTokens?' (partial)':''));
+  console.log('  '+source.label+' · '+price+' · '+source.firstDay+' to '+source.lastDay+' · '+source.activeDays+' days'+(source.unpricedTokens?' (partial)':''));
  }
  console.log('Tier                 : '+(data.tier?data.tier.tier+'/8 · '+data.tier.name:data.provisionalTier?'Provisional · '+data.provisionalTier.name:'Unavailable until usage is priced'));
  if(data.tier||data.provisionalTier)console.log('Verdict              : '+(data.tier??data.provisionalTier).roast);

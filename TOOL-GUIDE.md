@@ -55,3 +55,23 @@ Normalized input excludes cache reads and writes. Output includes reasoning once
 If Cursor redirects to Usage & Billing, filter Usage events to your own Cursor and Grok Build records. Export intervals of at most 31 days. Verify the dates in each CSV. Place them in ~/.tokenbill/cursor. Use one export format per period. The unified importer deduplicates by Billing Item ID, skips unrelated products, and ignores the email and contracted amount columns. Do not mix team or shared-account files with personal exports.
 
 TokenBill values Grok 4.7 High Fast at the standard [Grok 4.7 API rate](https://docs.x.ai/developers/pricing), without the Cursor-only Fast premium. Reasoning presets use the base model for matching named variants. Unknown routes, Composer and cache writes with unknown duration remain unpriced. The comparison covers text tokens only.
+
+## Several accounts, profiles or computers
+
+A model name identifies a model. A profile identifies a folder. Neither proves which subscription paid for the request. Switching accounts can leave requests together. A single subscription can also appear on several devices. This scanner never reads sign-in credentials to infer payments.
+
+Use --dry-run to check which folders contain records. The CLI includes CLAUDE_CONFIG_DIR and CODEX_HOME when set. Add any other profiles explicitly. Pass the parent of projects for Claude and the parent of sessions for Codex. Repeat --include-home for further mounted homes.
+
+```sh
+node bin/tokenbill.mjs --claude-dir "/path/to/profile" --codex-dir "/path/to/codex" --include-home "/Volumes/Backup/Users/me" --by-model
+```
+
+All matching models in the selected logs are counted together by tool. Claude snapshots are reconciled using request and message IDs. Codex uses response IDs or reconciled session counters. Avoid mixing rewritten identifiers with originals. Unknown prices remain visible in the token count. The scanner compares Claude daily activity with retained request dates. A gap may reflect a timezone boundary, missing logs or other activity. It cannot safely assign a dollar amount from a summary alone.
+
+For subscription break-even, enter each monthly price once per period in the selected year. This synthetic example has three subscriptions, two of which overlap in February and all three in March.
+
+```sh
+node bin/tokenbill.mjs --year 2026 --plan 20@01-03 --plan 30@02-03 --plan 15@03-03
+```
+
+This example totals $135. Use actual paid months, including months without activity. Split changing prices into separate periods. Do not combine --plan with --subs. For irregular bills enter the actual total directly in the private report. A payment missing from the logs is unknown, never assumed to be zero. Monthly edits are separate what-if comparisons and do not rewrite the full-report total. Payment comparisons are excluded from exports unless explicitly selected.

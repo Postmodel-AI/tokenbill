@@ -110,6 +110,7 @@ for(const source of DATA.sources){
  const amount=source.pricedCostUsd??source.costUsd;
  row.textContent=source.label+' · '+(amount==null||source.unpricedTokens>=source.totalTokens?'Unpriced':usd(amount)+' at API rates')+
   (source.unpricedTokens?' · '+source.unpricedTokens.toLocaleString('en-US')+' unpriced tokens':'');
+ if(source.firstDay)row.append(' · '+source.firstDay+' to '+source.lastDay+' · '+source.activeDays+' active days');
  const file=source.provider==='claude'?'brands/claude-code.png':source.provider==='codex'?'brands/codex.png':null;
  if(file&&ASSETS[file]){
   const icon=new Image(24,24);icon.alt='';icon.src=ASSETS[file];row.prepend(icon);
@@ -126,7 +127,7 @@ if(DATA.warnings.length){
  $('issues').append(details);
  const link=document.createElement('button');link.className='text-action';
  link.textContent='See details ↗';link.onclick=()=>{$('method-details').open=true;$('method-details').scrollIntoView()};
- $('warnings').append('Partial history. '+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
+ $('warnings').append('Partial history. '+(quality.claudeSummaryGapDays?quality.claudeSummaryGapDays+' Claude activity dates lack matching request logs. ':'')+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
 }
 const missing=(DATA.topModels||[]).filter(m=>m.unpricedTokens>0).sort((a,b)=>b.unpricedTokens-a.unpricedTokens);
 if(missing.length){
@@ -150,7 +151,10 @@ if(AUDIT.length){
 $('audit-source').textContent='Source scope · '+(DATA.usageQuality?.scope||'retained records')+'. Dates use UTC. Rates · '+DATA.pricingVersion+'.';
 const billMonth=$('bill-month'),paidInput=$('paid'),consent=$('include-paid');
 let monthlyMode=false;
-const prices=[t.subPaidUsd??'',t.subMonthly??''];
+let reportPayment=t.subPaidUsd??'';
+const monthEdits=new Map();
+const monthPayment=()=>monthEdits.get(billMonth.value)??DATA.planSummary?.months?.[billMonth.value]??t.subMonthly??'';
+if(DATA.planSummary)$('plan-note').textContent=DATA.planSummary.count+' payment periods entered. Monthly amounts include all overlapping plans. Review any direct API use before comparing.';
 billMonth.min=DATA.year+'-01';
 billMonth.max=DATA.coverage.asOf?.startsWith(DATA.year+'-')?DATA.coverage.asOf.slice(0,7):DATA.year+'-12';
 billMonth.value=DATA.coverage.end?.slice(0,7)||billMonth.max;
@@ -183,15 +187,15 @@ function changePeriod(monthly){
  $('monthly').setAttribute('aria-pressed',String(monthly));
  $('month-row').hidden=!monthly;
  $('paid-label').textContent=monthly?'Paid that month ($)':'Total paid for this report ($)';
- paidInput.value=prices[Number(monthly)];
+ paidInput.value=monthly?monthPayment():reportPayment;
  consent.checked=false;
  refreshComparison();
 }
 $('whole').onclick=()=>changePeriod(false);
 $('monthly').onclick=()=>changePeriod(true);
 consent.onchange=refreshComparison;
-paidInput.oninput=()=>{prices[Number(monthlyMode)]=paidInput.value;consent.checked=false;refreshComparison()};
-billMonth.oninput=refreshComparison;
+paidInput.oninput=()=>{if(monthlyMode)monthEdits.set(billMonth.value,paidInput.value);else reportPayment=paidInput.value;consent.checked=false;refreshComparison()};
+billMonth.oninput=()=>{paidInput.value=monthPayment();consent.checked=false;refreshComparison()};
 changePeriod(false);
 const movieType='video/mp4;codecs=avc1.420028';
 $('movie').hidden=!globalThis.MediaRecorder?.isTypeSupported(movieType)||!HTMLCanvasElement.prototype.captureStream||!hasTitle;
