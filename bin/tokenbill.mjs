@@ -69,7 +69,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  }else if(opts.byAccount)opts.json=true;
  if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.claude-api/projects · ~/.claude_api/projects · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+labels[provider]+' log files.');
- const data=await scanAll(opts);
+ const data=await scanAll({...opts,historical:opts.historical||!opts.json});
  if(opts.json){console.log(JSON.stringify(data,null,2));process.exit(0);}
  console.log('Profiles are log locations. Account identities and subscription payments are not inferred.');
  if(data.planSummary)console.log('Payment periods supplied: '+data.planSummary.count);

@@ -9,11 +9,27 @@ $('roast-only').checked=false;
 function showSlide(index){
  if(roastMode())index=slides.findIndex(s=>s.id==='certificate');
 selected=(index+slides.length)%slides.length;$('stage').innerHTML=slides[selected].svg;{shareTarget=['bill','certificate'].includes(slides[selected].id)?slides[selected].id:'carousel';}updateShare();$('stage-label').textContent=String(selected+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0')+' · '+slides[selected].title;$('slide-position').textContent=(selected+1)+' / '+slides.length+' · '+slides[selected].title;for(const [i,b] of [...$('filmstrip').children].entries())b.setAttribute('aria-pressed',String(i===selected));}
+const historyData=DATA.historical;
+const historyChoice=$('estimate');
+const exactUsd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n>0&&n<.01?4:2});
+historyChoice.checked=false;
+const useEstimate=()=>historyChoice.checked&&!roastMode()&&historyData?.available&&historyData.additionalUsd>0;
+if(historyData?.available&&historyData.additionalUsd>0){
+ $('history-panel').hidden=false;
+ $('estimate-label').textContent='Use the '+usd(historyData.estimatedUsd)+' historical estimate in my slides and video';
+ $('estimate-detail').textContent=exactUsd(DATA.totals.apiCostUsd)+' from priced records + '+exactUsd(historyData.additionalUsd)+' estimated from Claude summaries. Overlap and cache duration are uncertain. Rankings and break-even use recorded usage only.';
+ historyChoice.onchange=()=>{
+  revision++;panelGeneration++;prepared=null;
+  $('save-post').hidden=$('continue-post').hidden=true;
+  $('include-paid').checked=false;refreshComparison();render();showSlide(0);
+  if(platform)$('post-caption').value=captionForSelection();
+ };
+}
 function render(){const previousId=slides[selected]?.id;slides=makeSlides({...DATA,rankSnapshot:roastMode()?null:rankSnapshot},
- roastMode()?{...prefs,name:'Anonymous',hideMoney:true}:{...prefs,sharePaid:$('include-paid').checked?$('paid').valueAsNumber:null},ASSETS,CHOICES);$('filmstrip').replaceChildren();$('slides').replaceChildren();for(const [i,s] of slides.entries()){const button=document.createElement('button');button.setAttribute('aria-label',s.title);const thumb=document.createElement('div');thumb.innerHTML=s.svg;const text=document.createElement('span');text.textContent=(i+1)+' · '+s.title;button.append(thumb,text);button.onclick=()=>showSlide(i);$('filmstrip').append(button);const figure=document.createElement('figure');figure.innerHTML=s.svg;figure.dataset.slide=s.id;$('slides').append(figure);}$('filmstrip').style.gridTemplateColumns='repeat('+slides.length+',minmax(0,1fr))';selected=Math.max(0,slides.findIndex(s=>s.id===previousId));showSlide(selected);$('personal-preview').innerHTML=slides.find(s=>s.id==='certificate').svg;for(const [i,b] of [...$('avatars').children].entries()){b.setAttribute('aria-pressed',String(b.dataset.id===prefs.avatarId));b.hidden=!expandedCharacters&&i>=2&&b.dataset.id!=='neutral'&&b.dataset.id!==prefs.avatarId;}$('preferences').textContent=JSON.stringify(prefs).replace(/</g,'\\u003c');$('greeting').textContent=prefs.name?prefs.name+', the bill is in.':'The bill is in.';}
+ roastMode()?{...prefs,name:'Anonymous',hideMoney:true}:{...prefs,estimate:useEstimate(),sharePaid:$('include-paid').checked?$('paid').valueAsNumber:null},ASSETS,CHOICES);$('filmstrip').replaceChildren();$('slides').replaceChildren();for(const [i,s] of slides.entries()){const button=document.createElement('button');button.setAttribute('aria-label',s.title);const thumb=document.createElement('div');thumb.innerHTML=s.svg;const text=document.createElement('span');text.textContent=(i+1)+' · '+s.title;button.append(thumb,text);button.onclick=()=>showSlide(i);$('filmstrip').append(button);const figure=document.createElement('figure');figure.innerHTML=s.svg;figure.dataset.slide=s.id;$('slides').append(figure);}$('filmstrip').style.gridTemplateColumns='repeat('+slides.length+',minmax(0,1fr))';selected=Math.max(0,slides.findIndex(s=>s.id===previousId));showSlide(selected);$('personal-preview').innerHTML=slides.find(s=>s.id==='certificate').svg;for(const [i,b] of [...$('avatars').children].entries()){b.setAttribute('aria-pressed',String(b.dataset.id===prefs.avatarId));b.hidden=!expandedCharacters&&i>=2&&b.dataset.id!=='neutral'&&b.dataset.id!==prefs.avatarId;}$('preferences').textContent=JSON.stringify(prefs).replace(/</g,'\\u003c');$('greeting').textContent=prefs.name?prefs.name+', the bill is in.':'The bill is in.';}
 function persist(){revision++;prepared=null;$('continue-post').hidden=true;$('save-post').hidden=true;rankSnapshot=null;render();if(!RUNTIME.local){$('save-status').textContent='Save an offline copy to keep edits.';return Promise.resolve();}const next={...prefs};$('save-status').textContent='Saving…';saving=saving.catch(()=>{}).then(()=>local('/api/preferences',{name:next.name,avatarId:next.avatarId})).then(()=>$('save-status').textContent='Saved on this device.').catch(e=>{$('save-status').textContent='Not saved. '+e.message;throw e;});return saving;}
 for(const [i,choice] of CHOICES.entries()){const b=document.createElement('button');b.dataset.id=choice.id;if(i>=2&&choice.id!=='neutral')b.hidden=true;b.setAttribute('aria-label',choice.id==='neutral'?'Neutral prompt key':'Character '+(i+1));if(choice.file){const img=document.createElement('img');img.src=ASSETS[choice.file];img.alt='';b.append(img);}else b.textContent='>_';b.onclick=()=>{prefs.avatarId=choice.id;selected=slides.findIndex(s=>s.id==='certificate');persist().catch(()=>{});};$('avatars').append(b);}
-$('cost-total').textContent=apiAmount(DATA);$('cost-summary-label').textContent=apiLabel(DATA);$('cost-total').title=DATA.valuation;$('active-days').textContent=DATA.totals.activeDays.toLocaleString('en-US');$('more-characters').hidden=CHOICES.length<=3;let expandedCharacters=false;$('more-characters').onclick=()=>{expandedCharacters=!expandedCharacters;for(const [i,b] of [...$('avatars').children].entries())if(i>=2&&b.dataset.id!=='neutral')b.hidden=!expandedCharacters&&b.dataset.id!==prefs.avatarId;$('more-characters').textContent=expandedCharacters?'Fewer characters':'More characters';};
+$('cost-total').textContent=apiAmount(DATA);$('cost-summary-label').textContent=historyData?.additionalUsd>0?'Recorded API value':apiLabel(DATA);$('cost-total').title=DATA.valuation;$('active-days').textContent=DATA.totals.activeDays.toLocaleString('en-US');$('more-characters').hidden=CHOICES.length<=3;let expandedCharacters=false;$('more-characters').onclick=()=>{expandedCharacters=!expandedCharacters;for(const [i,b] of [...$('avatars').children].entries())if(i>=2&&b.dataset.id!=='neutral')b.hidden=!expandedCharacters&&b.dataset.id!==prefs.avatarId;$('more-characters').textContent=expandedCharacters?'Fewer characters':'More characters';};
 $('name').value=prefs.name;$('name').oninput=()=>{prefs.name=$('name').value;persist().catch(()=>{});};
 $('customise').onclick=()=>{shareTarget='certificate';showSlide(slides.findIndex(s=>s.id==='certificate'));$('personalize').showModal();};$('personal-done').onclick=async()=>{try{await saving;$('personalize').close();}catch(e){$('save-status').textContent=e.message;}};$('shuffle').onclick=()=>{const choices=CHOICES.filter(a=>a.id!==prefs.avatarId);if(choices.length){prefs.avatarId=choices[Math.floor(Math.random()*choices.length)].id;selected=slides.findIndex(s=>s.id==='certificate');persist().catch(()=>{});}};
 $('reset').onclick=()=>{prefs={name:'',avatarId:CHOICES.at(-1).id};$('name').value='';persist().catch(()=>{});};
@@ -47,6 +63,14 @@ $('print').onclick=()=>window.print();
 $('tier-name').textContent=DATA.tier?.name||(DATA.totals.totalTokens?'Recorded usage':'No usage found');$('roast').textContent=DATA.tier?.roast||(DATA.totals.totalTokens?'Your tokens are counted. A complete priced record is needed for a title.':'No supported usage found on this computer. Check your retained Claude Code or Codex logs, then run TokenBill again.');
 $('scope').textContent=DATA.coverage.start?DATA.totals.totalTokens.toLocaleString('en-US')+' recorded tokens · '+DATA.coverage.start+' to '+DATA.coverage.end:'No dated usage found. Check the supported logs on this computer.';
 $('method').textContent=DATA.valuation+'. Pricing version: '+DATA.pricingVersion+'. Sources: '+(DATA.sources.map(s=>s.label).join(', ')||'none found')+'.';
+if(historyData){
+ const note=document.createElement('p');
+ note.textContent='Other computers or accounts? Use --include-home for another computer’s backup, --claude-dir or --codex-dir for other profiles, and --cursor-csv for Cursor. Only available records can be counted.';
+ if(historyData.available)note.textContent+=' Claude summary periods: '+historyData.windows.map(w=>w.start+' to '+w.end).join(', ')+'. The estimate assumes maximum overlap and five-minute cache writes.';
+ if(historyData.skipped)note.textContent+=' Skipped '+historyData.skipped+' summaries with missing, invalid or out-of-period data.';
+ if(historyData.unpricedTokens)note.textContent+=' Extra tokens without prices: '+historyData.unpricedTokens.toLocaleString('en-US')+'.';
+ $('issues').append(note);
+}
 for(const warning of DATA.warnings){const p=document.createElement('p');p.textContent=warning;$('warnings').append(p);}
 async function openPublish(){if(!RUNTIME.local){status('Rerun TokenBill in the terminal for optional public participation. Private downloads work here.');return;}$('publish').showModal();$('handle').value=prefs.name.replace(/[^a-zA-Z0-9._-]/g,'').slice(0,32)||'token-regular';$('publish-fields').textContent=DATA.totals.totalTokens.toLocaleString('en-US')+' recorded tokens · '+apiAmount(DATA)+' '+apiLabel(DATA).toLowerCase()+' · '+(DATA.coverage.start||'no coverage')+' to '+(DATA.coverage.end||'no coverage');try{const state=await local('/api/auth/status');publishingConfigured=state.configured;updatePublishAvailability();$('owned-entries').replaceChildren();for(const e of state.entries||[]){const o=document.createElement('option');o.value=e.id;o.textContent=e.year+' · '+e.scope;$('owned-entries').append(o);}$('owned-label').hidden=!state.entries?.length;$('delete-public').hidden=!state.entries?.length;$('recovery').hidden=!state.authenticated;if(state.destination){$('recover-link').href=state.destination+'/manage';$('recover-link').target='_blank';$('recover-link').rel='noopener noreferrer';$('recover-link').hidden=false;}$('publish-status').textContent=!state.configured?'Public service is not configured. Private exports work normally.':'Destination: '+state.destination+'. Nothing is published until you choose and confirm.';}catch(e){$('publish-status').textContent=e.message;}}
 $('entry-metric').onchange=updatePublishAvailability;$('share').onclick=openPublish;$('manage').onclick=openPublish;
@@ -92,7 +116,7 @@ $('roast-only').onchange=()=>{
  panelGeneration++;
  prepared=null;
  const active=roastMode();
- if(active)$('include-paid').checked=false;
+ if(active){$('include-paid').checked=false;historyChoice.checked=false;refreshComparison();}
  document.body.classList.toggle('anonymous',active);
  for(const selector of ['.intro','#break-panel','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
   const control=document.querySelector(selector);
@@ -163,7 +187,7 @@ function refreshComparison(){
  const invalidMonth=monthlyMode&&(!month||!billMonth.validity.valid);
  const r=breakEven(DATA,invalidMonth||!paidInput.validity.valid?NaN:amount,month);
  const valid=['free','below','reached'].includes(r.state);
- consent.disabled=monthlyMode||!valid||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
+ consent.disabled=useEstimate()||monthlyMode||!valid||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
  if(consent.disabled)consent.checked=false;
  $('paid-permission').hidden=monthlyMode;
  const fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -345,5 +369,6 @@ function captionForSelection(){
  if(DATA.tier&&(roastMode()||(prefs.hideMoney&&shareTarget==='certificate'))){
   return (DATA.provisionalTier?'Provisional title · ':'')+DATA.tier.name+' · '+DATA.tier.roast+'\nWhat did you get?\nhttps://postmodel.ai/tokenbill';
  }
+ if(useEstimate())return 'My '+DATA.year+' AI usage at API rates: an estimated '+usd(historyData.estimatedUsd)+'. '+usd(DATA.totals.apiCostUsd)+' comes from priced records. The rest is estimated from Claude summaries. My subscription payments were separate.\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
  return reportCaption(DATA);
 }

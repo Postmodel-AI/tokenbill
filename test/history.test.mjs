@@ -31,3 +31,17 @@ test('unknown rates excluded from estimated dollars',async t=>{
  const home=await profile(t,summary({}, {modelUsage:{'claude-unknown':{inputTokens:123}}}));
  const x=await scanAll({...options,home});assert.equal(x.historical.unpricedTokens,123);assert.equal(x.historical.estimatedUsd,0);
 });
+test('estimate opt-in changes the receipt and certificate without changing measured facts',async t=>{
+ const {makeSlides}=await import('../src/slides.mjs');
+ const home=await fixture(t,{'.claude/projects/a.jsonl':[claude('m','2026-03-01T10:00:00Z',model,{input_tokens:1000000})],'.claude/stats-cache.json':summary({inputTokens:3000000})});
+ const data=await scanAll({...options,home});
+ const slides=p=>Object.fromEntries(makeSlides(data,p,{},[]).map(s=>[s.id,s.svg]));
+ const regular=slides({}),estimated=slides({estimate:true,sharePaid:123});
+ assert.ok(!regular.bill.includes('Estimated gap'));
+ assert.ok(estimated.bill.includes('$15')&&estimated.bill.includes('$5.00')&&estimated.bill.includes('$10.00'));
+ assert.ok(estimated.certificate.includes('Historical estimate at API rates'));
+ assert.equal(estimated.comparison,undefined);
+ assert.ok(!slides({estimate:true,hideMoney:true}).certificate.includes('$15'));
+ for(const id of ['peak','cache'])assert.equal(regular[id],estimated[id]);
+ assert.equal(data.totals.apiCostUsd,5);
+});

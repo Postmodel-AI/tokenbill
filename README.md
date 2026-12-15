@@ -4,6 +4,11 @@ Your recorded AI usage, served as a restaurant bill and a certificate worth shar
 
 ## Local multi-tool preview
 
+The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares, activity, rankings and break-even stay tied to recorded requests. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
+
+For a second Mac or backup, add `--include-home /path/to/other/home`. Add alternate profiles with `--claude-dir` or `--codex-dir` and Cursor exports with `--cursor-csv`. TokenBill cannot see accounts on other machines automatically or recover deleted records without another source.
+
+
 See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CLI and API imports. These changes require this checkout. The public command below runs an earlier revision.
 
 ## Run it yourself

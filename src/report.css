@@ -73,3 +73,7 @@ body.anonymous #slides figure:not([data-slide="certificate"]){display:none!impor
 footer:has(#price-audit[open]){display:block}
 footer:has(#price-audit[open]) #method-details{max-width:100%;margin-top:18px}
 footer #price-audit{max-width:100%;min-width:0}
+#history-panel{padding:16px 20px;margin:12px 0;background:#f3ebdc;border-left:4px solid #b3441d}
+#history-panel label{cursor:pointer;margin:0;font-size:17px}
+#estimate-detail{display:block;font-size:14px;line-height:1.45;margin:6px 0 0 27px}
+body.anonymous #history-panel{display:none}
