@@ -1,3 +1,4 @@
+import {estimateHistory} from './history.mjs';
 import {accountLedger} from './claude-accounts.mjs';
 import {planTotals} from './subscriptions.mjs';
 import {labels,toolFolders,scanTools} from './tools.mjs';
@@ -32,7 +33,7 @@ function sessionFolders(home,includeHome,options){
  for(const [i,base] of homes.entries()){
   const label=i===0?'Second computer / ':'Additional home '+(i+2)+' / ';
   const extra=[...folders(path.resolve(base),label),...toolFolders(path.resolve(base),label)];
-  if(!extra.some(s=>s.files.length))throw Error('No supported sessions in the second home. Choose the home folder containing supported tool histories.');
+  if(!extra.some(s=>s.files.length)&&!(options.historical&&['.claude','.claude-api','.claude_api'].some(dir=>fs.existsSync(path.join(base,dir,'stats-cache.json')))))throw Error('No supported sessions in the second home. Choose the home folder containing supported tool histories.');
   local.push(...extra);
  }
  for(const provider of ['claude','codex']){
@@ -42,7 +43,7 @@ function sessionFolders(home,includeHome,options){
   for(const [i,base] of [...dirs||[],...automatic].entries()){
    const roots=provider==='claude'?['projects']:['sessions','archived_sessions'];
    const files=roots.flatMap(dir=>filesIn(path.resolve(base,dir)));
-   if(!files.length&&i<(dirs?.length||0))throw Error('No supported sessions in the selected '+labels[provider]+' profile.');
+   if(!files.length&&i<(dirs?.length||0)&&!(options.historical&&provider==='claude'&&fs.existsSync(path.join(base,'stats-cache.json'))))throw Error('No supported sessions in the selected '+labels[provider]+' profile.');
    if(files.length)local.push({provider,root:labels[provider]+' profile '+(i+1),files});
   }
  }
@@ -191,7 +192,7 @@ export async function scanAll(options={}){
  }
  if(options.ssh){if(!/^[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,200}$/.test(options.ssh))throw new Error('Invalid SSH host');warn('SSH cache merging is disabled: dated request records are required to avoid double counting.');}
  for(const row of await scanTools(folders,{year,cutoff,warn,onProgress:options.onProgress}))entries.push(row);
- const activityDays=new Set();
+ const activityDays=new Set(),historySummaries=[];
  const profileRoots=[home,options.includeHome,...options.moreHomes||[]].filter(Boolean).flatMap(base=>['.claude','.claude-api','.claude_api'].map(dir=>path.join(base,dir)));
  profileRoots.push(...options.claudeDirs||[]);
  if(home===os.homedir()&&process.env.CLAUDE_CONFIG_DIR)profileRoots.push(process.env.CLAUDE_CONFIG_DIR);
@@ -202,6 +203,7 @@ export async function scanAll(options={}){
    const st=fs.lstatSync(file);
    if(!st.isFile()||st.size>16777216)continue;
    const summary=JSON.parse(fs.readFileSync(file,'utf8'));
+   if(options.historical)historySummaries.push(summary);
    for(const r of summary.dailyActivity||[]){
     if(typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&r.date.startsWith(year+'-')&&r.date<=cutoff)activityDays.add(r.date);
    }
@@ -252,5 +254,5 @@ export async function scanAll(options={}){
  if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
  const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
  const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
- return {schemaVersion:2,...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
+ return {schemaVersion:2,...(options.historical?{historical:estimateHistory(historySummaries,claude,year,cutoff,apiCostUsd)}:{}),...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }

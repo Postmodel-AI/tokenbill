@@ -8,12 +8,13 @@ import {scanAll,inspectSources} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--plan':'plans','--claude-dir':'claudeDirs','--codex-dir':'codexDirs','--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--by-account':'byAccount','--by-model':'byModel','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);const k=values[a],v=argv[++i];if(['plans','claudeDirs','codexDirs'].includes(k))(opts[k]??=[]).push(v);else if(k==='includeHome'&&opts.includeHome)(opts.moreHomes??=[]).push(v);else opts[k]=v;}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
+function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--plan':'plans','--claude-dir':'claudeDirs','--codex-dir':'codexDirs','--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--historical':'historical','--by-account':'byAccount','--by-model':'byModel','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);const k=values[a],v=argv[++i];if(['plans','claudeDirs','codexDirs'].includes(k))(opts[k]??=[]).push(v);else if(k==='includeHome'&&opts.includeHome)(opts.moreHomes??=[]).push(v);else opts[k]=v;}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
 Usage: tokenbill [options]
+  --historical   Compare recorded usage with a private Claude history estimate
   --by-account   Print private Claude session-owner totals by month (JSON)
   --by-model     Print a local breakdown by model and price coverage
   --dry-run      Count supported files without reading contents or saving a report
@@ -52,7 +53,20 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
   }
   process.exit(0);
  }
- if(opts.byAccount)opts.json=true;
+ if(opts.historical&&!opts.json&&!opts.byAccount){
+  const data=await scanAll(opts), h=data.historical;
+  const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+  console.log('Recorded API equivalent (priced portion)  '+usd(data.totals.apiCostUsd));
+  if(h.available){
+   console.log('Historical estimate including recorded usage  '+usd(h.estimatedUsd));
+   console.log(h.method);
+   console.log('If all additional cache writes lasted one hour  '+usd(h.ifHourWritesUsd));
+   console.log('Additional unpriced tokens  '+h.unpricedTokens);
+  }else console.log('No usable Claude summary confined to this year.');
+  console.log('Skipped summaries  '+h.skipped);
+  console.log('Subscription payments are separate. Missing usage may remain.');
+  process.exit(0);
+ }else if(opts.byAccount)opts.json=true;
  if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.claude-api/projects · ~/.claude_api/projects · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+labels[provider]+' log files.');
  const data=await scanAll(opts);

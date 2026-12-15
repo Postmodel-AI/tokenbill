@@ -81,3 +81,11 @@ This example totals $135. Use actual paid months, including months without activ
 Run `node bin/tokenbill.mjs --by-account --year 2026 --include-home /path/to/second/home` for JSON on stdout. Omit the second home for one computer. Keep this output private. The default report omits account breakdowns.
 
 In `claudeAccounts.months`, each position in `accounts` represents the same anonymous session owner across months in this run. Positions can change when owners are added or removed. A null means no matching usage was found. Multiple owners for one request go to `conflicting`. Requests with no owner evidence go to `unknown`. Both categories are counted once. Session ownership cannot establish who paid or which login made each request. The scanner never adds summary amounts. Missing activity dates compare summary dates with UTC request dates across accounts. They can reflect time zones, missing logs or activity without billable requests.
+
+### Recorded usage and historical estimate
+
+Run `node bin/tokenbill.mjs --historical --year 2026` for a terminal comparison. Add `--include-home /path/to/another/home` for a second Mac or backup. Add `--json` for anonymized per-model additions. This mode does not open a preview or publish a result.
+
+Recorded dollars use priced requests. The historical estimate starts with those dollars and adds possible missing Claude usage. TokenBill accepts summaries with first session, last computed and activity dates within the chosen year. It subtracts deduplicated Claude counters from all profiles in each summary window, allowing one day on either side for time zones. It keeps only the largest positive remainder per model and token category across summaries. That assumes maximum overlap and can miss independent usage. Repeated counts inside a single summary can still inflate the estimate.
+
+The estimate uses the bundled standard rates with five-minute cache writes. The one-hour comparison changes only the additional writes. Neither scenario reconstructs exact historical prices, missing Codex or Cursor usage, or subscription payments. The estimate stays separate from monthly figures, account totals, share cards and ranking.
