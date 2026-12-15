@@ -75,3 +75,9 @@ node bin/tokenbill.mjs --year 2026 --plan 20@01-03 --plan 30@02-03 --plan 15@03-
 ```
 
 This example totals $135. Use actual paid months, including months without activity. Split changing prices into separate periods. Do not combine --plan with --subs. For irregular bills enter the actual total directly in the private report. A payment missing from the logs is unknown, never assumed to be zero. Monthly edits are separate what-if comparisons and do not rewrite the full-report total. Payment comparisons are excluded from exports unless explicitly selected.
+
+### Private Claude account check
+
+Run `node bin/tokenbill.mjs --by-account --year 2026 --include-home /path/to/second/home` for JSON on stdout. Omit the second home for one computer. Keep this output private. The default report omits account breakdowns.
+
+In `claudeAccounts.months`, each position in `accounts` represents the same anonymous session owner across months in this run. Positions can change when owners are added or removed. A null means no matching usage was found. Multiple owners for one request go to `conflicting`. Requests with no owner evidence go to `unknown`. Both categories are counted once. Session ownership cannot establish who paid or which login made each request. The scanner never adds summary amounts. Missing activity dates compare summary dates with UTC request dates across accounts. They can reflect time zones, missing logs or activity without billable requests.

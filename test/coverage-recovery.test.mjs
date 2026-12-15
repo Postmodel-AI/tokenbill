@@ -109,3 +109,25 @@ test('custom Codex roots include archive and deduplicate copies',async t=>{
  assert.equal(d.totals.turns,1);
  assert.equal(d.sources[0].provider,'codex');
 });
+
+test('private account ledger joins delayed owners across homes and conserves deduplicated cost',async t=>{
+ const {claude}=await import('./fixtures.mjs');
+ const row=(id,sessionId)=>({...claude(id,'2026-03-01T10:00:00Z','claude-sonnet-4-6',{input_tokens:100,output_tokens:10}),sessionId});
+ const owner=(sessionId,accountUuid)=>({type:'session-owner',sessionId,accountUuid});
+ const home=await fixture(t,{'.claude/projects/a.jsonl':[row('a','1'),row('b','2'),row('c','3'),owner('3','secret-A')]});
+ const includeHome=await fixture(t,{'.claude/projects/b.jsonl':[row('a','1'),owner('1','secret-B'),owner('3','secret-C'),row('d','4'),owner('4','secret-A')]});
+ const options={home,includeHome,year:2026,now:'2026-04-04'};
+ const plain=await scanAll(options),privateRun=await scanAll({...options,byAccount:true});
+ assert.deepEqual(plain.totals,privateRun.totals);
+ assert.equal(plain.claudeAccounts,undefined);
+ assert.ok(!JSON.stringify(privateRun).includes('secret-'));
+ const {months,accountCount}=privateRun.claudeAccounts;
+ assert.equal(accountCount,3);
+ assert.equal(months.length,4);
+ assert.deepEqual(months[0].accounts,[null,null,null]);
+ const m=months[2];
+ assert.deepEqual(m.accounts.map(a=>a?.requests??0),[1,1,0]);
+ assert.equal(m.unknown.requests,1);
+ assert.equal(m.conflicting.requests,1);
+ assert.equal([m.unknown,m.conflicting,...m.accounts].reduce((s,r)=>s+(r?.pricedCostUsd??0),0),plain.totals.apiCostUsd);
+});

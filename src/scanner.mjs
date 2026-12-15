@@ -1,3 +1,4 @@
+import {accountLedger} from './claude-accounts.mjs';
 import {planTotals} from './subscriptions.mjs';
 import {labels,toolFolders,scanTools} from './tools.mjs';
 import fs from 'node:fs';
@@ -58,7 +59,7 @@ export function inspectSources(options){
  }
  return {sources};
 }
-async function* records(file,onError){
+async function* records(file,onError,withOwners){
  const compressed=file.endsWith('.zst');
  if(compressed&&!zlib.createZstdDecompress){onError('unsupportedCompression');return;}
  const input=fs.createReadStream(file);
@@ -68,7 +69,7 @@ async function* records(file,onError){
  const lines=readline.createInterface({input:stream.setEncoding('utf8'),crlfDelay:Infinity});
  try{
   for await(const line of lines){
-   if(!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;
+   if(!(withOwners&&line.includes('"session-owner"'))&&!line.includes('"usage"')&&!line.includes('"token_count"')&&!line.includes('"turn_context"')&&!line.includes('"session_meta"'))continue;
    if(line.length>16*1024*1024){onError('oversizedLines');continue;}
    try{yield JSON.parse(line);}catch{onError('malformedLines');}
   }
@@ -95,18 +96,21 @@ export async function scanAll(options={}){
  const cutoff=(options.now?new Date(options.now):new Date()).toISOString().slice(0,10);
  const planSummary=planTotals(options.plans,year,cutoff);
  if(planSummary&&(options.subs!=null||options.months!=null))throw Error('Choose --plan or --subs, not both.');
+ const ledger=options.byAccount?accountLedger():null;
  const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set(),turnModels=new Map();let incomplete=false,recoveredModelRecords=0,legacyPrefixRecords=0;
  const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
  const recordIssues={malformedLines:0,oversizedLines:0,unreadableFiles:0,invalidUsageRecords:0};
  const corrupt=(reason='invalidUsageRecords')=>{if(reason==='unsupportedCompression'){recordIssues.unreadableFiles++;warn('Compressed session files require Node.js with Zstandard support. Use Node.js 24 or newer to include them.');return;}recordIssues[reason]++;warn('Some usage records could not be read; totals cover readable records only.');};
  async function ingest(file,provider){let model=null,session=path.basename(file).replace(/\.zst$/,''),sessionIdentified=false;
-  for await(const row of records(file,corrupt)){
+  for await(const row of records(file,corrupt,ledger&&provider==='claude')){
    if(provider==='claude'){
+    if(ledger&&row.type==='session-owner')ledger.owner(row);
     if(row.type!=='assistant'||!row.message?.usage)continue;
     const id=row.message.id||row.requestId;if(!id){warn('Claude records without a stable message identifier were excluded.');continue;}
     const day=dayOf(row.timestamp);if(!day){warn('Undated Claude usage was excluded.');continue;}if(!day.startsWith(year+'-')||day>cutoff)continue;
     try{const u=claudeUsage(row.message.usage);const value={day,provider:'claude',model:row.message.model,usage:u.usage,priced:u.durationKnown&&[row.message.service_tier,row.message.usage.service_tier].every(tier=>!tier||tier==='standard')};
      const key=String(row.requestId||'')+':'+id,old=claude.get(key);
+     ledger?.request(key,row.sessionId);
      if(old&&old.model!==value.model){warn('Conflicting Claude model metadata was found.');continue;}
      if(old&&!old.priced&&value.priced&&['inputTokens','outputTokens','cacheReadTokens'].every(k=>value.usage[k]>=old.usage[k])&&value.usage.cacheWriteTokens+value.usage.cacheWriteLongTokens>=old.usage.cacheWriteTokens+old.usage.cacheWriteLongTokens){claude.set(key,value);continue;}
      if(old&&Object.keys(value.usage).every(k=>value.usage[k]<=old.usage[k]))continue;
@@ -155,7 +159,7 @@ export async function scanAll(options={}){
   if(entry.ambiguousModel){entry.model=null;continue;}
   if(!entry.model&&entry.turnId){const candidates=turnModels.get(JSON.stringify([entry.session,entry.turnId]));if(candidates?.size===1){entry.model=[...candidates][0];if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)recoveredModelRecords++;}}
  }
- for(const entry of claude.values())entries.push(entry);
+ for(const [key,entry] of claude){if(ledger)entry.accountKey=key;entries.push(entry); }
  for(const entry of native.values())if(entry.day.startsWith(year+'-')&&entry.day<=cutoff)entries.push(entry);
  const previous=new Map(),nativeSessions=new Set([...native.values()].map(e=>e.session));
  const nativeCoverage=new Map();
@@ -223,6 +227,7 @@ export async function scanAll(options={}){
   totalTokens+=count;if(!Number.isSafeInteger(totalTokens))throw new Error('Recorded token total exceeds safe integer');
   turns++;for(const k of CATEGORIES)tokens[k]+=usage[k];
   const known=entry.priced&&priced.costUsd!=null,key=model+':'+band;
+  if(ledger&&entry.accountKey)ledger.record(entry.accountKey,entry.day,count,known?priced.costUsd:null);
   let all=allRows.get(key);if(!all){all={model,band,...emptyUsage(),pricingKnown:true};allRows.set(key,all);}
   for(const k of CATEGORIES)all[k]+=usage[k];all.pricingKnown=all.pricingKnown&&known;
   if(known){let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=usage[k];}
@@ -247,5 +252,5 @@ export async function scanAll(options={}){
  if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
  const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
  const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
- return {schemaVersion:2,...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
+ return {schemaVersion:2,...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }
