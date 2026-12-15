@@ -4,7 +4,7 @@ Your recorded AI usage, served as a restaurant bill and a certificate worth shar
 
 ## Local multi-tool preview
 
-The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares, activity, rankings and break-even stay tied to recorded requests. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
+The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares follow the selected total. Daily costs, rankings and break-even use recorded requests. [Activity days and interaction estimates](TOOL-GUIDE.md#what-counts-as-time-together) use separate local evidence. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
 
 For a second Mac or backup, add `--include-home /path/to/other/home`. Add alternate profiles with `--claude-dir` or `--codex-dir` and Cursor exports with `--cursor-csv`. TokenBill cannot see accounts on other machines automatically or recover deleted records without another source.
 
@@ -81,7 +81,7 @@ Offline report edits can be retained using Save offline report. The live preview
 
 ## Privacy
 
-The parser reads local JSON, JSONL, CSV and SQLite records that may contain conversations to extract counters. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
+The parser reads local JSON, JSONL, CSV and SQLite records that may contain conversations to extract counters and input timestamps. It checks Claude history and activity summaries for additional dates. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
 
 The local preview binds only to `127.0.0.1`, requires a random access token and checks host/origin for mutations. Its private URL is not a share link. Exported reports contain neither the live preview token nor publication credentials. On POSIX, reports/preferences use owner-only files; publication credentials live separately in an owner-only, destination-specific auth store. Credentials are not encrypted at rest; Windows ACL behavior still needs platform testing. Do not copy the auth store into a public report or repository.
 

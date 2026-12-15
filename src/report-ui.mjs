@@ -14,7 +14,7 @@ const historyChoice=$('estimate');
 const exactUsd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n>0&&n<.01?4:2});
 historyChoice.checked=false;
 const useEstimate=()=>historyChoice.checked&&!roastMode()&&historyData?.available&&historyData.additionalUsd>0;
-if(historyData?.available&&historyData.additionalUsd>0){
+if(historyData?.available&&historyData.additionalUsd>0&&DATA.totals.totalTokens>DATA.totals.unpricedTokens){
  $('history-panel').hidden=false;
  $('estimate-label').textContent='Use the '+usd(historyData.estimatedUsd)+' historical estimate in my slides and video';
  $('estimate-detail').textContent=exactUsd(DATA.totals.apiCostUsd)+' from priced records + '+exactUsd(historyData.additionalUsd)+' estimated from Claude summaries. Overlap and cache duration are uncertain. Rankings and break-even use recorded usage only.';
@@ -118,7 +118,7 @@ $('roast-only').onchange=()=>{
  const active=roastMode();
  if(active){$('include-paid').checked=false;historyChoice.checked=false;refreshComparison();}
  document.body.classList.toggle('anonymous',active);
- for(const selector of ['.intro','#break-panel','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+ for(const selector of ['.intro','#break-panel','#activity-info','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
   const control=document.querySelector(selector);
   if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
   else control.hidden=control.dataset.restoreHidden==='true';
@@ -142,6 +142,22 @@ for(const source of DATA.sources){
  $('cost-lines').append(row);
 }
 if(provisional)document.querySelector('.eyebrow').textContent='Provisional title · priced usage';
+for(const a of DATA.activity||[]){
+ const row=document.createElement('p');
+ row.textContent=(a.tool==='claude'?'Claude Code':'Codex')+' · '+a.days+(a.days===1?' activity day · ':' activity days · ')+a.weekends+(a.weekends===1?' weekend day · ':' weekend days · ')+a.longest+'-day streak';
+ if(a.inputDays)row.textContent+=' · '+a.inputDays+(a.inputDays===1?' day with inputs · ':' days with inputs · ')+a.lateDays+' with inputs before 5 am';
+ if(a.estimatedMinutes>=60)row.textContent+=' · about '+Math.round(a.estimatedMinutes/60)+(a.estimatedMinutes<90?' hour':' hours')+' between nearby inputs';
+ $('activity-lines').append(row);
+ $('activity-info').hidden=false;
+}
+if(!DATA.totals.totalTokens){
+ $('greeting').textContent='No dated usage found';
+ $('cost-total').textContent='—';
+ $('cost-summary-label').textContent='No priced requests';
+ $('stage-label').textContent='Check your sources';
+ $('warnings').append('Run --dry-run to check folders. Try --include-home for another computer, --claude-dir or --codex-dir for a profile, or --cursor-csv for Cursor. ');
+ if(historyData?.additionalUsd>0)$('warnings').append('Summary-only estimate: '+exactUsd(historyData.estimatedUsd)+'. No dated requests to verify it. ');
+}
 const t=DATA.totals;
 if(DATA.warnings.length){
  $('issues').append(...$('warnings').children);
@@ -250,7 +266,7 @@ $('movie').onclick=async()=>{
     const ctx=b.getContext('2d');ctx.filter='blur(12px)';ctx.drawImage(f,-90,-30,450,550);
     ctx.fillStyle='rgba(10,22,17,.62)';ctx.fillRect(0,0,270,480);return b;
   });
-  const duration=reel.map(s=>({bill:3500,comparison:3600,menu:2700,peak:3100,cache:2900,certificate:4100,'get-yours':2300})[s.id]);
+  const duration=reel.map(s=>({bill:3500,comparison:3600,menu:3200,activity:3600,peak:3100,cache:2900,certificate:4100,'get-yours':2300})[s.id]);
   const total=duration.reduce((a,b)=>a+b,0);
   const c=document.createElement('canvas');c.width=1080;c.height=1920;
   const g=c.getContext('2d'),chunks=[];
@@ -325,7 +341,7 @@ $('movie').onclick=async()=>{
     }
     g.restore();
     g.fillStyle='#fffaf1';g.font='500 47px Host';g.textAlign='center';
-    const title={bill:'What if I paid API rates?',comparison:'My subscription vs. API pricing',menu:'Where it went',peak:'One very expensive day',cache:'On repeat',certificate:'My official roast','get-yours':'Your turn.'};
+    const title={bill:'What if I paid API rates?',comparison:'My subscription vs. API pricing',menu:'Where it went',activity:'Time together',peak:'One very expensive day',cache:'On repeat',certificate:'My official roast','get-yours':'Your turn.'};
     g.fillText(title[id],540,185,940);
     for(let k=0;k<frames.length;k++){g.fillStyle='#ffffff55';const w=830/frames.length,x=125+k*w;g.fillRect(x,1734,w-10,6);g.fillStyle='#fffaf1';g.fillRect(x,1734,(w-10)*(k<i?1:k===i?p:0),6)}
   }

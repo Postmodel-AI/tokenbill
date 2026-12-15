@@ -28,11 +28,11 @@
 <div class="compare"><label>At API rates ($)<input type="number" min="0" step="0.01" id="api-total" placeholder="7,200"></label><label>Subscription total ($)<input type="number" min="0" step="0.01" id="paid" placeholder="240"></label><output id="difference" aria-live="polite"></output></div></details>
 <details><summary>What does this read and send?</summary>
 <p>npm downloads the pinned source from GitHub and its dependencies from the npm registry. The command disables install scripts and runs TokenBill on your computer.</p>
-<p>TokenBill reads local JSONL logs in ~/.claude/projects, ~/.codex/sessions and ~/.codex/archived_sessions. These files can contain conversations. The scanner extracts usage data locally. Your prompts stay on your computer.</p>
+<p>TokenBill checks supported tool logs, including Claude Code and Codex session files, Claude input timestamps and activity summaries. These files can contain conversations. The scanner extracts usage data locally. Your prompts stay on your computer.</p>
 <p>The HTML report in your home folder includes your usage details. Keep it private. Sharing files or opening a social composer is your choice. No account is required for local exports.</p></details>
 <details><summary>How are the dollars calculated?</summary>
 <p>TokenBill reads saved usage counts for each model. It prices new input, output, cache reads and cache writes separately, then adds them up. For example, at $3 per million new input tokens, 100,000 cost $0.30. Your subscription payment is separate.</p>
-<p>The report uses a fixed price list. Missing logs and unpriced requests can leave gaps. By default only this computer counts. If you also use another computer, see the two-computer instructions on GitHub.</p>
+<p>The report uses a fixed price list. You can opt into a separate historical estimate if Claude summaries indicate additional usage. Estimates stay out of public rankings. Missing logs and unpriced requests can leave gaps. By default only this computer counts. If you also use another computer, see the two-computer instructions on GitHub.</p>
 <a href="https://github.com/snoopydoppy/tokenbill/blob/ba072a813c5046d65dd5032b367d68413c101ea6/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <section hidden id="board">
 

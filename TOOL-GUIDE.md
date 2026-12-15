@@ -89,3 +89,11 @@ Run `node bin/tokenbill.mjs --historical --year 2026` for a terminal comparison.
 Recorded dollars use priced requests. The historical estimate starts with those dollars and adds possible missing Claude usage. TokenBill accepts summaries with first session, last computed and activity dates within the chosen year. It subtracts deduplicated Claude counters from all profiles in each summary window, allowing one day on either side for time zones. It keeps only the largest positive remainder per model and token category across summaries. That assumes maximum overlap and can miss independent usage. Repeated counts inside a single summary can still inflate the estimate.
 
 The estimate uses the bundled standard rates with five-minute cache writes. The one-hour comparison changes only the additional writes. Neither scenario reconstructs exact historical prices, missing Codex or Cursor usage, or subscription payments. The estimate stays separate from monthly figures, account totals, share cards and ranking.
+
+### What counts as time together?
+
+The private report counts distinct local dates with Claude Code or Codex activity. These can include agent requests. Claude also contributes dates from daily activity summaries and timestamps from history.jsonl. Preserved history from another computer can add days without adding any dollars. The bill uses UTC request dates, so its day count can differ.
+
+The interaction estimate sums gaps of at most 15 minutes between consecutive input events for the same tool. Events from all selected computers share one timeline per tool. Idle gaps above the threshold and time after the last input are excluded. An input may come from automation. This is a rough indicator of interaction time, not measured screen time. Never add hours across tools as if they could not overlap.
+
+Activity slides use aggregate counts, never individual prompt times. A recent activity card uses this quarter through the scan date, or up to 90 days if the quarter is under four weeks old. Other cards can highlight weekends or streaks. Missing history can make a day look inactive.

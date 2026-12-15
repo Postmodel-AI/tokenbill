@@ -1,12 +1,21 @@
 // A short story is preferable to a filler statistic. These are editorial
 // inclusion rules, not claims about the user's percentile or productivity.
-export function storyFor(data){
+export function storyFor(data,estimate=null){
+ const activity=(data.activity||[]).filter(r=>r.days>=7).sort((a,b)=>b.days-a.days)[0];
  const totals=data.totals,consistent=data.quality?.complete;
  const partial=!!data.provisionalTier&&!consistent;
  const amount=row=>partial?row.pricedCostUsd:row.costUsd;
- const tools=(data.sources||[]).filter(s=>amount(s)>0);
+ const tools=(data.sources||[]).map(s=>({label:s.label,cost:(amount(s)||0)+(s.provider==='claude'&&estimate?estimate.additionalUsd:0)})).filter(s=>s.cost>0);
+ if(estimate&&!tools.some(s=>s.label==='Claude Code'))tools.push({label:'Claude Code',cost:estimate.additionalUsd});
  const models=(data.topModels||[]).filter(m=>amount(m)>0);
- const menuRows=tools.length>1?tools.map(s=>({label:s.label,cost:amount(s)})):models.map(m=>({label:m.model,cost:amount(m)}));
+ const menuRows=tools.length>1?tools:models.map(m=>({label:m.model,cost:amount(m)}));
+ if(estimate&&tools.length<2){
+  for(const row of estimate.models||[]){
+   const existing=menuRows.find(r=>r.label===row.model);
+   if(existing)existing.cost+=row.additionalUsd;
+   else if(row.additionalUsd>0)menuRows.push({label:row.model,cost:row.additionalUsd});
+  }
+ }
  menuRows.sort((a,b)=>b.cost-a.cost||a.label.localeCompare(b.label));
  const menuTotal=menuRows.reduce((n,r)=>n+r.cost,0),menuOther=menuRows.slice(2).reduce((n,r)=>n+r.cost,0);
  const days=(data.daily||[]).map(d=>({...d,costUsd:amount(d)})).filter(d=>Number.isFinite(d.costUsd)&&d.costUsd>0);
@@ -16,7 +25,7 @@ export function storyFor(data){
  const peak=(consistent||partial)&&days.length>=5&&median>0&&best?.costUsd/median>=1.5?{...best,ratio:best.costUsd/median}:null;
  const input=totals.inputTokens+totals.cacheReadTokens+totals.cacheWriteTokens+totals.cacheWriteLongTokens;
  const cacheShare=input>0?totals.cacheReadTokens/input:0;
- return {ids:['bill',...((consistent||partial)&&menuRows.length>1?['menu']:[]),...(peak?['peak']:[]),...((partial||(data.usageQuality?.complete??data.quality?.complete))&&cacheShare>=.2?['cache']:[]),'certificate','get-yours'],menuRows,menuTotal,menuOther,menuBy:tools.length>1?'tool':'model',peak,cacheShare};
+ return {ids:['bill',...((consistent||partial)&&menuRows.length>1?['menu']:[]),...(activity?['activity']:[]),...(peak?['peak']:[]),...((partial||(data.usageQuality?.complete??data.quality?.complete))&&cacheShare>=.2?['cache']:[]),'certificate','get-yours'],activity,menuRows,menuTotal,menuOther,menuBy:tools.length>1?'tool':'model',peak,cacheShare};
 }
 
 // Compare like periods in UTC. Never round a day's cost up to the threshold.

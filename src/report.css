@@ -77,3 +77,7 @@ footer #price-audit{max-width:100%;min-width:0}
 #history-panel label{cursor:pointer;margin:0;font-size:17px}
 #estimate-detail{display:block;font-size:14px;line-height:1.45;margin:6px 0 0 27px}
 body.anonymous #history-panel{display:none}
+#activity-lines{display:grid;gap:12px;margin:8px 0 16px}
+#activity-lines p{margin:0;padding:12px 14px;background:#f3efe6;color:#193529;border-radius:6px;line-height:1.55;font-variant-numeric:tabular-nums}
+#activity-info>p{font-size:14px;line-height:1.5;color:#535654}
+@media print{#activity-info{display:none!important}}

@@ -3,7 +3,7 @@ export const escapeXml=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'
 export const modelDisplayName=name=>String(name).replace(/^claude-(sonnet|opus|haiku)-(\d+)-(\d+)(?=-|$)/,(_,family,major,minor)=>'Claude '+family[0].toUpperCase()+family.slice(1)+' '+major+'.'+minor).replace(/^gpt-(\d+)-(\d+)(?=-|$)/,'GPT-$1.$2');
 export const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:n>0&&n<1?4:0});
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n.toLocaleString('en-US');
-export const apiAmount=data=>data.totals.totalTokens>0&&data.totals.unpricedTokens>=data.totals.totalTokens?'Unpriced':data.totals.apiCostUsd==null?'Not priced':usd(data.totals.apiCostUsd);
+export const apiAmount=data=>!data.totals.totalTokens?'No records':data.totals.unpricedTokens>=data.totals.totalTokens?'Unpriced':data.totals.apiCostUsd==null?'Not priced':usd(data.totals.apiCostUsd);
 export const apiLabel=data=>data.quality.complete?'API-equivalent cost':'Priced portion · API cost';
 export function makeSlides(data,prefs,assets,choices){
  const T=(x,y,text,size=36,weight=400,anchor='start',fill='#171717')=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text)}</text>`;
@@ -13,7 +13,7 @@ export function makeSlides(data,prefs,assets,choices){
  const line=(y,x1=280,x2=842)=>`<path d="M${x1} ${y}H${x2}" stroke="#171717" opacity=".25"/>`;
  const wrap=body=>`<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="2700" viewBox="0 0 1122 1402"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']});font-weight:100 900}text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}</style>${body}</svg>`;
  const estimate=prefs.estimate&&data.historical?.available&&data.historical.additionalUsd>0?data.historical:null;
- const story=storyFor(data);
+ const story=storyFor(data,estimate);
  const t=data.totals,tier=data.tier??data.provisionalTier,cost=estimate?usd(estimate.estimatedUsd):apiAmount(data),complete=data.quality.complete;
  const label=estimate?'Estimated API cost':apiLabel(data);
  const coverage=data.coverage.start?`${data.coverage.start} to ${data.coverage.end}`:'No dated usage found';
@@ -46,9 +46,9 @@ export function makeSlides(data,prefs,assets,choices){
   receipt+=T(icon&&assets[icon]||sourceRows.length===3?116:58,y,source.label,36,500)+T(642,y,amount>0?itemMoney(amount):source.costUsd===0?'$0':'Unpriced',36,500,'end');
  });
  receipt+=line(993,58,642);
- if(estimate)receipt+=T(58,1050,'Gap estimated from Claude summaries',28)+T(58,1100,short(t.totalTokens)+' recorded tokens',28);
- else receipt+=T(58,1056,t.activeDays+' active days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
- receipt+=T(58,1196,'I only had one quick question.',35,500)+logo(58,1240,170);
+ if(estimate)receipt+=T(58,1038,'Gap estimated from Claude summaries',28)+T(58,1080,t.unpricedTokens?short(t.unpricedTokens)+' tokens excluded from pricing':'Subscription charges excluded',28);
+ else receipt+=T(58,1056,t.activeDays+' request days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
+ receipt+=T(58,1196,'Actually, let’s go with the first version.',31,500)+logo(58,1240,170);
  const paid=prefs.sharePaid;
  const includePaid=!estimate&&!prefs.hideMoney&&Number.isFinite(paid)&&paid>=0&&Number.isFinite(t.apiCostUsd)&&t.totalTokens>t.unpricedTokens;
  let comparison='';
@@ -71,13 +71,35 @@ export function makeSlides(data,prefs,assets,choices){
   comparison=bg('background-bill.webp')+'<g transform="translate(210 90) rotate(-1.5) scale(.99)">'+text+'</g>';
  }
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)" opacity=".93">${receipt}</g>`;
- let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+(estimate?' · '+usd(t.apiCostUsd)+' from records only':complete?' by API-equivalent cost':' · share of priced API usage'),32,400,'middle');
+ let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+(estimate?' · '+usd(estimate.estimatedUsd)+' including estimates':complete?' by API-equivalent cost':' · share of priced API usage'),32,400,'middle');
  story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=modelDisplayName(row.label);const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,(row.cost/(story.menuTotal||1)*100).toFixed(story.menuOther?1:0)+'%',story.menuOther?85:112,600,'middle')+T(x,916,itemMoney(row.cost),34,400,'middle')+(i===0?'<ellipse data-motion="ink" cx="340" cy="750" rx="155" ry="94" fill="none" stroke="#ae4520" stroke-width="5" transform="rotate(-8 340 750)"/>':'');});
  if(story.menuOther)menu+=T(561,1080,(story.menuBy==='tool'&&story.menuRows.length===3?story.menuRows[2].label:story.menuBy==='tool'?'Other tools':'Other models')+' · '+itemMoney(story.menuOther)+' · '+(story.menuOther/story.menuTotal*100).toFixed(1)+'%',28,400,'middle');
- menu+=T(561,1190,'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
+ menu+=T(561,1190,story.menuRows[0]?.label==='Claude Code'&&story.menuRows[0].cost>story.menuTotal*.75?'Claude and I should tell our families.':'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
+ let activity='';
+ if(story.activity){
+  const a=story.activity,p=a.period,tool=a.tool==='claude'?'Claude Code':'Codex';
+  const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  const span=p.span,missed=span-p.count;
+  const frequent=span>=28&&p.count>=span*.8;
+  const weekend=!frequent&&a.weekends>=5;
+  const number=frequent?p.count+' of '+span:weekend?String(a.weekends):String(a.longest>=5?a.longest:a.days);
+  const unit=frequent?'days with '+tool+' activity':weekend?'weekend days with '+tool:a.longest>=5?'days in a row with '+tool:'days with '+tool;
+  const joke=frequent?(missed===0?'Even my out-of-office was online.':missed===1?'We took a day apart. It was difficult.':'We took '+missed+' days apart. It was difficult.'):weekend?'Apparently, Saturday is a workday.':'They know my order.';
+  activity=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,366,frequent?'It’s getting serious.':weekend?'Weekend plans.':'The regular.',74,600,'middle')+
+   T(561,457,frequent?date(p.start)+' – '+date(p.end)+' '+data.year:'Recorded activity · '+data.year,36,450,'middle')+
+   T(561,650,number,144,600,'middle','#ab4118')+T(561,725,unit,45,500,'middle');
+  if(frequent){
+   const cols=Math.ceil(span/4),step=Math.min(39,752/cols);
+   for(let i=0;i<span;i++){
+    const x=561+(i%cols-(cols-1)/2)*step,y=810+Math.floor(i/cols)*39;
+    activity+='<circle cx="'+x+'" cy="'+y+'" r="11" stroke="#234838" stroke-width="2" fill="'+(i<p.count?'#234838':'none')+'"/>';
+   }
+  }else activity+=line(835)+T(561,930,a.days+' active days this year',38,450,'middle');
+  activity+=T(561,1062,joke,38,500,'middle')+T(561,1136,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1220);
+ }
  const peak=story.peak;
  let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,330,'What happened on',70,600,'middle');
- if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day+'?',76,600,'middle')+T(561,730,usd(peak.costUsd),Math.min(110,800/(usd(peak.costUsd).length*.56)),600,'middle')+T(561,800,complete?'API-equivalent cost that day':'Recorded API value · priced portion',35,400,'middle')+'<g data-motion="impact"><rect x="275" y="890" width="572" height="105" stroke="#13251b" stroke-width="4" fill="none"/>'+T(561,955,peak.ratio.toFixed(1)+'× median priced day',36,500,'middle')+'</g>'+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
+ if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day+'?',76,600,'middle')+T(561,730,usd(peak.costUsd),Math.min(110,800/(usd(peak.costUsd).length*.56)),600,'middle')+T(561,800,complete?'API-equivalent cost that day':'Recorded API value · priced portion',35,400,'middle')+'<g data-motion="impact"><rect x="275" y="890" width="572" height="105" stroke="#13251b" stroke-width="4" fill="none"/>'+T(561,955,peak.ratio.toFixed(1)+'× the daily median',36,500,'middle')+'</g>'+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
  biggest+=logo(466,1220);
  const input=t.inputTokens+t.cacheReadTokens+t.cacheWriteTokens+t.cacheWriteLongTokens;
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
@@ -102,10 +124,10 @@ export function makeSlides(data,prefs,assets,choices){
  const ranked=!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
  cert+=prefs.hideMoney?line(874)+T(561,983,'For all those “quick questions.”',37,500,'middle') :line(874)+T(561,ranked?930:943,cost,Math.min(76,760/(cost.length*.56)),500,'middle')+T(561,ranked?972:989,estimate?'Historical estimate at API rates':label,28,400,'middle')+T(561,ranked?1012:1042,estimate?'Title based on recorded usage':data.provisionalTier?'Partial records · not a payment':'At standard rates · not a payment',22,400,'middle','#55555C');
  if(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
- let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+brandAt(100,163,42,false,true)+T(100,345,'Would you pay',91,600,'start','#FBF8F3')+T(100,462,'less on the API?',91,600,'start','#FBF8F3')+T(100,594,'Check your own bill.',48,400,'start','#FBF8F3')+T(100,660,'The roast is on us.',48,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1138,'Runs locally · No account required.',31,400,'start','#FBF8F3')+T(100,1208,'postmodel.ai/tokenbill',35,500,'start','#FBF8F3')+logo(100,1277,190,true);
+ let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+brandAt(100,163,42,false,true)+T(100,345,'What would your',91,600,'start','#FBF8F3')+T(100,462,'AI bill be?',91,600,'start','#FBF8F3')+T(100,594,'Run TokenBill locally.',48,400,'start','#FBF8F3')+T(100,660,'The roast is on us.',48,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1138,'No account required.',31,400,'start','#FBF8F3')+T(100,1208,'postmodel.ai/tokenbill',35,500,'start','#FBF8F3')+logo(100,1277,190,true);
  const shine='<defs><linearGradient id="glaze" x2="1" y2=".35"><stop stop-color="#fff" stop-opacity=".02"/><stop offset=".34" stop-color="#fff" stop-opacity=".15"/><stop offset=".37" stop-color="#fff" stop-opacity=".04"/><stop offset=".72" stop-color="#8f6c42" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient></defs><rect x="177" y="130" width="768" height="1024" rx="44" fill="url(#glaze)"/>';
  cert+=shine;
- const bodies={bill,comparison,menu,peak:biggest,cache,certificate:cert,'get-yours':closing},titles={comparison:'Subscription comparison',bill:'Your bill',menu:'Your usual',peak:'Biggest day',cache:'Cache reuse',certificate:'Your certificate','get-yours':'Get yours'};
+ const bodies={bill,comparison,menu,activity,peak:biggest,cache,certificate:cert,'get-yours':closing},titles={activity:'Time together',comparison:'Subscription comparison',bill:'Your bill',menu:'Your usual',peak:'Biggest day',cache:'Cache reuse',certificate:'Your certificate','get-yours':'Get yours'};
  if(includePaid)story.ids.splice(1,0,"comparison");
  return story.ids.map(id=>({id,title:titles[id],svg:wrap(bodies[id])}));
 }
