@@ -1,17 +1,33 @@
-# TokenBill
+# TokenBill by Postmodel
 
-Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
+**What would your AI coding sessions have cost at API rates?**
 
-**Only use Claude.ai or ChatGPT in a browser?** Skip the install. TokenBill cannot read those chats or your subscription dashboard. Use it on the computer where you run Claude Code or Codex. [Cursor requires a usage CSV](TOOL-GUIDE.md).
+[Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/snoopydoppy/tokenbill/security/advisories/new)
 
-## Try the demo first
+[![Tests](https://github.com/snoopydoppy/tokenbill/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/snoopydoppy/tokenbill/actions/workflows/test.yml) [![Latest release](https://img.shields.io/github/v/release/snoopydoppy/tokenbill)](https://github.com/snoopydoppy/tokenbill/releases/latest) [![MIT license](https://img.shields.io/badge/license-MIT-164c35)](LICENSE)
 
-The **Try a sample bill** button shows a fictional month for Alex. No installation, account, file selection or permission to read your computer is needed. The site still receives normal web requests.
+![Alex’s fictional sample showing an itemised receipt, relationship status and Token Goblin certificate](docs/tokenbill.jpg)
+
+*Alex is fictional. Your slides depend on the records on your computer. The dollar figure estimates the cost at API rates. Your actual subscription payments are separate.*
+
+**Claude Code and Codex** logs are detected automatically. **Cursor** needs a [usage CSV](TOOL-GUIDE.md). If you only use Claude or ChatGPT in a browser, try the [demo](https://postmodel.ai/tokenbill). Browser chats and billing dashboards are outside the scan.
+
+## Run it yourself
+
+Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
+
+```sh
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/f7987012c7a971ae12bf3245ae185a9710bea955 -- tokenbill
+```
+
+Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
+
+Your private report opens in your browser. Pick a character, add a name if you like, and export a PNG, PDF or video. Publishing to the leaderboard is a separate choice.
 
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.8.1.tgz`. On Linux, use `sha256sum tokenbill-0.8.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.8.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.9.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.0.tgz`. On Linux, use `sha256sum tokenbill-0.9.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -37,22 +53,12 @@ For a second Mac or backup, add `--include-home /path/to/other/home`. Add altern
 
 See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CLI and API imports.
 
-## Run it yourself
-
-Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
-
-```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ef7acfb94013cefd1f509b09cb7447779d89cfe3 -- tokenbill
-```
-
-Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
-
 To inspect the code before running, use Git in a new directory:
 
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout ef7acfb94013cefd1f509b09cb7447779d89cfe3
+git checkout f7987012c7a971ae12bf3245ae185a9710bea955
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -79,7 +85,10 @@ If older Codex sessions disappear, include your own backup with `node bin/tokenb
 
 ## Your result
 
-Browse your bill, certificate and the highlights supported by your records. The story contains three to eight slides: the menu needs multiple tools or models, the peak needs at least five priced active days and 1.5× their median API cost, and cache needs at least 20% input reuse. Personalize opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
+Open **Compare** to enter a full-period payment in USD or add plans by monthly price, paid months and account count. Split price changes across rows. The comparison uses recorded requests. A payment appears in exports only after you opt in. When sharing an estimate, the receipt can show your payment separately without claiming a break-even date for estimated usage.
+
+
+Browse your bill, certificate and the highlights supported by your records. The story contains three to eight slides: the menu needs multiple tools or models, the peak needs at least five priced active days and 1.5× their median API cost, and relationship status uses local Claude Code or Codex activity. When both tools cover the same period, the minimum number of shared days is their combined active days minus the number of days in the period. Background agents can count. The character picker opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
 
 Choose **Bill**, **Certificate** or **Carousel** before exporting. Individual cards download as **2160 × 2700 PNG**; the carousel downloads as a **three- to six-page PDF**. A visible **Bill + certificate** shortcut downloads a two-page PDF. More export options include **one ZIP** with all numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons keep that selection: individual cards prepare as PNG, full carousels as a LinkedIn PDF or an image ZIP for X/Instagram. Extract ZIP images before uploading. The buttons prepare the asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
 

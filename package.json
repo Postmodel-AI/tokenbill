@@ -1,9 +1,11 @@
 {
   "name": "tokenbill",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://postmodel.ai/tokenbill",
+  "repository": "github:snoopydoppy/tokenbill",
   "bin": {
     "tokenbill": "./bin/tokenbill.mjs"
   },

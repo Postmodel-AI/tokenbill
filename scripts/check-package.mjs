@@ -24,5 +24,14 @@ try{
  run('--no-open','--out',join(home,'receipt.html'));
  const html=readFileSync(join(home,'receipt.html'),'utf8');
  assert(html.includes('estimate-math')&&!html.includes('PRIVATE_MARKER'));
- console.log('Installed package passed empty, inventory, $3 usage and private HTML checks.');
+ const sessions=join(home,'.codex','sessions');
+ mkdirSync(sessions,{recursive:true});
+ const events=[
+  {type:'session_meta',payload:{id:'example',timestamp:'2026-03-05T12:00:00Z'}},
+  {type:'turn_context',payload:{model:'gpt-5.2'}},
+  {type:'event_msg',timestamp:'2026-03-05T13:00:00Z',payload:{type:'token_count',info:{total_token_usage:{input_tokens:1000000,cached_input_tokens:0,output_tokens:100000}}}}
+ ];
+ writeFileSync(join(sessions,'rollout-test.jsonl'),events.map(row=>JSON.stringify(row)).join('\n'));
+ assert.equal(JSON.parse(run('--json')).totals.apiCostUsd,6.15);
+ console.log('Installed package passed empty, inventory, $3 Claude, $6.15 combined usage and private HTML checks.');
 }finally{rmSync(home,{recursive:true,force:true});}

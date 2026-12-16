@@ -40,11 +40,13 @@ test('estimate opt-in changes the receipt and certificate without changing measu
  assert.ok(!regular.bill.includes('Estimated gap'));
  assert.ok(estimated.bill.includes('$15')&&estimated.bill.includes('Claude Code')&&estimated.bill.includes('$123.00'));
  assert.ok(!estimated.bill.includes('Estimated gap'));
+ assert.ok(!slides({estimate:true,hideMoney:true,sharePaid:123}).bill.includes('$123.00'));
+ assert.ok(!estimated.certificate.includes('$123.00'));
  assert.ok(!slides({estimate:true}).bill.includes('Subscriptions paid'));
  assert.ok(estimated.certificate.includes('Historical estimate at API rates'));
  assert.equal(estimated.comparison,undefined);
  assert.ok(!slides({estimate:true,hideMoney:true}).certificate.includes('$15'));
- for(const id of ['peak','cache'])assert.equal(regular[id],estimated[id]);
+ for(const id of ['peak','relationship'])assert.equal(regular[id],estimated[id]);
  assert.equal(data.totals.apiCostUsd,5);
 });
 test('a different pricing snapshot cannot enter the current ranking',async()=>{

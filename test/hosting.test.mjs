@@ -42,6 +42,8 @@ test('visitors see eligibility, source and the actual private command before cop
  const html=await (await fetch(base+'/tokenbill')).text();
  const command=html.match(/<code id="install">([^<]+)<\/code>/)[1];
  const pin=command.match(/tar.gz\/([0-9a-f]{40})/)[1];
+ assert.match(html,/<a class="primary" id="get-bill" href="#start">Get my TokenBill<\/a>/);
+ assert.match(html,/<button id="sample-open" aria-haspopup="dialog">Try a sample bill/);
  assert.match(html,/Claude\.ai and ChatGPT chats aren’t included/);
  assert.ok(html.indexOf('Claude.ai')<html.indexOf('id="copy-install"'));
  assert.ok(html.includes('github.com/snoopydoppy/tokenbill/tree/'+pin));
@@ -54,7 +56,7 @@ test('sample is fixed, fully local to the site, and uses the real slide and tier
  const base=await serve(t,createWebHandler(service,{env:{}}));
  const response=await fetch(base+'/tokenbill/demo.json?name=IGNORE_INPUT');
  const deck=await response.json();
- assert.deepEqual(deck.slides.map(s=>s.id),['bill','comparison','menu','activity','peak','cache','certificate']);
+ assert.deepEqual(deck.slides.map(s=>s.id),['bill','comparison','menu','activity','peak','relationship','certificate']);
  assert.equal(deck.characters.length,2);
  assert.notEqual(deck.characters[0].svg,deck.characters[1].svg);
  assert.match(deck.slides[0].svg,/7,200/);

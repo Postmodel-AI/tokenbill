@@ -217,7 +217,7 @@ if(AUDIT.length){
 }
 $('audit-source').textContent='Source scope · '+(DATA.usageQuality?.scope||'retained records')+'. Dates use UTC. Rates · '+DATA.pricingVersion+'.';
 const billMonth=$('bill-month'),paidInput=$('paid'),consent=$('include-paid');
-let monthlyMode=false;
+let monthlyMode=false,paymentShared=false;
 let reportPayment=t.subPaidUsd??'';
 const monthEdits=new Map();
 const monthPayment=()=>monthEdits.get(billMonth.value)??DATA.planSummary?.months?.[billMonth.value]??t.subMonthly??'';
@@ -230,7 +230,8 @@ function refreshComparison(){
  const invalidMonth=monthlyMode&&(!month||!billMonth.validity.valid);
  const r=breakEven(DATA,invalidMonth||!paidInput.validity.valid?NaN:amount,month);
  const valid=['free','below','reached'].includes(r.state);
- consent.disabled=useEstimate()||monthlyMode||!valid||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
+ $('permission-copy').textContent=useEstimate()?'Show my payment on the estimated receipt and video':'Include payment, difference and break-even in carousel and video';
+ consent.disabled=roastMode()||monthlyMode||!valid||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
  if(consent.disabled)consent.checked=false;
  $('paid-permission').hidden=monthlyMode;
  const fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -242,7 +243,8 @@ function refreshComparison(){
  const gap=delta===0?' Exactly equal.':' '+(Math.abs(delta)<.01?'Less than 1¢':fmt(Math.abs(delta)))+(delta>0?' above':' below')+' the entered payment.';
  $('subscriptions').textContent=(paidInput.value===''&&!invalidMonth&&!paidInput.validity.badInput?'':text[r.state])+
   (r.total!=null?' '+fmt(r.total)+' at API rates.'+gap+(r.partial?' Partial coverage.'+(r.day?' The exact date is uncertain.':''):''):'');
- if(consent.checked||slides.some(s=>s.id==='comparison')){
+ if(consent.checked||paymentShared||slides.some(s=>s.id==='comparison')){
+  paymentShared=consent.checked;
   revision++;prepared=null;panelGeneration++;
   $('continue-post').hidden=$('save-post').hidden=true;
   render();
@@ -250,6 +252,8 @@ function refreshComparison(){
 }
 function changePeriod(monthly){
  monthlyMode=monthly;
+ $('plans').hidden=monthly;
+ paidInput.readOnly=!monthly&&$('plan-list').childElementCount>0;
  $('whole').setAttribute('aria-pressed',String(!monthly));
  $('monthly').setAttribute('aria-pressed',String(monthly));
  $('month-row').hidden=!monthly;
@@ -260,6 +264,32 @@ function changePeriod(monthly){
 }
 $('whole').onclick=()=>changePeriod(false);
 $('monthly').onclick=()=>changePeriod(true);
+const planList=$('plan-list');
+let directTotal=reportPayment;
+function updatePlans(){
+ const rows=[...planList.children];
+ let cents=0;
+ for(const row of rows){
+  const fields=[...row.querySelectorAll('input[type=number]')];
+  if(!fields.every(f=>f.validity.valid)){cents=NaN;break;}
+  const [price,months,accounts]=fields.map(f=>f.valueAsNumber);
+  cents+=Math.round(price*100)*months*accounts;
+ }
+ paidInput.readOnly=rows.length>0;
+ reportPayment=rows.length?(Number.isSafeInteger(cents)?(cents/100).toFixed(2):''):directTotal;
+ paidInput.value=reportPayment;
+ consent.checked=false;
+ refreshComparison();
+}
+$('add-plan').onclick=()=>{
+ if(!planList.childElementCount)directTotal=paidInput.value;
+ const row=$('plan-template').content.firstElementChild.cloneNode(true);
+ row.querySelector('button').onclick=()=>{row.remove();updatePlans()};
+ row.oninput=updatePlans;
+ planList.append(row);
+ updatePlans();
+ row.querySelector('input').focus();
+};
 consent.onchange=refreshComparison;
 paidInput.oninput=()=>{if(monthlyMode)monthEdits.set(billMonth.value,paidInput.value);else reportPayment=paidInput.value;consent.checked=false;refreshComparison()};
 billMonth.oninput=()=>{paidInput.value=monthPayment();consent.checked=false;refreshComparison()};
@@ -293,7 +323,7 @@ $('movie').onclick=async()=>{
     const ctx=b.getContext('2d');ctx.filter='blur(12px)';ctx.drawImage(f,-90,-30,450,550);
     ctx.fillStyle='rgba(10,22,17,.62)';ctx.fillRect(0,0,270,480);return b;
   });
-  const duration=reel.map(s=>({bill:3500,comparison:3600,menu:3200,activity:3600,peak:3100,cache:2900,certificate:4100,'get-yours':2300})[s.id]);
+  const duration=reel.map(s=>({bill:3500,comparison:3600,menu:3200,activity:3600,peak:3100,relationship:3500,certificate:4100,'get-yours':2300})[s.id]);
   const total=duration.reduce((a,b)=>a+b,0);
   const c=document.createElement('canvas');c.width=1080;c.height=1920;
   const g=c.getContext('2d'),chunks=[];
@@ -346,7 +376,7 @@ $('movie').onclick=async()=>{
       g.globalAlpha*=Math.min(1,hit*3);
       reveal(264,878,594,128,1+.32*(1-hit)**3-.06*Math.sin(Math.PI*hit));
      }
-    }else if(id==='cache'){
+    }else if(id==='relationship'){
      for(let k=0;k<stamps[i];k++){
       const hit=clamp((p-.05-k*.05)/.12);
       if(!hit)break;
@@ -368,7 +398,7 @@ $('movie').onclick=async()=>{
     }
     g.restore();
     g.fillStyle='#fffaf1';g.font='500 47px Host';g.textAlign='center';
-    const title={bill:'What if I paid API rates?',comparison:'My subscription vs. API pricing',menu:'Where it went',activity:'Time together',peak:'One very expensive day',cache:'On repeat',certificate:'My official roast','get-yours':'Your turn.'};
+    const title={bill:'What if I paid API rates?',comparison:'My subscription vs. API pricing',menu:'Where it went',activity:'Time together',peak:'One very expensive day',relationship:'Relationship status',certificate:'My official roast','get-yours':'Your turn.'};
     g.fillText(title[id],540,185,940);
     for(let k=0;k<frames.length;k++){g.fillStyle='#ffffff55';const w=830/frames.length,x=125+k*w;g.fillRect(x,1734,w-10,6);g.fillStyle='#fffaf1';g.fillRect(x,1734,(w-10)*(k<i?1:k===i?p:0),6)}
   }

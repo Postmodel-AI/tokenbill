@@ -55,14 +55,25 @@ export function renderReport(data,preferences,assets,choices,runtime={local:fals
  <p>Browser-only Claude.ai and ChatGPT chats aren’t included.</p></dialog>
  </section>
  <section class="even" id="activity-info" hidden><h3>Time together</h3><div id="activity-lines"></div><p>Activity includes agent requests and Claude summary dates. Hours add gaps of up to 15 minutes between inputs across devices. They can include automation and waiting. These are local calendar days. The bill uses UTC request dates.</p></section>
- <section class="even" id="break-panel" hidden><h3>When did I break even?</h3>
+ <section class="even" id="break-panel" hidden><h3>What did you actually pay?</h3>
 <p id="plan-note">Session logs do not identify every subscription. Enter the combined payments for the same tools and dates. Include each plan once, even if you used it on several devices.</p>
 <div class="period"><button type="button" id="whole" aria-pressed="true">Full report</button><button type="button" id="monthly" aria-pressed="false">One month</button></div>
 <label id="month-row" hidden>Calendar month<input id="bill-month" type="month"></label>
+<div id="plans">
+<button id="add-plan" type="button">+ Add a subscription</button>
+<div id="plan-list"></div>
+<template id="plan-template"><fieldset style="border:1px solid #ccd3cb;border-radius:12px;padding:12px;margin:12px 0">
+<legend>Subscription</legend><label>Tool<input placeholder="Claude Code" autocomplete="off"></label>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px">
+<label>USD / month<input type="number" step=".01" min="0" max="1000000" required></label>
+<label>Months<input type="number" min="1" max="12" value="1" required></label>
+<label>Accounts<input type="number" min="1" max="10000" value="1" required></label></div>
+<button type="button" class="text-action">Remove</button></fieldset></template>
+<p id="plan-help">Enter a total below or add plans. Use a separate row for each price change. For other currencies use the USD amount on your statement.</p></div>
 <label><span id="paid-label">Total paid for this report ($)</span><input id="paid" type="number" min="0" step="0.01" autocomplete="off"></label>
 <output id="subscriptions" aria-live="polite"></output>
 <p id="break-note">Only priced usage counts. Dates use UTC. Check for API purchases or other accounts in your logs before comparing.</p>
-<label id="paid-permission"><input id="include-paid" type="checkbox" disabled autocomplete="off"> Include payment, difference and break-even in carousel and video</label>
+<label id="paid-permission"><input id="include-paid" type="checkbox" disabled autocomplete="off"> <span id="permission-copy">Include payment, difference and break-even in carousel and video</span></label>
 </section>
 <section class="community"><h3>Who ran up the biggest bill?</h3><button id="share" class="text-action">Add my ranking ↗</button><p class="muted">Optional · review before publishing</p><button id="manage" class="text-action">Manage existing entries</button><a id="recover-link" class="text-action" hidden>Recover access by email ↗</a></section></aside></div>
  ${data.demo?'<p class="demo-label">Illustrative preview · not personal usage</p>':''}<footer><p id="scope"></p><details id="method-details"><summary>Usage coverage &amp; calculations</summary><p id="method"></p><p>We multiply each model’s recorded input, output and cache counts by their separate rates. Unknown prices are excluded. Deleted sessions can leave gaps. This comparison cannot tell you how much you saved.</p><div id="cost-lines"></div><section id="model-estimates" hidden><h3>Estimated additions from Claude summaries</h3><div id="estimated-models"></div></section><p id="audit-source"></p><details id="price-audit" hidden><summary>Check the math by model</summary><p>Priced records only. Multiply tokens by the USD rate per million and divide by one million. Totals use full precision.</p><div class="price-table"><table><thead><tr><th>Model</th><th>Context</th><th>Category</th><th>Tokens</th><th>USD / million</th><th>USD</th></tr></thead><tbody id="audit-lines"></tbody></table></div></details><p>Independent project. No affiliation with Anthropic or OpenAI.</p><p>Keep this HTML file private. It contains your usage breakdown and personalization. For a public post, use an image, PDF or video. Choose “Share just the roast” to leave out your name and dollar amount.</p><div id="issues"></div><div class="minor-actions"><button id="html">Save offline report</button><button id="print">Print</button></div></details></footer>
