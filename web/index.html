@@ -19,14 +19,14 @@
 <section class="start" id="start"><div><h2>Get your bill</h2>
 <p>Run this in Terminal or PowerShell on the computer where you use Claude Code or Codex. You’ll need npm and Node.js 18+ (24+ for compressed logs).</p>
 <p id="next-step" aria-live="polite">Your report opens locally in your browser. Only the logs on this computer count unless you add another source.</p></div>
-<div class="controls"><div class="command"><details id="source"><summary>View command</summary><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ba072a813c5046d65dd5032b367d68413c101ea6 -- tokenbill</code></details><button id="copy-install" type="button">Copy command</button></div>
+<div class="controls"><div class="command"><details id="source"><summary>View command</summary><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/6294fdae70ce38a7b633ed47ad0baa5d08e62c73 -- tokenbill</code></details><button id="copy-install" type="button">Copy command</button></div>
 <label class="inventory"><input id="inventory" type="checkbox"> Check folders first without reading log contents</label>
 <label hidden class="inventory" id="participate"><input type="checkbox" id="join"> Open optional ranking after my local scan</label>
 </div></section>
 <section class="faq"><details><summary>What can the scan miss?</summary>
 <p>Cursor needs a usage CSV. Add <code>--cursor-csv "path/to/usage.csv"</code> to the command. For another computer, add <code>--include-home "path/to/backup"</code> using a local copy of its home folder.</p>
 <p>Deleted sessions and browser-only chats may be missing. Claude summaries can support an optional estimate. The report shows the recorded amount separately.</p>
-<a href="https://github.com/snoopydoppy/tokenbill/blob/ba072a813c5046d65dd5032b367d68413c101ea6/TOOL-GUIDE.md">Check supported tools and imports</a></details><p>Independent open source project by Postmodel. No affiliation with Anthropic or OpenAI.</p><details><summary>Compare my bill with my subscription</summary>
+<a href="https://github.com/snoopydoppy/tokenbill/blob/6294fdae70ce38a7b633ed47ad0baa5d08e62c73/TOOL-GUIDE.md">Check supported tools and imports</a></details><p>Independent open source project by Postmodel. No affiliation with Anthropic or OpenAI.</p><details><summary>Compare my bill with my subscription</summary>
 <p>Enter the API total from your report and what you paid in USD for the same dates and tools. Use subscription usage only. These numbers stay on this page.</p>
 <div class="compare"><label>At API rates ($)<input type="number" min="0" step="0.01" id="api-total" placeholder="7,200"></label><label>Subscription total ($)<input type="number" min="0" step="0.01" id="paid" placeholder="240"></label><output id="difference" aria-live="polite"></output></div></details>
 <details><summary>What does this read and send?</summary>
@@ -36,7 +36,7 @@
 <details><summary>How are the dollars calculated?</summary>
 <p>TokenBill reads saved usage counts for each model. It prices new input, output, cache reads and cache writes separately, then adds them up. For example, at $3 per million new input tokens, 100,000 cost $0.30. Your subscription payment is separate.</p>
 <p>The report uses a fixed price list. You can opt into a separate historical estimate if Claude summaries indicate additional usage. Estimates stay out of public rankings. Missing logs and unpriced requests can leave gaps. By default only this computer counts. If you also use another computer, see the two-computer instructions on GitHub.</p>
-<a href="https://github.com/snoopydoppy/tokenbill/blob/ba072a813c5046d65dd5032b367d68413c101ea6/src/rates.mjs">Review model rates on GitHub</a></details></section>
+<a href="https://github.com/snoopydoppy/tokenbill/blob/6294fdae70ce38a7b633ed47ad0baa5d08e62c73/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <section hidden id="board">
 
 <div class="boardhead"><div><h2>Wall of Regulars</h2><p>What would everyone else have paid at API rates? These are voluntary, self-reported totals. Dates vary. Only fully priced reports qualify for the dollar ranking.</p></div>

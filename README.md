@@ -2,21 +2,21 @@
 
 Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
 
-## Local multi-tool preview
+## What the scanner finds
 
 The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares follow the selected total. Daily costs, rankings and break-even use recorded requests. [Activity days and interaction estimates](TOOL-GUIDE.md#what-counts-as-time-together) use separate local evidence. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
 
 For a second Mac or backup, add `--include-home /path/to/other/home`. Add alternate profiles with `--claude-dir` or `--codex-dir` and Cursor exports with `--cursor-csv`. TokenBill cannot see accounts on other machines automatically or recover deleted records without another source.
 
 
-See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CLI and API imports. These changes require this checkout. The public command below runs an earlier revision.
+See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CLI and API imports.
 
 ## Run it yourself
 
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ba072a813c5046d65dd5032b367d68413c101ea6 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/6294fdae70ce38a7b633ed47ad0baa5d08e62c73 -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -26,7 +26,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout ba072a813c5046d65dd5032b367d68413c101ea6
+git checkout 6294fdae70ce38a7b633ed47ad0baa5d08e62c73
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
