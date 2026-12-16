@@ -2,7 +2,7 @@
 
 ## Reporting a concern
 
-[Check the repository security page](https://github.com/snoopydoppy/tokenbill/security). If private reporting is available, choose **Report a vulnerability**. Otherwise [request a private contact](https://github.com/snoopydoppy/tokenbill/issues/new?title=Private%20security%20contact%20requested) with just the affected release and a request for a confidential channel. Wait for a maintainer before sharing details. Never attach real logs, access tokens, private URLs, screenshots of credentials, or your full HTML report. Reproduce with synthetic records wherever possible.
+[Report a vulnerability privately on GitHub](https://github.com/snoopydoppy/tokenbill/security/advisories/new). Include the affected version and a minimal example using fictional data. Never attach real logs, access tokens, private URLs, screenshots of credentials, or your full HTML report. Reproduce with synthetic records wherever possible.
 
 ## Where the data goes
 
@@ -22,7 +22,7 @@ The installer runs code with your account’s permissions. It downloads dependen
 
 ### Private use
 
-- In the preview, `--verify` lists source counts and explains the planned scan. `--dry-run` lists counts. Both run code and inspect file metadata. Neither parses usage log contents. Inventory labels can be abbreviated for privacy.
+- `--verify` lists source counts and explains the planned scan. `--dry-run` lists counts. Both run code and inspect file metadata. Neither parses usage log contents. Inventory labels can be abbreviated for privacy.
 - The [scanner](src/scanner.mjs) and [tool readers](src/tools.mjs) parse supported session logs, summaries, SQLite files and optional imports. Files may contain prompts, project paths, source code and identifiers. Parsing happens locally. Model labels, usage counters and dates may appear in the report. Custom labels can disclose internal names.
 - Local reports use `~/tokenbill-YEAR.html` unless you specify `--out`. Running again can replace that file. Keep backups outside shared folders. The CLI writes preferences under `~/.config/tokenbill`. POSIX file modes do not establish Windows ACLs.
 - The [preview](src/preview.mjs) uses a temporary URL on 127.0.0.1. Do not share it. Ctrl+C stops it. Use `--no-open` to skip the server and browser. Private calculation requires no external service after installation. Git metadata requires `--git`. Account reconciliation output may identify accounts.

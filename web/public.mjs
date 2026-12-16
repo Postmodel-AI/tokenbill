@@ -11,9 +11,9 @@ if($('filters')){
   $('inventory').disabled=participating;
   $('join').disabled=$('inventory').checked;
   const dry=$('inventory').checked;
-  $('install').textContent=command+(dry?' --dry-run':participating?' --api '+publicBase+' --share':'');
+  $('install').textContent=command+(dry?' --verify':participating?' --api '+publicBase+' --share':'');
   $('copy-install').textContent=dry?'Copy file check':'Copy command';
-  $('next-step').textContent=dry?'This still runs TokenBill. It counts Claude Code and Codex files without opening the logs. Uncheck to generate a report.':participating?'Review before you publish. Joining sends your chosen handle, character, dates and model totals. Keep the local session to manage your entry.':normal;
+  $('next-step').textContent=dry?'This runs TokenBill and lists file counts, local storage and network use without reading log contents. Uncheck to generate a report.':participating?'Review before you publish. Joining sends your chosen handle, character, dates and model totals. Keep the local session to manage your entry.':normal;
  };
  $('inventory').onchange=$('join').onchange=updateCommand;
  $('join').checked=false;

@@ -1,5 +1,5 @@
 export function renderCoverage(data){
- const panel=document.getElementById('source-coverage');
+
  const list=document.getElementById('coverage-list');
  for(const source of data.sources){
   const row=document.createElement('div'),heading=document.createElement('strong');
@@ -15,7 +15,7 @@ export function renderCoverage(data){
  }
  const notes=[];
  if(!data.sources.length){
-  panel.open=true;
+
   notes.push('No supported requests found. Check the year and local log folders.');
  }
  const missing=['Claude Code','Codex','Cursor'].filter(name=>!data.sources.some(s=>s.label===name));

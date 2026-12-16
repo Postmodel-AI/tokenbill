@@ -32,7 +32,8 @@ if(historyData?.available&&historyData.additionalUsd>0&&DATA.totals.totalTokens>
  $('cache-scenario').textContent=Number.isFinite(hour)&&Math.abs(hour-historyData.estimatedUsd)>=.01?
   'We assumed five-minute cache writes for missing requests. At one-hour rates the total would be '+exactUsd(hour)+'. The summaries don’t specify the duration.':
   'The estimate uses the same rate table as your recorded requests.';
- $('inspect-rates').onclick=()=>{const panel=$('method-details');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView()};
+ $('show-math').onclick=()=>$('estimate-math').showModal();
+ $('inspect-rates').onclick=()=>{$('estimate-math').close();const panel=$('method-details');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView()};
  historyChoice.onchange=()=>{
   revision++;panelGeneration++;prepared=null;
   $('save-post').hidden=$('continue-post').hidden=true;
@@ -56,7 +57,7 @@ function updateShare(){
   $('share-help').textContent='Only your character, year, title and joke. Your title still hints at your usage tier.';
   return;
  }
-for(const b of document.querySelectorAll('[data-share]'))b.setAttribute('aria-pressed',String(b.dataset.share===shareTarget));$('download').textContent=shareTarget==='bestof'?'Download bill + certificate · PDF ↓':shareTarget==='carousel'?'Download carousel · PDF ↓':'Download '+shareTarget+' · PNG ↓';$('share-help').textContent=shareTarget==='bestof'?'Two pages. Your bill and your title.':shareTarget==='carousel'?slides.length+' slides, including your bill and certificate.':'One image. '+(shareTarget==='bill'?'Your recorded usage, itemised.':'Your name, character and earned title.');}
+for(const b of document.querySelectorAll('[data-share]'))b.setAttribute('aria-pressed',String(b.dataset.share===shareTarget));$('download').textContent=shareTarget==='bestof'?'Download bill + certificate · PDF ↓':shareTarget==='carousel'?'Download carousel · PDF ↓':'Download '+shareTarget+' · PNG ↓';$('share-help').textContent=shareTarget==='bestof'?'Two pages. Your bill and your title.':shareTarget==='carousel'?slides.length+' slides, including your bill and certificate.':'One image. '+(shareTarget==='bill'?(useEstimate()?'Recorded costs and the estimated gap.':'Your recorded usage, itemised.'):'Your name, character and earned title.');}
 for(const b of document.querySelectorAll('[data-share]'))b.onclick=()=>{shareTarget=b.dataset.share;if(shareTarget==='bestof')updateShare();else if(shareTarget!=='carousel')showSlide(slides.findIndex(s=>s.id===shareTarget));else updateShare();};
 async function exportFile(format,target){
  if(roastMode()&&(format!=='png'||target!=='certificate'))return;
@@ -110,19 +111,29 @@ if(!DATA.leaderboardEligible&&DATA.tokenLeaderboardEligible)$('entry-metric').va
 $('shuffle').hidden=CHOICES.length<2;
 $('customise').hidden=!hasTitle;
 $('reveal').hidden=!hasTitle;
-$('share-result').hidden=hasTitle||!DATA.totals.totalTokens;
-$('formats').hidden=!DATA.totals.totalTokens;
+const views=[...document.querySelectorAll('[data-view]')];
+function selectView(id){
+ for(const b of views){
+  const active=b.dataset.view===id;
+  b.setAttribute('aria-pressed',String(active));
+  $(b.dataset.view).hidden=!active;
+ }
+}
+for(const b of views){
+ b.setAttribute('aria-controls',b.dataset.view);
+ b.onclick=()=>selectView(b.dataset.view);
+ if(b.dataset.view==='activity-info')b.hidden=!DATA.activity?.length;
+ if(['formats','break-panel'].includes(b.dataset.view))b.hidden=!DATA.totals.totalTokens;
+}
+selectView(DATA.totals.totalTokens?'formats':'source-coverage');
+$('add-history').onclick=()=>$('import-guide').showModal();
 document.querySelector('.identity').classList.toggle('waiting',hasTitle);
 function revealTitle(){
  document.querySelector('.identity').classList.remove('waiting');
- $('reveal').hidden=true;$('share-result').hidden=false;
+ $('reveal').hidden=true;
  if(hasTitle)showSlide(slides.findIndex(s=>s.id==='certificate'));
 }
 $('reveal').onclick=revealTitle;
-$('share-result').onclick=()=>{
- $('formats').open=true;shareTarget='bestof';updateShare();
- $('formats').scrollIntoView({block:'nearest'});
-};
 $('hide-money').onchange=()=>{prefs.hideMoney=$('hide-money').checked;revision++;render()};
 $('hide-money').checked=!!prefs.hideMoney;
 $('roast-option').hidden=!hasTitle;
@@ -133,7 +144,7 @@ $('roast-only').onchange=()=>{
  const active=roastMode();
  if(active){$('include-paid').checked=false;historyChoice.checked=false;refreshComparison();}
  document.body.classList.toggle('anonymous',active);
- for(const selector of ['.intro','#break-panel','#activity-info','#source-coverage','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+ for(const selector of ['.intro','#break-panel','#activity-info','#source-coverage','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#report-nav','#print','#html']){
   const control=document.querySelector(selector);
   if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
   else control.hidden=control.dataset.restoreHidden==='true';
@@ -142,7 +153,7 @@ $('roast-only').onchange=()=>{
  community.hidden=active||!RUNTIME.configured;
  $('name').value=prefs.name;
  render();
- status(active?'Roast only. Your private report still contains your full usage.':'Full sharing options restored.');
+ status(active?'The exported roast hides your name and amount. Keep the HTML private.':'');
 };
 renderCoverage(DATA);
 for(const source of DATA.sources){
@@ -164,7 +175,7 @@ for(const a of DATA.activity||[]){
  if(a.inputDays)row.textContent+=' · '+a.inputDays+(a.inputDays===1?' day with inputs · ':' days with inputs · ')+a.lateDays+' with inputs before 5 am';
  if(a.estimatedMinutes>=60)row.textContent+=' · about '+Math.round(a.estimatedMinutes/60)+(a.estimatedMinutes<90?' hour':' hours')+' between nearby inputs';
  $('activity-lines').append(row);
- $('activity-info').hidden=false;
+
 }
 if(!DATA.totals.totalTokens){
  $('greeting').textContent='No dated usage found';

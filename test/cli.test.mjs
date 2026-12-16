@@ -27,3 +27,15 @@ test('dry run lists counts without reading payloads or writing a profile',async 
  assert.doesNotMatch(result,/secret|PRIVATE_PAYLOAD|apiCostUsd/);
  assert.deepEqual((await fs.readdir(home)).sort(),['.claude','backup']);
 });
+test('report exposes direct sharing and separate source, activity and comparison views',async t=>{
+ const home=await fixture(t);
+ const out=path.join(home,'ui.html');
+ execFileSync(process.execPath,[cli,'--no-open','--out',out],{env:{...process.env,HOME:home,USERPROFILE:home}});
+ const html=await fs.readFile(out,'utf8');
+ for(const id of ['formats','source-coverage','activity-info','break-panel']){
+  assert.ok(html.includes('data-view="'+id+'"'));
+  assert.ok(!new RegExp('<details[^>]+id="'+id+'"').test(html));
+ }
+ assert.ok(html.includes('<dialog id="import-guide"'));
+ assert.ok(html.includes('<dialog id="estimate-math"'));
+});
