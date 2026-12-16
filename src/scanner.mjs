@@ -16,7 +16,16 @@ import {scanGitCommits} from './git.mjs';
 
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
-function filesIn(root){if(!fs.existsSync(root))return [];let out=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(e.isSymbolicLink())continue;const p=path.join(root,e.name);if(e.isDirectory())out.push(...filesIn(p));else if(e.isFile()&&/\.jsonl(?:\.zst)?$/.test(e.name))out.push(p);}return out.sort();}
+function filesIn(root){
+ if(!fs.lstatSync(root,{throwIfNoEntry:false})?.isDirectory())return [];
+ const files=[];
+ for(const entry of fs.readdirSync(root,{withFileTypes:true})){
+  const file=path.join(root,entry.name);
+  if(entry.isDirectory())files.push(...filesIn(file));
+  else if(entry.isFile()&&/\.jsonl(?:\.zst)?$/.test(entry.name))files.push(file);
+ }
+ return files.sort();
+}
 function sessionFolders(home,includeHome,options){
  const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
  // Alternate Claude profiles use the same request IDs as the default store.

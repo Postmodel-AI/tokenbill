@@ -19,6 +19,7 @@ try{
  const row={type:'assistant',timestamp:'2026-01-01T00:01:00Z',requestId:'req',message:{id:'m',model:'claude-sonnet-4-20250514',content:'PRIVATE_MARKER',usage:{input_tokens:1000000}}};
  writeFileSync(join(folder,'demo.jsonl'),JSON.stringify(row)+'\n');
  run('--dry-run');
+ assert.match(run('--verify'),/metadata only/);
  assert.equal(JSON.parse(run('--json')).totals.apiCostUsd,3);
  run('--no-open','--out',join(home,'receipt.html'));
  const html=readFileSync(join(home,'receipt.html'),'utf8');

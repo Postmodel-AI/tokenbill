@@ -2,6 +2,32 @@
 
 Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
 
+**Only use Claude.ai or ChatGPT in a browser?** Skip the install. TokenBill cannot read those chats or your subscription dashboard. Use it on the computer where you run Claude Code or Codex. [Cursor requires a usage CSV](TOOL-GUIDE.md).
+
+## Try the demo first
+
+The **Try a sample bill** button shows a fictional month for Alex. No installation, account, file selection or permission to read your computer is needed. The site still receives normal web requests.
+
+## Before you run anything
+
+- [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
+- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.8.0.tgz`. On Linux, use `sha256sum tokenbill-0.8.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.8.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
+- Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
+
+### Inspect the checkout
+
+After reviewing this checkout, install its locked dependencies with `npm ci --ignore-scripts`. Run these commands from the same directory. Use `--dry-run` for file counts only.
+
+```sh
+node bin/tokenbill.mjs --verify
+node bin/tokenbill.mjs --no-open
+```
+
+The first command checks metadata. The second saves an offline report. Once dependencies are installed you can disconnect the network for both steps. Open the saved HTML locally and look under **Sources** to see included tools, request dates, missing sources and import options. Avoid syncing the HTML to a public folder.
+
+[Privacy, network behavior and security reporting](SECURITY.md)
+
 ## What the scanner finds
 
 The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares follow the selected total. Daily costs, rankings and break-even use recorded requests. [Activity days and interaction estimates](TOOL-GUIDE.md#what-counts-as-time-together) use separate local evidence. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
@@ -16,7 +42,7 @@ See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CL
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/1a206d7bb95d65438262f6c98f972b008af067b0 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/0841b881a3199a6cf376c0c5ac60f691deb03996 -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -26,7 +52,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout 1a206d7bb95d65438262f6c98f972b008af067b0
+git checkout 0841b881a3199a6cf376c0c5ac60f691deb03996
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -53,7 +79,7 @@ If older Codex sessions disappear, include your own backup with `node bin/tokenb
 
 ## Your result
 
-Browse your bill, certificate and the highlights supported by your records. The story contains three to six slides: the menu needs multiple tools or models, the peak needs at least five priced active days and 1.5× their median API cost, and cache needs at least 20% input reuse. Personalize opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
+Browse your bill, certificate and the highlights supported by your records. The story contains three to eight slides: the menu needs multiple tools or models, the peak needs at least five priced active days and 1.5× their median API cost, and cache needs at least 20% input reuse. Personalize opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
 
 Choose **Bill**, **Certificate** or **Carousel** before exporting. Individual cards download as **2160 × 2700 PNG**; the carousel downloads as a **three- to six-page PDF**. A visible **Bill + certificate** shortcut downloads a two-page PDF. More export options include **one ZIP** with all numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons keep that selection: individual cards prepare as PNG, full carousels as a LinkedIn PDF or an image ZIP for X/Instagram. Extract ZIP images before uploading. The buttons prepare the asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
 

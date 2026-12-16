@@ -1,3 +1,5 @@
+import {TIERS} from './tiers.mjs';
+import {setupDemo} from './demo.mjs';
 const mount=new URL('.',import.meta.url).pathname.replace(/\/$/,'');
 const $=id=>document.getElementById(id),usd=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 async function request(path){const res=await fetch(path,{signal:AbortSignal.timeout(15000)});const body=await res.json();if(!res.ok)throw new Error(body.error||'Could not load entries');return body;}
@@ -9,9 +11,9 @@ if($('filters')){
   $('inventory').disabled=participating;
   $('join').disabled=$('inventory').checked;
   const dry=$('inventory').checked;
-  $('install').textContent=command+(dry?' --dry-run':participating?' --api '+publicBase+' --share':'');
+  $('install').textContent=command+(dry?' --verify':participating?' --api '+publicBase+' --share':'');
   $('copy-install').textContent=dry?'Copy file check':'Copy command';
-  $('next-step').textContent=dry?'This lists file counts by folder. Uncheck the box and copy again to generate your report.':participating?'Review before you publish. Joining sends your chosen handle, character, dates and model totals. Keep the local session to manage your entry.':normal;
+  $('next-step').textContent=dry?'This runs TokenBill and lists file counts, local storage and network use without reading log contents. Uncheck to generate a report.':participating?'Review before you publish. Joining sends your chosen handle, character, dates and model totals. Keep the local session to manage your entry.':normal;
  };
  $('inventory').onchange=$('join').onchange=updateCommand;
  $('join').checked=false;
@@ -21,28 +23,28 @@ if($('filters')){
   $('join').checked=true;
   updateCommand();
  };
- $('copy-install').onclick=async()=>{try{await navigator.clipboard.writeText($('install').textContent);$('copy-install').textContent='Copied'}catch{$('source').open=true;const range=document.createRange();range.selectNodeContents($('install'));getSelection().removeAllRanges();getSelection().addRange(range);$('copy-install').textContent='Copy manually'}};
+ async function copyText(button,source,text){
+  try{
+   await navigator.clipboard.writeText(text);
+   if(source.textContent===text||source.href===text)button.textContent='Copied';
+  }catch{
+   const range=document.createRange();
+   range.selectNodeContents(source);
+   getSelection().removeAllRanges();
+   getSelection().addRange(range);
+   button.textContent=source.id==='install'?'Copy selected text':'Link selected';
+  }
+ }
+ $('copy-install').onclick=()=>copyText($('copy-install'),$('install'),$('install').textContent);
+ $('copy-url').onclick=()=>copyText($('copy-url'),$('desktop-url'),$('desktop-url').href);
  $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
- const roasts={
-  "Token Tourist": "A few prompts in. Already an AI expert.",
-  "Prompt Regular": "You say “last question” like you mean it.",
-  "Token Goblin": "Even your follow-up questions have follow-ups.",
-  "Senior Token Burner": "“Make it shorter” is getting expensive.",
-  "Chief Token Officer": "They should name the next data centre after you.",
-  "Token Tycoon": "The cloud sends you a birthday card.",
-  "Data Centre Sponsor": "Somewhere, a GPU has you listed as its emergency contact.",
-  "The Final Boss": "The next data centre should be named after you."
-};
+ const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
  $('flip').onclick=()=>{
   $('ticket').hidden=!$('ticket').hidden;
   $('award').hidden=!$('ticket').hidden;
   $('flip').textContent=$('ticket').hidden?'See sample bill':'See sample roast';
  };
- $('demo').onclick=()=>{
-  if(!$('ticket').hidden)$('flip').click();
-  $('flip').focus({preventScroll:true});
-  $('award').scrollIntoView({block:'center'});
- };
+ setupDemo(mount);
  $('paid').oninput=$('api-total').oninput=()=>{
   const fields=[$('api-total'),$('paid')];
   const cents=fields.map(f=>Math.round(f.valueAsNumber*100));

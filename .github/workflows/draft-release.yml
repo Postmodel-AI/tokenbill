@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Exact package tag, for example v0.7.0
+        description: Exact package tag, for example v0.8.0
         required: true
         type: string
 permissions:

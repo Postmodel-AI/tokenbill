@@ -1,6 +1,6 @@
 {
   "name": "tokenbill",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",
@@ -19,6 +19,7 @@
     "assets/postmodel-logo*.png",
     "README.md",
     "TOOL-GUIDE.md",
+    "SECURITY.md",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
     "assets/brands/",

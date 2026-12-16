@@ -87,3 +87,31 @@ body.anonymous #history-panel{display:none}
 #estimate-lines div,#estimated-models div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #142b2124}
 #estimate-lines span,#estimated-models span{overflow-wrap:anywhere}
 #estimate-math p{margin:10px 0}
+#source-coverage p,#coverage-list{font-size:14px;line-height:1.45}
+#coverage-list>div{border-top:1px solid #142b2124;display:grid;grid-template-columns:1fr auto;padding:10px 0;gap:4px 12px}
+#coverage-list span:nth-child(even){text-align:right}
+#coverage-list .coverage-gap{color:#963609}
+#source-coverage code{overflow-wrap:anywhere;user-select:all}
+@media(max-width:560px){#coverage-list>div{display:block}#coverage-list span:nth-child(n){display:block;text-align:left}}
+#report-nav{display:flex;gap:6px;border-bottom:1px solid #d6d5ca;margin-bottom:22px}
+#report-nav button{flex:1;background:none;color:#565e56;border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 4px;font-weight:550;font-size:16px}
+#report-nav button[aria-pressed=true]{border-color:#ce531a;color:#153425;font-weight:650}
+#report-nav button:hover{background:#eeeae2}
+#formats .sharing,aside>.even{border:0;padding:0;margin:0}
+#formats #reveal{margin:0 0 22px;background:#ffe3ca;color:#70300c;border-radius:12px}
+#formats .section-label h3,aside>.even h3{margin:0;font-size:24px;letter-spacing:-.04em}
+#formats .minor-actions,#more-formats{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+#formats .minor-actions{justify-content:flex-start}
+#more-formats button,#formats #caption{width:auto;margin:0;padding:5px 0;font-size:14px}
+#formats #movie,#add-history{border:1px solid #b1b8ab;background:transparent;color:#143a2a;border-radius:12px;padding:13px 18px;font-weight:600;width:100%}
+#coverage-list>div{padding-block:15px}
+#coverage-list strong{font-size:17px}
+#coverage-list span{font-variant-numeric:tabular-nums}
+#show-math{margin:6px 0 0 27px;font-size:14px;padding:0;text-decoration:underline;text-underline-offset:3px}
+#estimate-math,#import-guide{margin:auto;padding:32px;width:min(560px,92vw);font-size:16px;line-height:1.55}
+#import-guide code{display:block;background:#efece4;padding:9px 12px;border-radius:6px;margin:6px 0}
+#import-guide br{display:none}
+#history-panel{border:0;border-radius:14px;background:#f0ede3}
+#history-panel input,.sharing input{accent-color:#b44914}
+@media(min-width:901px){.workspace aside{padding-top:0}}
+@media(max-width:480px){#report-nav button{font-size:14px}.share-choices button{font-size:13px}#report-nav{gap:0}}

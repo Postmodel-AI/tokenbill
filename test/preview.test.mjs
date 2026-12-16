@@ -9,7 +9,7 @@ import {scanAll} from '../src/scanner.mjs';
 import {loadPreferences,choicesFor} from '../src/preferences.mjs';
 async function setup(t,fetcher,apiBase='https://tokenbill.example'){
  const home=await fs.mkdtemp(path.join(os.tmpdir(),'tokenbill-preview-'));t.after(()=>fs.rm(home,{recursive:true,force:true}));
- const dir=path.join(home,'.claude/projects/a');await fs.mkdir(dir,{recursive:true});await fs.writeFile(path.join(dir,'a.jsonl'),JSON.stringify({type:'assistant',timestamp:'2026-01-01T00:00:00Z',message:{id:'m1',model:'claude-sonnet-4-6',usage:{input_tokens:100,output_tokens:100}}}));
+ const dir=path.join(home,'.claude/projects/a');await fs.mkdir(dir,{recursive:true});await fs.writeFile(path.join(dir,'a.jsonl'),JSON.stringify({type:'assistant',timestamp:'2026-01-01T00:00:00Z',message:{id:'m1',content:'PRIVATE_PROJECT_NAME PRIVATE_PROMPT person@example.invalid SYNTHETIC_SOURCE_CODE',model:'claude-sonnet-4-6',usage:{input_tokens:100,output_tokens:100}}}));
  const data=await scanAll({home,year:2026,noGit:true});const preferences=loadPreferences(home,data.tier.tier),choices=choicesFor(data.tier.tier),outPath=path.join(home,'report.html');const p=await startPreview({data,preferences,choices,assets:{},outPath,apiBase,fetcher});t.after(()=>p.close());
  const call=(route,body)=>fetch(p.origin+route,{method:body===undefined?'GET':'POST',headers:{'X-TokenBill-Token':p.token,Origin:p.origin,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});return {...p,call,home,outPath,choices};
 }
@@ -30,7 +30,7 @@ test('guest publishing is consented, survives preview restart, and never exports
   if(url.endsWith('/api/config'))return reply({supabaseUrl:'https://auth.example',anonKey:'public-key'});
   if(url.endsWith('/auth/v1/signup')){signups++;return reply({access_token:'guest-private-access',refresh_token:'guest-private-refresh',expires_in:3600,user:{id:'guest-owner'}});}
   if(url.includes('/api/mine'))return reply([]);
-  if(url.endsWith('/api/submit')){submits++;const p=JSON.parse(opts.body);assert.equal(p.schemaVersion,3);assert.equal(p.metric,'tokens');return reply({id:'22222222-2222-2222-2222-222222222222',rank:1,participants:1,asOf:'2026-12-10T12:00:00Z',metric:'tokens'});}
+  if(url.endsWith('/api/submit')){submits++;assert.doesNotMatch(opts.body,/PRIVATE_PROJECT_NAME|PRIVATE_PROMPT|person@example.invalid|SYNTHETIC_SOURCE_CODE/);const p=JSON.parse(opts.body);assert.equal(p.schemaVersion,3);assert.equal(p.metric,'tokens');return reply({id:'22222222-2222-2222-2222-222222222222',rank:1,participants:1,asOf:'2026-12-10T12:00:00Z',metric:'tokens'});}
   throw new Error('Unexpected request '+url);
  };
  const p=await setup(t,delegate);const body={guest:true,handle:'guest',scope:'personal',metric:'tokens',visibility:{publicReceipt:false,leaderboard:true}};
