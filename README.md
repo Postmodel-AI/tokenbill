@@ -42,7 +42,7 @@ See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CL
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/1a206d7bb95d65438262f6c98f972b008af067b0 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/0841b881a3199a6cf376c0c5ac60f691deb03996 -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -52,7 +52,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout 1a206d7bb95d65438262f6c98f972b008af067b0
+git checkout 0841b881a3199a6cf376c0c5ac60f691deb03996
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
