@@ -83,7 +83,7 @@ body.anonymous #history-panel{display:none}
 @media print{#activity-info{display:none!important}}
 #estimate-math{margin:8px 0 0 27px;font-size:14px;line-height:1.45;max-width:760px}
 #estimate-math summary{font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-#estimate-lines{margin-top:12px;font-variant-numeric:tabular-nums}
-#estimate-lines div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #142b2124}
-#estimate-lines span{overflow-wrap:anywhere}
+#estimate-lines,#estimated-models{max-width:760px;margin-top:12px;font-variant-numeric:tabular-nums}
+#estimate-lines div,#estimated-models div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #142b2124}
+#estimate-lines span,#estimated-models span{overflow-wrap:anywhere}
 #estimate-math p{margin:10px 0}

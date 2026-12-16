@@ -19,17 +19,18 @@ if(historyData?.available&&historyData.additionalUsd>0&&DATA.totals.totalTokens>
  $('estimate-label').textContent='Use the '+usd(historyData.estimatedUsd)+' estimate in my slides and video';
  const share=historyData.additionalUsd/historyData.estimatedUsd;
  $('estimate-detail').textContent=exactUsd(DATA.totals.apiCostUsd)+' recorded + '+exactUsd(historyData.additionalUsd)+' from Claude summaries. Rankings and break-even use recorded requests only.';
- const addAmount=(label,amount)=>{
+ const addAmount=(label,amount,target='estimate-lines')=>{
   const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
-  name.textContent=label;value.textContent=amount;row.append(name,value);$('estimate-lines').append(row);
+  name.textContent=label;value.textContent=amount;row.append(name,value);$(target).append(row);
  };
  addAmount('Estimated share of total',share.toLocaleString('en-US',{style:'percent',maximumFractionDigits:1}));
  for(const m of [...(historyData.models||[])].sort((a,b)=>b.additionalUsd-a.additionalUsd)){
-  if(m.additionalUsd>0)addAmount(m.model,exactUsd(m.additionalUsd));
+  if(m.additionalUsd>0)addAmount(m.model,exactUsd(m.additionalUsd),'estimated-models');
  }
+ $('model-estimates').hidden=!$('estimated-models').childElementCount;
  const hour=historyData.ifHourWritesUsd;
  $('cache-scenario').textContent=Number.isFinite(hour)&&Math.abs(hour-historyData.estimatedUsd)>=.01?
-  'The estimate assumes five-minute cache writes. Pricing those inferred writes at one hour instead would give '+exactUsd(hour)+' in total. This is a sensitivity check, not a second bill.':
+  'We assumed five-minute cache writes for missing requests. At one-hour rates the total would be '+exactUsd(hour)+'. The summaries don’t specify the duration.':
   'The estimate uses the same rate table as your recorded requests.';
  $('inspect-rates').onclick=()=>{const panel=$('method-details');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView()};
  historyChoice.onchange=()=>{
