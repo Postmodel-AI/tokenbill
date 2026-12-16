@@ -48,7 +48,7 @@ export function makeSlides(data,prefs,assets,choices){
  receipt+=line(993,58,642);
  if(estimate)receipt+=T(58,1038,'Gap estimated from Claude summaries',28)+T(58,1080,t.unpricedTokens?short(t.unpricedTokens)+' tokens excluded from pricing':'Subscription charges excluded',28);
  else receipt+=T(58,1056,t.activeDays+' request days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
- receipt+=T(58,1196,'Actually, let’s go with the first version.',31,500)+logo(58,1240,170);
+ receipt+=T(58,1196,prefs.keepSubscription||t.subPaidUsd>0?'I’m keeping my subscription.':'Can we split this with the bots?',32,500)+logo(58,1240,170);
  const paid=prefs.sharePaid;
  const includePaid=!estimate&&!prefs.hideMoney&&Number.isFinite(paid)&&paid>=0&&Number.isFinite(t.apiCostUsd)&&t.totalTokens>t.unpricedTokens;
  let comparison='';
@@ -117,7 +117,7 @@ export function makeSlides(data,prefs,assets,choices){
  cert+=figure(218,390,340)+T(734,nameLines.length===1?590:545,nameLines[0],Math.min(94,340/Math.max(nameLines[0].length*.52,1)),600,'middle');
  if(nameLines[1])cert+=T(734,641,nameLines[1],Math.min(94,340/Math.max(nameLines[1].length*.52,1)),600,'middle');
  const roast=tier?.roast||(complete?'Your first token is still on the house.':'The bill needs a few more receipts.');
- const words=roast.split(' '),roastLines=[''];for(const word of words){if((roastLines.at(-1)+' '+word).trim().length>34&&roastLines.length<2)roastLines.push(word);else roastLines[roastLines.length-1]=(roastLines.at(-1)+' '+word).trim();}
+ const words=roast.split(' '),roastLines=[''];const lineLimit=tier?.id==='chief-token-officer'?26:34;for(const word of words){if((roastLines.at(-1)+' '+word).trim().length>lineLimit&&roastLines.length<2)roastLines.push(word);else roastLines[roastLines.length-1]=(roastLines.at(-1)+' '+word).trim();}
  cert+='<g data-motion="punchline">';
  roastLines.forEach((s,i)=>cert+=T(561,774+i*52,s,Math.min(40,760/Math.max(s.length*.48,1)),400,'middle'));
  cert+='</g>';

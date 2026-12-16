@@ -28,7 +28,7 @@ if($('filters')){
   "Prompt Regular": "You say “last question” like you mean it.",
   "Token Goblin": "Even your follow-up questions have follow-ups.",
   "Senior Token Burner": "“Make it shorter” is getting expensive.",
-  "Chief Token Officer": "Your AI would like a raise.",
+  "Chief Token Officer": "They should name the next data centre after you.",
   "Token Tycoon": "The cloud sends you a birthday card.",
   "Data Centre Sponsor": "Somewhere, a GPU has you listed as its emergency contact.",
   "The Final Boss": "The next data centre should be named after you."

@@ -32,7 +32,7 @@ export const TIERS = [
     "id": "chief-token-officer",
     "min": 50000,
     "name": "Chief Token Officer",
-    "roast": "You asked AI to make it shorter. The receipt is still printing."
+    "roast": "They should name the next data centre after you."
   },
   {
     "tier": 6,
