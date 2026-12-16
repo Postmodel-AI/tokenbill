@@ -18,6 +18,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm run check:package
+      - run: npm run check:release
       - run: npm test
       - run: npm audit --omit=dev
       - run: npm pack --dry-run
@@ -34,5 +36,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm run check:package
+      - run: npm run check:release
       - run: node --test test/cli.test.mjs test/coverage-recovery.test.mjs test/story.test.mjs test/share-selection.test.mjs test/export-dependencies.test.mjs
       - run: npm pack --dry-run

@@ -16,8 +16,22 @@ historyChoice.checked=false;
 const useEstimate=()=>historyChoice.checked&&!roastMode()&&historyData?.available&&historyData.additionalUsd>0;
 if(historyData?.available&&historyData.additionalUsd>0&&DATA.totals.totalTokens>DATA.totals.unpricedTokens){
  $('history-panel').hidden=false;
- $('estimate-label').textContent='Use the '+usd(historyData.estimatedUsd)+' historical estimate in my slides and video';
- $('estimate-detail').textContent=exactUsd(DATA.totals.apiCostUsd)+' from priced records + '+exactUsd(historyData.additionalUsd)+' estimated from Claude summaries. Overlap and cache duration are uncertain. Rankings and break-even use recorded usage only.';
+ $('estimate-label').textContent='Use the '+usd(historyData.estimatedUsd)+' estimate in my slides and video';
+ const share=historyData.additionalUsd/historyData.estimatedUsd;
+ $('estimate-detail').textContent=exactUsd(DATA.totals.apiCostUsd)+' recorded + '+exactUsd(historyData.additionalUsd)+' from Claude summaries. Rankings and break-even use recorded requests only.';
+ const addAmount=(label,amount)=>{
+  const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
+  name.textContent=label;value.textContent=amount;row.append(name,value);$('estimate-lines').append(row);
+ };
+ addAmount('Estimated share of total',share.toLocaleString('en-US',{style:'percent',maximumFractionDigits:1}));
+ for(const m of [...(historyData.models||[])].sort((a,b)=>b.additionalUsd-a.additionalUsd)){
+  if(m.additionalUsd>0)addAmount(m.model,exactUsd(m.additionalUsd));
+ }
+ const hour=historyData.ifHourWritesUsd;
+ $('cache-scenario').textContent=Number.isFinite(hour)&&Math.abs(hour-historyData.estimatedUsd)>=.01?
+  'The estimate assumes five-minute cache writes. Pricing those inferred writes at one hour instead would give '+exactUsd(hour)+' in total. This is a sensitivity check, not a second bill.':
+  'The estimate uses the same rate table as your recorded requests.';
+ $('inspect-rates').onclick=()=>{const panel=$('method-details');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView()};
  historyChoice.onchange=()=>{
   revision++;panelGeneration++;prepared=null;
   $('save-post').hidden=$('continue-post').hidden=true;
@@ -385,6 +399,6 @@ function captionForSelection(){
  if(DATA.tier&&(roastMode()||(prefs.hideMoney&&shareTarget==='certificate'))){
   return (DATA.provisionalTier?'Provisional title · ':'')+DATA.tier.name+' · '+DATA.tier.roast+'\nWhat did you get?\nhttps://postmodel.ai/tokenbill';
  }
- if(useEstimate())return 'My '+DATA.year+' AI usage at API rates: an estimated '+usd(historyData.estimatedUsd)+'. '+usd(DATA.totals.apiCostUsd)+' comes from priced records. The rest is estimated from Claude summaries. My subscription payments were separate.\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
+ if(useEstimate())return 'What would my '+DATA.year+' AI usage have cost at API rates? About '+usd(historyData.estimatedUsd)+'.\n\n'+exactUsd(DATA.totals.apiCostUsd)+' comes from recorded requests. TokenBill estimated another '+exactUsd(historyData.additionalUsd)+' from Claude summaries. My subscription was billed separately.\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
  return reportCaption(DATA);
 }

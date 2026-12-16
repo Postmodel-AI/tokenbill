@@ -45,3 +45,7 @@ test('estimate opt-in changes the receipt and certificate without changing measu
  for(const id of ['peak','cache'])assert.equal(regular[id],estimated[id]);
  assert.equal(data.totals.apiCostUsd,5);
 });
+test('a different pricing snapshot cannot enter the current ranking',async()=>{
+ const {validateSubmission}=await import('../src/submission.mjs');
+ assert.throws(()=>validateSubmission({schemaVersion:3,pricingVersion:'older'}),/pricing version mismatch/);
+});
