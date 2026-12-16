@@ -2,8 +2,8 @@
 <div class="intro">
 <h1>What would your AI usage cost <span>at API prices?</span></h1>
 <p>Get a receipt for Claude Code and Codex sessions saved on your computer.</p>
-<a class="primary" href="#start">See how to run it</a>
-<p class="quiet">Claude.ai and ChatGPT chats aren’t included.</p></div>
+<div class="hero-actions"><button class="primary" id="sample-open" aria-haspopup="dialog">Try a sample bill</button><a href="#start">Run it locally</a></div>
+<p class="quiet">No install for the demo. Claude.ai and ChatGPT chats aren’t included.</p></div>
 <div class="sample">
 <div class="printer" aria-hidden="true"></div><div class="feed"><div class="ticket" id="ticket">
 <div class="brand"><img src="/assets/tokenbill-mark.svg" width="30" alt=""> TokenBill</div>
@@ -16,6 +16,18 @@
 <img src="/assets/avatars/tier-03-token-goblin-female.webp" alt="">
 <strong>Token Goblin</strong>Even your follow-up questions have follow-ups.<small>Sample · $7,200 at API rates</small></div>
 <button id="flip" aria-controls="ticket award">See sample roast</button></div></section>
+<dialog id="sample-dialog" aria-labelledby="sample-title">
+<button id="sample-close" aria-label="Close demo">×</button>
+<p id="sample-loading" role="status">Printing Alex’s sample bill…</p>
+<div id="sample-content" hidden>
+<div id="sample-art" aria-label="Sample slide"></div>
+<div class="sample-copy"><div aria-live="polite">
+<small id="sample-count"></small><progress id="sample-progress" aria-label="Demo progress" value="1" max="7"></progress>
+<h2 id="sample-title">Sample bill</h2><p id="sample-caption"></p></div>
+<div id="characters" role="group" aria-label="Choose a character" hidden></div>
+<div class="sample-actions"><button id="sample-back">Back</button><button class="primary" id="sample-next">Next slide</button></div>
+<button id="sample-jump">Skip to the certificate</button>
+</div></div></dialog>
 <section class="start" id="start"><div><h2>Run it on your computer</h2>
 <p>Claude Code and Codex logs are detected automatically. Cursor needs a usage CSV. If you only use Claude.ai or ChatGPT in a browser, skip the download.</p>
 <p>Your logs can contain conversations. TokenBill reads them locally. The private scan sends no prompts or logs to Postmodel.</p>

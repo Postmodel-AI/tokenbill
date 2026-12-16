@@ -41,6 +41,17 @@ export function renderReport(data,preferences,assets,choices,runtime={local:fals
  <aside><div class="identity"><p class="eyebrow">House recognition · ${data.year}</p><h2 id="tier-name"></h2><p id="roast"></p><button id="customise" class="text-action">Personalize certificate ↗</button></div>
  <button id="reveal" class="primary wide">Reveal my title →</button><button id="share-result" class="primary wide" hidden>Share my result ↗</button>
  <details id="formats"><summary>Share or download</summary><section class="sharing"><div class="section-label"><h3>Choose what you share.</h3><span>No account needed</span></div><label class="check" id="roast-option"><input id="roast-only" type="checkbox"> Share just the roast</label><div class="share-choices" role="group" aria-label="Choose your download"><button data-share="bestof">Top 2</button><button data-share="bill" aria-pressed="true">Bill</button><button data-share="certificate" aria-pressed="false">Certificate</button><button data-share="carousel" aria-pressed="false">Carousel</button></div><p id="share-help"></p><button id="download" class="primary wide">Download bill · PNG ↓</button><button id="bestof" class="text-action quick-share" hidden>Bill + certificate · 2-page PDF ↓</button><div class="platforms"><button data-platform="linkedin"><img src="${assets['brands/linkedin.png']}" alt="">LinkedIn</button><button data-platform="x"><img src="${assets['brands/x.png']}" alt="">X</button><button data-platform="instagram"><img src="${assets['brands/instagram.svg']}" alt="">Instagram</button></div><div class="minor-actions"><button id="caption">Copy caption ⧉</button><details id="more-formats"><summary>More export options</summary><button id="pdf">Full carousel PDF ↓</button><button id="zip">Full carousel images · ZIP ↓</button></details></div><button id="movie" hidden>Save video · MP4 ↓</button></section></details>
+ <details class="even" id="source-coverage"><summary>What counted?</summary>
+ <p>Request dates use UTC. A gap can mean missing records or a day off.</p>
+ <div id="coverage-list"></div>
+ <p id="coverage-note"></p>
+ <details><summary>Add missing history</summary>
+ <p>Run the same command again with the matching option. Replace the example path with your local file or folder.</p>
+ <p>Cursor export<br><code>--cursor-csv "path/to/usage.csv"</code></p>
+ <p>Second computer or backup<br><code>--include-home "path/to/home"</code></p>
+ <p>Additional profiles<br><code>--claude-dir "path/to/profile"</code><br><code>--codex-dir "path/to/profile"</code></p>
+ <p>Browser-only Claude.ai and ChatGPT chats aren’t included.</p></details>
+ </details>
  <details class="even" id="activity-info" hidden><summary>Time together</summary><div id="activity-lines"></div><p>Activity includes agent requests and Claude summary dates. Hours add gaps of up to 15 minutes between inputs across devices. They can include automation and waiting. These are local calendar days. The bill uses UTC request dates.</p></details>
  <details class="even" id="break-panel"><summary>When did I break even?</summary>
 <p id="plan-note">Session logs do not identify every subscription. Enter the combined payments for the same tools and dates. Include each plan once, even if you used it on several devices.</p>
@@ -60,5 +71,6 @@ export function renderReport(data,preferences,assets,choices,runtime={local:fals
  <script id="preferences" type="application/json">${json({name:preferences.name,avatarId:preferences.avatarId,keepSubscription:preferences.keepSubscription===true})}</script>${libraries}<script nonce="${nonce}" type="module">const AUDIT=${json(audit)};const DATA=${json(data)};const ASSETS=${json(assets)};const CHOICES=${json(choices)};const RUNTIME=${json(runtime)};${script('story.mjs')}\n${script('slides.mjs')}
 ${script('exports.mjs')}
 ${script('sharing.mjs')}
+${script('coverage-ui.mjs')}
 ${script('report-ui.mjs')}</script></body></html>`;
 }

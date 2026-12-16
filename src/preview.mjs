@@ -1,5 +1,5 @@
 import http from 'node:http';
-import fs from 'node:fs';
+import {writePrivateReport} from './private-file.mjs';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {cleanPreferences,savePreferences} from './preferences.mjs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
  const service=apiBase?safeEndpoint(apiBase):null;
  let prefs=cleanPreferences(preferences,choices);
  const offline=()=>renderReport(data,prefs,assets,choices);
- const write=()=>{fs.writeFileSync(outPath,offline(),{mode:0o600});fs.chmodSync(outPath,0o600);};
+ const write=()=>writePrivateReport(outPath,offline());
  const identity=service?createIdentity({home:path.dirname(path.dirname(path.dirname(preferences.file))),service,getConfig:()=>remote('/api/config'),fetcher}):null;
  const remote=(p,body)=>{if(!service)throw new Error('No publication service configured');return fetchJson(service+p,{headers:{...(auth?{Authorization:'Bearer '+auth.accessToken}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})},fetcher);};
  const server=http.createServer(async(req,res)=>{

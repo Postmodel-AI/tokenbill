@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import fs from 'node:fs';
-import os from 'node:os';
+import {writePrivateReport} from '../src/private-file.mjs';
+import {inspection} from '../src/inspection.mjs';
+import {parseArgs} from '../src/cli-options.mjs';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {labels} from '../src/tools.mjs';
@@ -8,7 +9,6 @@ import {scanAll,inspectSources} from '../src/scanner.mjs';
 import {loadPreferences,savePreferences,cleanPreferences,choicesFor,embeddedAssets} from '../src/preferences.mjs';
 import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
-function parseArgs(argv){const opts={year:new Date().getFullYear(),home:os.homedir(),open:true};const values={'--plan':'plans','--claude-dir':'claudeDirs','--codex-dir':'codexDirs','--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome','--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months','--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'};const flags={'--historical':'historical','--by-account':'byAccount','--by-model':'byModel','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit','--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'};for(let i=0;i<argv.length;i++){const a=argv[i];if(values[a]){if(!argv[i+1]||argv[i+1].startsWith('--'))throw new Error('Missing value for '+a);const k=values[a],v=argv[++i];if(['plans','claudeDirs','codexDirs'].includes(k))(opts[k]??=[]).push(v);else if(k==='includeHome'&&opts.includeHome)(opts.moreHomes??=[]).push(v);else opts[k]=v;}else if(flags[a])opts[flags[a]]=true;else throw new Error('Unknown option: '+a);}if(opts.months!=null&&opts.subs==null)throw new Error('--months requires --subs');if(opts.json&&opts.share)throw new Error('--json cannot publish; use the local preview');return opts;}
 try{
  const opts=parseArgs(process.argv.slice(2));
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
@@ -17,6 +17,7 @@ Usage: tokenbill [options]
   --historical   Compare recorded usage with a private Claude history estimate
   --by-account   Print private Claude session-owner totals by month (JSON)
   --by-model     Print a local breakdown by model and price coverage
+  --verify       Explain the scan, local files and network use without opening logs
   --dry-run      Count supported files without reading contents or saving a report
   --cursor-csv <file>     Import a Cursor usage CSV with token counts
   --usage-jsonl <file>    Import normalized direct API requests (see README)
@@ -44,14 +45,13 @@ Auto-detected: Claude Code, Codex, Gemini CLI, Copilot CLI and OpenCode logs.
 Use --cursor-csv for Cursor. Other machines require --include-home.
 Private mode uploads nothing. Publishing requires explicit choices. Private exports need no account.
 `);process.exit(0);}
- if(opts.dryRun){
-  const info=inspectSources(opts);
-  if(opts.json)console.log(JSON.stringify(info));
-  else{
-   console.log('TokenBill · file inventory only · all years');
-   for(const source of info.sources)console.log(source.root+' · '+source.files+' files');
-   console.log('No file contents read. No report saved. Remove --dry-run to calculate your bill.');
-  }
+ if(opts.verify||opts.dryRun){
+  const info=opts.verify?inspection(opts):inspectSources(opts);
+  const heading=opts.verify?'TokenBill · check before scanning':'TokenBill · file inventory only · all years';
+  const lines=[heading,...info.sources.map(s=>s.root+' · '+s.files+(s.files===1?' file':' files')),
+   ...info.notes||['No file contents read. No report saved. Remove --dry-run to calculate your bill.']];
+  const output=opts.json?JSON.stringify(info):lines.join('\n');
+  await new Promise(resolve=>process.stdout.write(output+'\n',resolve));
   process.exit(0);
  }
  if(opts.historical&&!opts.json&&!opts.byAccount){
@@ -78,8 +78,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId},choices);
  const preferences={...loaded,...overrides};savePreferences(preferences.file,preferences.seed,overrides);
  const assets=embeddedAssets(choices),outPath=opts.out?path.resolve(opts.out):path.join(opts.home,'tokenbill-'+data.year+'.html');
- fs.mkdirSync(path.dirname(outPath),{recursive:true});fs.writeFileSync(outPath,renderReport(data,preferences,assets,choices),{mode:0o600});
- fs.chmodSync(outPath,0o600);
+ writePrivateReport(outPath,renderReport(data,preferences,assets,choices));
  if(!data.totals.totalTokens)console.log('No recorded counters. Check --year and --dry-run. Use --include-home for another computer, --claude-dir or --codex-dir for other profiles and --cursor-csv for Cursor.');
  if(opts.byModel){
   console.table([...data.topModels].sort((a,b)=>b.pricedCostUsd-a.pricedCostUsd).map(m=>({

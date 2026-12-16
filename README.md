@@ -4,12 +4,29 @@ Your recorded AI usage, served as a restaurant bill and a certificate worth shar
 
 **Only use Claude.ai or ChatGPT in a browser?** Skip the install. TokenBill cannot read those chats or your subscription dashboard. Use it on the computer where you run Claude Code or Codex. [Cursor requires a usage CSV](TOOL-GUIDE.md).
 
+## Try the demo first
+
+The preview’s **Try a sample bill** button shows a fictional month for Alex. No installation, account, file selection or permission to read your computer is needed. The site still receives normal web requests. The public install command below remains pinned to the previous release until the preview is published.
+
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
 - [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.7.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.7.0.tgz`. On Linux, use `sha256sum tokenbill-0.7.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.7.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
+
+### Inspect the preview checkout
+
+After reviewing this checkout, install its locked dependencies with `npm ci --ignore-scripts`. Run these commands from the same directory. The new `--verify` flag requires this preview. With 0.7.0 use `--dry-run` for file counts.
+
+```sh
+node bin/tokenbill.mjs --verify
+node bin/tokenbill.mjs --no-open
+```
+
+The first command checks metadata. The second saves an offline report. Once dependencies are installed you can disconnect the network for both steps. Open the saved HTML locally and look under **What counted?** to see included tools, request dates, missing sources and import options. Avoid syncing the HTML to a public folder.
+
+[Privacy, network behavior and security reporting](SECURITY.md)
 
 ## What the scanner finds
 

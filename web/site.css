@@ -146,3 +146,37 @@
 .handoff a{display:block;overflow-wrap:anywhere}
 .handoff button{margin:12px 0 0}
 .command code{border-radius:0;background:transparent}
+.hero-actions,.sample-actions,#characters{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.hero-actions a{color:inherit;text-decoration:underline;text-underline-offset:5px;margin-top:8px}
+#sample-dialog{padding:0;border:0;border-radius:20px;background:#fcf8f0;color:#12291f;width:min(910px,94vw);max-height:94dvh;overscroll-behavior:contain}
+#sample-dialog::backdrop{background:#041a13c9;backdrop-filter:blur(7px)}
+#sample-close{position:absolute;right:12px;top:12px;z-index:2;background:#fcf8f0;color:#12291f;border:1px solid #16312633;border-radius:50%;font-size:26px;padding:0;width:40px;height:40px;line-height:1}
+#sample-content{display:grid;grid-template-columns:52% 48%;align-items:center}
+#sample-content[hidden],#characters[hidden]{display:none}
+#sample-art{background:#112b1e;touch-action:pan-y}
+#sample-art svg{display:block;width:100%;height:auto}
+#sample-art text{font-family:Host,sans-serif;font-variant-numeric:tabular-nums}
+.sample-copy,#sample-loading{padding:clamp(22px,4vw,48px)}
+#sample-count{font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#sample-progress{accent-color:#c24a14;display:block;width:100%;height:7px;margin:10px 0 28px}
+#sample-title{font-size:clamp(32px,3vw,48px)}
+#sample-caption{line-height:1.45;margin:14px 0 22px}
+#characters button{padding:0;border-radius:50%;overflow:hidden;background:#e6dfcf;border:3px solid transparent}
+#characters img{display:block}
+#characters [aria-pressed=true]{border-color:#c24a14}
+.sample-actions{margin-top:22px}
+.sample-actions button{margin:0}
+#sample-back{background:transparent;color:inherit;padding:12px;border:1px solid #12291f44}
+#sample-back:disabled{opacity:.42}
+#sample-jump{background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;padding:14px 0 0;font-size:15px}
+@media(max-width:700px){
+ #sample-content{display:block}
+ #sample-art svg{max-height:45dvh}
+ .sample-copy{padding:16px 21px}
+ #sample-progress{margin:4px 0 10px}
+ #sample-caption{margin:6px 0 12px;font-size:16px}
+ #sample-title{font-size:28px}
+ .sample-actions{margin-top:10px;gap:9px}
+ .sample-actions button{font-size:15px;padding:12px 16px}
+ .hero-actions{gap:12px;font-size:15px}
+}

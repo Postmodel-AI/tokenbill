@@ -133,7 +133,7 @@ $('roast-only').onchange=()=>{
  const active=roastMode();
  if(active){$('include-paid').checked=false;historyChoice.checked=false;refreshComparison();}
  document.body.classList.toggle('anonymous',active);
- for(const selector of ['.intro','#break-panel','#activity-info','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+ for(const selector of ['.intro','#break-panel','#activity-info','#source-coverage','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
   const control=document.querySelector(selector);
   if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
   else control.hidden=control.dataset.restoreHidden==='true';
@@ -144,6 +144,7 @@ $('roast-only').onchange=()=>{
  render();
  status(active?'Roast only. Your private report still contains your full usage.':'Full sharing options restored.');
 };
+renderCoverage(DATA);
 for(const source of DATA.sources){
  const row=document.createElement('p');
  const amount=source.pricedCostUsd??source.costUsd;
@@ -170,7 +171,7 @@ if(!DATA.totals.totalTokens){
  $('cost-total').textContent='—';
  $('cost-summary-label').textContent='No priced requests';
  $('stage-label').textContent='Check your sources';
- $('warnings').append('Run --dry-run to check folders. Try --include-home for another computer, --claude-dir or --codex-dir for a profile, or --cursor-csv for Cursor. ');
+ $('warnings').append('Browser-only chats are not included. Run --verify to check folders. Try --include-home for another computer, --claude-dir or --codex-dir for a profile, or --cursor-csv for Cursor. ');
  if(historyData?.additionalUsd>0)$('warnings').append('Summary-only estimate: '+exactUsd(historyData.estimatedUsd)+'. No dated requests to verify it. ');
 }
 const t=DATA.totals;

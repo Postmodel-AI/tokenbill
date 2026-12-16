@@ -1,0 +1,31 @@
+import os from 'node:os';
+
+const values={
+ '--plan':'plans','--claude-dir':'claudeDirs','--codex-dir':'codexDirs',
+ '--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome',
+ '--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months',
+ '--out':'out','--avatar':'avatarId','--name':'name','--api':'apiBase','--ssh':'ssh'
+};
+const flags={
+ '--historical':'historical','--by-account':'byAccount','--by-model':'byModel',
+ '--verify':'verify','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit',
+ '--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'
+};
+const repeatable=new Set(['plans','claudeDirs','codexDirs']);
+
+export function parseArgs(argv){
+ const opts={year:new Date().getFullYear(),home:os.homedir()};
+ for(let i=0;i<argv.length;i++){
+  const arg=argv[i];
+  if(Object.hasOwn(flags,arg)){opts[flags[arg]]=true;continue}
+  if(!Object.hasOwn(values,arg))throw Error('Unknown option: '+arg);
+  const key=values[arg],value=argv[++i];
+  if(!value||value.startsWith('--'))throw Error('Missing value for '+arg);
+  if(repeatable.has(key))(opts[key]??=[]).push(value);
+  else if(key==='includeHome'&&opts.includeHome)(opts.moreHomes??=[]).push(value);
+  else opts[key]=value;
+ }
+ if(opts.months!=null&&opts.subs==null)throw Error('--months requires --subs');
+ if(opts.json&&opts.share)throw Error('--json cannot publish; use the local preview');
+ return opts;
+}

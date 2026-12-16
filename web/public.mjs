@@ -1,3 +1,5 @@
+import {TIERS} from './tiers.mjs';
+import {setupDemo} from './demo.mjs';
 const mount=new URL('.',import.meta.url).pathname.replace(/\/$/,'');
 const $=id=>document.getElementById(id),usd=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 async function request(path){const res=await fetch(path,{signal:AbortSignal.timeout(15000)});const body=await res.json();if(!res.ok)throw new Error(body.error||'Could not load entries');return body;}
@@ -36,26 +38,13 @@ if($('filters')){
  $('copy-install').onclick=()=>copyText($('copy-install'),$('install'),$('install').textContent);
  $('copy-url').onclick=()=>copyText($('copy-url'),$('desktop-url'),$('desktop-url').href);
  $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
- const roasts={
-  "Token Tourist": "A few prompts in. Already an AI expert.",
-  "Prompt Regular": "You say “last question” like you mean it.",
-  "Token Goblin": "Even your follow-up questions have follow-ups.",
-  "Senior Token Burner": "“Make it shorter” is getting expensive.",
-  "Chief Token Officer": "They should name the next data centre after you.",
-  "Token Tycoon": "The cloud sends you a birthday card.",
-  "Data Centre Sponsor": "Somewhere, a GPU has you listed as its emergency contact.",
-  "The Final Boss": "The next data centre should be named after you."
-};
+ const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
  $('flip').onclick=()=>{
   $('ticket').hidden=!$('ticket').hidden;
   $('award').hidden=!$('ticket').hidden;
   $('flip').textContent=$('ticket').hidden?'See sample bill':'See sample roast';
  };
- $('demo').onclick=()=>{
-  if(!$('ticket').hidden)$('flip').click();
-  $('flip').focus({preventScroll:true});
-  $('award').scrollIntoView({block:'center'});
- };
+ setupDemo(mount);
  $('paid').oninput=$('api-total').oninput=()=>{
   const fields=[$('api-total'),$('paid')];
   const cents=fields.map(f=>Math.round(f.valueAsNumber*100));
