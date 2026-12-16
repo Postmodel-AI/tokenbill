@@ -37,3 +37,15 @@ test('landing page offers a private comparison and direct scope and metric choic
   assert.match(html,new RegExp('<input type="number" min="0" step="0.01" id="'+id+'"'));
  }
 });
+test('visitors see eligibility, source and the actual private command before copying',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill')).text();
+ const command=html.match(/<code id="install">([^<]+)<\/code>/)[1];
+ const pin=command.match(/tar.gz\/([0-9a-f]{40})/)[1];
+ assert.match(html,/Claude\.ai and ChatGPT chats aren’t included/);
+ assert.ok(html.indexOf('Claude.ai')<html.indexOf('id="copy-install"'));
+ assert.ok(html.includes('github.com/snoopydoppy/tokenbill/tree/'+pin));
+ assert.ok(html.includes('https://postmodel.ai/tokenbill</a>'));
+ assert.doesNotMatch(command,/--share|--api /);
+ assert.doesNotMatch(html,/<details[^>]*><summary>View command/);
+});

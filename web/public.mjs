@@ -11,7 +11,7 @@ if($('filters')){
   const dry=$('inventory').checked;
   $('install').textContent=command+(dry?' --dry-run':participating?' --api '+publicBase+' --share':'');
   $('copy-install').textContent=dry?'Copy file check':'Copy command';
-  $('next-step').textContent=dry?'This lists file counts by folder. Uncheck the box and copy again to generate your report.':participating?'Review before you publish. Joining sends your chosen handle, character, dates and model totals. Keep the local session to manage your entry.':normal;
+  $('next-step').textContent=dry?'This still runs TokenBill. It counts Claude Code and Codex files without opening the logs. Uncheck to generate a report.':participating?'Review before you publish. Joining sends your chosen handle, character, dates and model totals. Keep the local session to manage your entry.':normal;
  };
  $('inventory').onchange=$('join').onchange=updateCommand;
  $('join').checked=false;
@@ -21,7 +21,20 @@ if($('filters')){
   $('join').checked=true;
   updateCommand();
  };
- $('copy-install').onclick=async()=>{try{await navigator.clipboard.writeText($('install').textContent);$('copy-install').textContent='Copied'}catch{$('source').open=true;const range=document.createRange();range.selectNodeContents($('install'));getSelection().removeAllRanges();getSelection().addRange(range);$('copy-install').textContent='Copy manually'}};
+ async function copyText(button,source,text){
+  try{
+   await navigator.clipboard.writeText(text);
+   if(source.textContent===text||source.href===text)button.textContent='Copied';
+  }catch{
+   const range=document.createRange();
+   range.selectNodeContents(source);
+   getSelection().removeAllRanges();
+   getSelection().addRange(range);
+   button.textContent=source.id==='install'?'Copy selected text':'Link selected';
+  }
+ }
+ $('copy-install').onclick=()=>copyText($('copy-install'),$('install'),$('install').textContent);
+ $('copy-url').onclick=()=>copyText($('copy-url'),$('desktop-url'),$('desktop-url').href);
  $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
  const roasts={
   "Token Tourist": "A few prompts in. Already an AI expert.",

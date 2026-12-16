@@ -50,7 +50,6 @@
 #next-step,.boardhead p{color:#515c52}
 .command{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#112b1e;padding:10px 12px 10px 22px;color:white;border-radius:16px}
 .command button{margin:0;font-size:15px}
-.command details[open]{width:100%}
 .command code{font:13px/1.55 monospace;overflow-wrap:anywhere;padding:12px 0}
 .bill summary{list-style:none;cursor:pointer;font-weight:550}
 .bill summary::-webkit-details-marker{display:none}
@@ -130,3 +129,20 @@
 #featured img[src$=".svg"]{width:72px;margin:12px}
 .lines img{display:inline-block;width:21px;height:21px;margin-right:6px;border-radius:4px;vertical-align:middle}
 .faq>p{font-size:14px;color:#465447}
+.start{align-items:start;grid-template-columns: minmax(0,1fr) minmax(0,1fr)}
+.start h2{font-size:clamp(34px,3.3vw,48px);line-height:1.04}
+.proof a,.handoff a{text-decoration:underline;text-underline-offset:3px}
+.command code{display:block;width:100%;border-top:1px solid #ffffff40;color:#fffcf5;padding:12px 0 4px;user-select:all;white-space:pre-wrap}
+.command{padding:14px 18px}
+.command strong{font-size:15px}
+.start .requirements{font-size:14px;color:#465447}
+.handoff{display:none}
+@media(max-width:820px){
+.handoff{display:block;padding:14px 16px;background:#ece9de;border-radius:12px;margin:18px 0}
+.handoff p{margin:0 0 10px}
+.handoff button{font-size:14px;padding:8px 14px;margin:0 0 0 6px}
+.command{padding:14px}
+}
+.handoff a{display:block;overflow-wrap:anywhere}
+.handoff button{margin:12px 0 0}
+.command code{border-radius:0;background:transparent}

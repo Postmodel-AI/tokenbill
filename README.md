@@ -2,6 +2,15 @@
 
 Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
 
+**Only use Claude.ai or ChatGPT in a browser?** Skip the install. TokenBill cannot read those chats or your subscription dashboard. Use it on the computer where you run Claude Code or Codex. [Cursor requires a usage CSV](TOOL-GUIDE.md).
+
+## Before you run anything
+
+- [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
+- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.7.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.7.0.tgz`. On Linux, use `sha256sum tokenbill-0.7.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.7.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
+- Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
+
 ## What the scanner finds
 
 The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares follow the selected total. Daily costs, rankings and break-even use recorded requests. [Activity days and interaction estimates](TOOL-GUIDE.md#what-counts-as-time-together) use separate local evidence. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
