@@ -2,7 +2,7 @@ import {CATEGORIES,PRICING_VERSION,canonicalModel,priceTokens,validateUsage} fro
 import {getTier} from './tiers.mjs';
 import {AVATARS} from './preferences.mjs';
 export function validateSubmission(body,now=new Date()){
- if(!body||typeof body!=='object'||Array.isArray(body)||![2,3].includes(body.schemaVersion)||body.pricingVersion!==PRICING_VERSION)throw new Error('Unsupported report or pricing version');
+ if(!body||typeof body!=='object'||Array.isArray(body)||![2,3].includes(body.schemaVersion)||body.pricingVersion!==PRICING_VERSION)throw new Error('Report or pricing version mismatch. Download the latest TokenBill release and rescan before publishing. Your private exports still work');
  const year=body.year;if(!Number.isInteger(year)||year<2020||year>now.getUTCFullYear())throw new Error('Invalid year');
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
  const {start,end}=body.coverage||{};if(!date(start)||!date(end)||!start.startsWith(year+'-')||!end.startsWith(year+'-')||start>end||end>now.toISOString().slice(0,10))throw new Error('Invalid recorded coverage');

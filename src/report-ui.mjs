@@ -9,11 +9,42 @@ $('roast-only').checked=false;
 function showSlide(index){
  if(roastMode())index=slides.findIndex(s=>s.id==='certificate');
 selected=(index+slides.length)%slides.length;$('stage').innerHTML=slides[selected].svg;{shareTarget=['bill','certificate'].includes(slides[selected].id)?slides[selected].id:'carousel';}updateShare();$('stage-label').textContent=String(selected+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0')+' · '+slides[selected].title;$('slide-position').textContent=(selected+1)+' / '+slides.length+' · '+slides[selected].title;for(const [i,b] of [...$('filmstrip').children].entries())b.setAttribute('aria-pressed',String(i===selected));}
+const historyData=DATA.historical;
+const historyChoice=$('estimate');
+const exactUsd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n>0&&n<.01?4:2});
+historyChoice.checked=false;
+const useEstimate=()=>historyChoice.checked&&!roastMode()&&historyData?.available&&historyData.additionalUsd>0;
+if(historyData?.available&&historyData.additionalUsd>0&&DATA.totals.totalTokens>DATA.totals.unpricedTokens){
+ $('history-panel').hidden=false;
+ $('estimate-label').textContent='Use the '+usd(historyData.estimatedUsd)+' estimate in my slides and video';
+ const share=historyData.additionalUsd/historyData.estimatedUsd;
+ $('estimate-detail').textContent=exactUsd(DATA.totals.apiCostUsd)+' recorded + '+exactUsd(historyData.additionalUsd)+' from Claude summaries. Rankings and break-even use recorded requests only.';
+ const addAmount=(label,amount,target='estimate-lines')=>{
+  const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
+  name.textContent=label;value.textContent=amount;row.append(name,value);$(target).append(row);
+ };
+ addAmount('Estimated share of total',share.toLocaleString('en-US',{style:'percent',maximumFractionDigits:1}));
+ for(const m of [...(historyData.models||[])].sort((a,b)=>b.additionalUsd-a.additionalUsd)){
+  if(m.additionalUsd>0)addAmount(m.model,exactUsd(m.additionalUsd),'estimated-models');
+ }
+ $('model-estimates').hidden=!$('estimated-models').childElementCount;
+ const hour=historyData.ifHourWritesUsd;
+ $('cache-scenario').textContent=Number.isFinite(hour)&&Math.abs(hour-historyData.estimatedUsd)>=.01?
+  'We assumed five-minute cache writes for missing requests. At one-hour rates the total would be '+exactUsd(hour)+'. The summaries don’t specify the duration.':
+  'The estimate uses the same rate table as your recorded requests.';
+ $('inspect-rates').onclick=()=>{const panel=$('method-details');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView()};
+ historyChoice.onchange=()=>{
+  revision++;panelGeneration++;prepared=null;
+  $('save-post').hidden=$('continue-post').hidden=true;
+  $('include-paid').checked=false;refreshComparison();render();showSlide(0);
+  if(platform)$('post-caption').value=captionForSelection();
+ };
+}
 function render(){const previousId=slides[selected]?.id;slides=makeSlides({...DATA,rankSnapshot:roastMode()?null:rankSnapshot},
- roastMode()?{...prefs,name:'Anonymous',hideMoney:true}:{...prefs,sharePaid:$('include-paid').checked?$('paid').valueAsNumber:null},ASSETS,CHOICES);$('filmstrip').replaceChildren();$('slides').replaceChildren();for(const [i,s] of slides.entries()){const button=document.createElement('button');button.setAttribute('aria-label',s.title);const thumb=document.createElement('div');thumb.innerHTML=s.svg;const text=document.createElement('span');text.textContent=(i+1)+' · '+s.title;button.append(thumb,text);button.onclick=()=>showSlide(i);$('filmstrip').append(button);const figure=document.createElement('figure');figure.innerHTML=s.svg;figure.dataset.slide=s.id;$('slides').append(figure);}$('filmstrip').style.gridTemplateColumns='repeat('+slides.length+',minmax(0,1fr))';selected=Math.max(0,slides.findIndex(s=>s.id===previousId));showSlide(selected);$('personal-preview').innerHTML=slides.find(s=>s.id==='certificate').svg;for(const [i,b] of [...$('avatars').children].entries()){b.setAttribute('aria-pressed',String(b.dataset.id===prefs.avatarId));b.hidden=!expandedCharacters&&i>=2&&b.dataset.id!=='neutral'&&b.dataset.id!==prefs.avatarId;}$('preferences').textContent=JSON.stringify(prefs).replace(/</g,'\\u003c');$('greeting').textContent=prefs.name?prefs.name+', the bill is in.':'The bill is in.';}
+ roastMode()?{...prefs,name:'Anonymous',hideMoney:true}:{...prefs,estimate:useEstimate(),sharePaid:$('include-paid').checked?$('paid').valueAsNumber:null},ASSETS,CHOICES);$('filmstrip').replaceChildren();$('slides').replaceChildren();for(const [i,s] of slides.entries()){const button=document.createElement('button');button.setAttribute('aria-label',s.title);const thumb=document.createElement('div');thumb.innerHTML=s.svg;const text=document.createElement('span');text.textContent=(i+1)+' · '+s.title;button.append(thumb,text);button.onclick=()=>showSlide(i);$('filmstrip').append(button);const figure=document.createElement('figure');figure.innerHTML=s.svg;figure.dataset.slide=s.id;$('slides').append(figure);}$('filmstrip').style.gridTemplateColumns='repeat('+slides.length+',minmax(0,1fr))';selected=Math.max(0,slides.findIndex(s=>s.id===previousId));showSlide(selected);$('personal-preview').innerHTML=slides.find(s=>s.id==='certificate').svg;for(const [i,b] of [...$('avatars').children].entries()){b.setAttribute('aria-pressed',String(b.dataset.id===prefs.avatarId));b.hidden=!expandedCharacters&&i>=2&&b.dataset.id!=='neutral'&&b.dataset.id!==prefs.avatarId;}$('preferences').textContent=JSON.stringify(prefs).replace(/</g,'\\u003c');$('greeting').textContent=prefs.name?prefs.name+', the bill is in.':'The bill is in.';}
 function persist(){revision++;prepared=null;$('continue-post').hidden=true;$('save-post').hidden=true;rankSnapshot=null;render();if(!RUNTIME.local){$('save-status').textContent='Save an offline copy to keep edits.';return Promise.resolve();}const next={...prefs};$('save-status').textContent='Saving…';saving=saving.catch(()=>{}).then(()=>local('/api/preferences',{name:next.name,avatarId:next.avatarId})).then(()=>$('save-status').textContent='Saved on this device.').catch(e=>{$('save-status').textContent='Not saved. '+e.message;throw e;});return saving;}
 for(const [i,choice] of CHOICES.entries()){const b=document.createElement('button');b.dataset.id=choice.id;if(i>=2&&choice.id!=='neutral')b.hidden=true;b.setAttribute('aria-label',choice.id==='neutral'?'Neutral prompt key':'Character '+(i+1));if(choice.file){const img=document.createElement('img');img.src=ASSETS[choice.file];img.alt='';b.append(img);}else b.textContent='>_';b.onclick=()=>{prefs.avatarId=choice.id;selected=slides.findIndex(s=>s.id==='certificate');persist().catch(()=>{});};$('avatars').append(b);}
-$('cost-total').textContent=apiAmount(DATA);$('cost-summary-label').textContent=apiLabel(DATA);$('cost-total').title=DATA.valuation;$('active-days').textContent=DATA.totals.activeDays.toLocaleString('en-US');$('more-characters').hidden=CHOICES.length<=3;let expandedCharacters=false;$('more-characters').onclick=()=>{expandedCharacters=!expandedCharacters;for(const [i,b] of [...$('avatars').children].entries())if(i>=2&&b.dataset.id!=='neutral')b.hidden=!expandedCharacters&&b.dataset.id!==prefs.avatarId;$('more-characters').textContent=expandedCharacters?'Fewer characters':'More characters';};
+$('cost-total').textContent=apiAmount(DATA);$('cost-summary-label').textContent=historyData?.additionalUsd>0?'Recorded API value':apiLabel(DATA);$('cost-total').title=DATA.valuation;$('active-days').textContent=DATA.totals.activeDays.toLocaleString('en-US');$('more-characters').hidden=CHOICES.length<=3;let expandedCharacters=false;$('more-characters').onclick=()=>{expandedCharacters=!expandedCharacters;for(const [i,b] of [...$('avatars').children].entries())if(i>=2&&b.dataset.id!=='neutral')b.hidden=!expandedCharacters&&b.dataset.id!==prefs.avatarId;$('more-characters').textContent=expandedCharacters?'Fewer characters':'More characters';};
 $('name').value=prefs.name;$('name').oninput=()=>{prefs.name=$('name').value;persist().catch(()=>{});};
 $('customise').onclick=()=>{shareTarget='certificate';showSlide(slides.findIndex(s=>s.id==='certificate'));$('personalize').showModal();};$('personal-done').onclick=async()=>{try{await saving;$('personalize').close();}catch(e){$('save-status').textContent=e.message;}};$('shuffle').onclick=()=>{const choices=CHOICES.filter(a=>a.id!==prefs.avatarId);if(choices.length){prefs.avatarId=choices[Math.floor(Math.random()*choices.length)].id;selected=slides.findIndex(s=>s.id==='certificate');persist().catch(()=>{});}};
 $('reset').onclick=()=>{prefs={name:'',avatarId:CHOICES.at(-1).id};$('name').value='';persist().catch(()=>{});};
@@ -46,7 +77,15 @@ $('html').onclick=async()=>{try{await saving;if(RUNTIME.local){const result=awai
 $('print').onclick=()=>window.print();
 $('tier-name').textContent=DATA.tier?.name||(DATA.totals.totalTokens?'Recorded usage':'No usage found');$('roast').textContent=DATA.tier?.roast||(DATA.totals.totalTokens?'Your tokens are counted. A complete priced record is needed for a title.':'No supported usage found on this computer. Check your retained Claude Code or Codex logs, then run TokenBill again.');
 $('scope').textContent=DATA.coverage.start?DATA.totals.totalTokens.toLocaleString('en-US')+' recorded tokens · '+DATA.coverage.start+' to '+DATA.coverage.end:'No dated usage found. Check the supported logs on this computer.';
-$('method').textContent=DATA.valuation+'. Pricing version: '+DATA.pricingVersion+'. Sources: '+(DATA.sources.map(s=>s.label).join(', ')||'none found')+'.';$('subscriptions').textContent=DATA.totals.subPaidUsd==null?'Actual subscription payments were not supplied.':usd(DATA.totals.subPaidUsd)+' subscription amount supplied by you; shown separately.';
+$('method').textContent=DATA.valuation+'. Pricing version: '+DATA.pricingVersion+'. Sources: '+(DATA.sources.map(s=>s.label).join(', ')||'none found')+'.';
+if(historyData){
+ const note=document.createElement('p');
+ note.textContent='Other computers or accounts? Use --include-home for another computer’s backup, --claude-dir or --codex-dir for other profiles, and --cursor-csv for Cursor. Only available records can be counted.';
+ if(historyData.available)note.textContent+=' Claude summary periods: '+historyData.windows.map(w=>w.start+' to '+w.end).join(', ')+'. The estimate assumes maximum overlap and five-minute cache writes.';
+ if(historyData.skipped)note.textContent+=' Skipped '+historyData.skipped+' summaries with missing, invalid or out-of-period data.';
+ if(historyData.unpricedTokens)note.textContent+=' Extra tokens without prices: '+historyData.unpricedTokens.toLocaleString('en-US')+'.';
+ $('issues').append(note);
+}
 for(const warning of DATA.warnings){const p=document.createElement('p');p.textContent=warning;$('warnings').append(p);}
 async function openPublish(){if(!RUNTIME.local){status('Rerun TokenBill in the terminal for optional public participation. Private downloads work here.');return;}$('publish').showModal();$('handle').value=prefs.name.replace(/[^a-zA-Z0-9._-]/g,'').slice(0,32)||'token-regular';$('publish-fields').textContent=DATA.totals.totalTokens.toLocaleString('en-US')+' recorded tokens · '+apiAmount(DATA)+' '+apiLabel(DATA).toLowerCase()+' · '+(DATA.coverage.start||'no coverage')+' to '+(DATA.coverage.end||'no coverage');try{const state=await local('/api/auth/status');publishingConfigured=state.configured;updatePublishAvailability();$('owned-entries').replaceChildren();for(const e of state.entries||[]){const o=document.createElement('option');o.value=e.id;o.textContent=e.year+' · '+e.scope;$('owned-entries').append(o);}$('owned-label').hidden=!state.entries?.length;$('delete-public').hidden=!state.entries?.length;$('recovery').hidden=!state.authenticated;if(state.destination){$('recover-link').href=state.destination+'/manage';$('recover-link').target='_blank';$('recover-link').rel='noopener noreferrer';$('recover-link').hidden=false;}$('publish-status').textContent=!state.configured?'Public service is not configured. Private exports work normally.':'Destination: '+state.destination+'. Nothing is published until you choose and confirm.';}catch(e){$('publish-status').textContent=e.message;}}
 $('entry-metric').onchange=updatePublishAvailability;$('share').onclick=openPublish;$('manage').onclick=openPublish;
@@ -92,8 +131,9 @@ $('roast-only').onchange=()=>{
  panelGeneration++;
  prepared=null;
  const active=roastMode();
+ if(active){$('include-paid').checked=false;historyChoice.checked=false;refreshComparison();}
  document.body.classList.toggle('anonymous',active);
- for(const selector of ['.intro','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
+ for(const selector of ['.intro','#break-panel','#activity-info','footer','#warnings','.share-choices','#more-formats','#filmstrip','#slide-nav','#customise','#reveal','#share-result','#print','#html']){
   const control=document.querySelector(selector);
   if(active){control.dataset.restoreHidden=String(control.hidden);control.hidden=true;}
   else control.hidden=control.dataset.restoreHidden==='true';
@@ -109,9 +149,30 @@ for(const source of DATA.sources){
  const amount=source.pricedCostUsd??source.costUsd;
  row.textContent=source.label+' · '+(amount==null||source.unpricedTokens>=source.totalTokens?'Unpriced':usd(amount)+' at API rates')+
   (source.unpricedTokens?' · '+source.unpricedTokens.toLocaleString('en-US')+' unpriced tokens':'');
+ if(source.firstDay)row.append(' · '+source.firstDay+' to '+source.lastDay+' · '+source.activeDays+' active days');
+ const file=source.provider==='claude'?'brands/claude-code.png':source.provider==='codex'?'brands/codex.png':null;
+ if(file&&ASSETS[file]){
+  const icon=new Image(24,24);icon.alt='';icon.src=ASSETS[file];row.prepend(icon);
+ }
  $('cost-lines').append(row);
 }
 if(provisional)document.querySelector('.eyebrow').textContent='Provisional title · priced usage';
+for(const a of DATA.activity||[]){
+ const row=document.createElement('p');
+ row.textContent=(a.tool==='claude'?'Claude Code':'Codex')+' · '+a.days+(a.days===1?' activity day · ':' activity days · ')+a.weekends+(a.weekends===1?' weekend day · ':' weekend days · ')+a.longest+'-day streak';
+ if(a.inputDays)row.textContent+=' · '+a.inputDays+(a.inputDays===1?' day with inputs · ':' days with inputs · ')+a.lateDays+' with inputs before 5 am';
+ if(a.estimatedMinutes>=60)row.textContent+=' · about '+Math.round(a.estimatedMinutes/60)+(a.estimatedMinutes<90?' hour':' hours')+' between nearby inputs';
+ $('activity-lines').append(row);
+ $('activity-info').hidden=false;
+}
+if(!DATA.totals.totalTokens){
+ $('greeting').textContent='No dated usage found';
+ $('cost-total').textContent='—';
+ $('cost-summary-label').textContent='No priced requests';
+ $('stage-label').textContent='Check your sources';
+ $('warnings').append('Run --dry-run to check folders. Try --include-home for another computer, --claude-dir or --codex-dir for a profile, or --cursor-csv for Cursor. ');
+ if(historyData?.additionalUsd>0)$('warnings').append('Summary-only estimate: '+exactUsd(historyData.estimatedUsd)+'. No dated requests to verify it. ');
+}
 const t=DATA.totals;
 if(DATA.warnings.length){
  $('issues').append(...$('warnings').children);
@@ -121,22 +182,76 @@ if(DATA.warnings.length){
  $('issues').append(details);
  const link=document.createElement('button');link.className='text-action';
  link.textContent='See details ↗';link.onclick=()=>{$('method-details').open=true;$('method-details').scrollIntoView()};
- $('warnings').append('Partial history. '+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
+ $('warnings').append('Partial history. '+(quality.claudeSummaryGapDays?quality.claudeSummaryGapDays+' Claude activity dates lack matching request logs. ':'')+(t.totalTokens?(t.unpricedTokens>0&&t.unpricedTokens/t.totalTokens<0.00005?'<100':(100*(1-t.unpricedTokens/t.totalTokens)).toFixed(2))+'% of recorded tokens priced. ':'No priced records. '),link);
 }
+const missing=(DATA.topModels||[]).filter(m=>m.unpricedTokens>0).sort((a,b)=>b.unpricedTokens-a.unpricedTokens);
+if(missing.length){
+ const details=document.createElement('details'),summary=document.createElement('summary');
+ summary.textContent='Excluded from the price · '+missing.length+' model labels';
+ details.append(summary);
+ for(const m of missing){
+  const line=document.createElement('p');
+  line.textContent=m.model+' · '+m.unpricedTokens.toLocaleString('en-US')+' unpriced tokens';
+  details.append(line);
+ }
+ $('cost-lines').append(details);
+}
+if(AUDIT.length){
+ $('price-audit').hidden=false;
+ for(const values of AUDIT.sort((a,b)=>b[5]-a[5])){
+  const row=$('audit-lines').insertRow();
+  values.forEach((v,i)=>{row.insertCell().textContent=i===5?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6}):i===3?v.toLocaleString('en-US'):String(v)});
+ }
+}
+$('audit-source').textContent='Source scope · '+(DATA.usageQuality?.scope||'retained records')+'. Dates use UTC. Rates · '+DATA.pricingVersion+'.';
+const billMonth=$('bill-month'),paidInput=$('paid'),consent=$('include-paid');
+let monthlyMode=false;
+let reportPayment=t.subPaidUsd??'';
+const monthEdits=new Map();
+const monthPayment=()=>monthEdits.get(billMonth.value)??DATA.planSummary?.months?.[billMonth.value]??t.subMonthly??'';
+if(DATA.planSummary)$('plan-note').textContent=DATA.planSummary.count+' payment periods entered. Monthly amounts include all overlapping plans. Review any direct API use before comparing.';
+billMonth.min=DATA.year+'-01';
+billMonth.max=DATA.coverage.asOf?.startsWith(DATA.year+'-')?DATA.coverage.asOf.slice(0,7):DATA.year+'-12';
+billMonth.value=DATA.coverage.end?.slice(0,7)||billMonth.max;
 function refreshComparison(){
- const field=$('paid'),n=field.valueAsNumber,option=$('include-paid');
- option.disabled=!field.validity.valid||!Number.isFinite(n)||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
- if(option.disabled)option.checked=false;
- const cents=Math.round(t.apiCostUsd*100)-Math.round(n*100);
- $('subscriptions').textContent=option.disabled?'':(cents===0?'Same total':(DATA.quality.complete?'API total':'Priced portion')+' is $'+(Math.abs(cents)/100).toLocaleString('en-US',{minimumFractionDigits:2})+(cents>0?' higher':' lower'))+(cents===0?'.':' than the entered payment.');
- revision++;prepared=null;panelGeneration++;
- $('continue-post').hidden=$('save-post').hidden=true;
- render();
+ const amount=paidInput.valueAsNumber,month=monthlyMode?billMonth.value:'';
+ const invalidMonth=monthlyMode&&(!month||!billMonth.validity.valid);
+ const r=breakEven(DATA,invalidMonth||!paidInput.validity.valid?NaN:amount,month);
+ const valid=['free','below','reached'].includes(r.state);
+ consent.disabled=useEstimate()||monthlyMode||!valid||!Number.isFinite(t.apiCostUsd)||t.totalTokens<=t.unpricedTokens;
+ if(consent.disabled)consent.checked=false;
+ $('paid-permission').hidden=monthlyMode;
+ const fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+ const date=r.day?new Date(r.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'';
+ const text={free:'Free plan. There is no paid threshold.',empty:'No recorded usage for these dates.',unpriced:'No priced records for these dates.',invalid:invalidMonth?'Choose a month in this report year.':'Enter a nonnegative amount in dollars and cents.',
+ reached:r.partial?'Priced usage reached your payment by '+date+'.':'Break-even on '+date+'.',
+ below:r.partial?'Priced records alone did not reach your payment.':'API cost stayed below your payment.'};
+ const delta=r.total-amount;
+ const gap=delta===0?' Exactly equal.':' '+(Math.abs(delta)<.01?'Less than 1¢':fmt(Math.abs(delta)))+(delta>0?' above':' below')+' the entered payment.';
+ $('subscriptions').textContent=(paidInput.value===''&&!invalidMonth&&!paidInput.validity.badInput?'':text[r.state])+
+  (r.total!=null?' '+fmt(r.total)+' at API rates.'+gap+(r.partial?' Partial coverage.'+(r.day?' The exact date is uncertain.':''):''):'');
+ if(consent.checked||slides.some(s=>s.id==='comparison')){
+  revision++;prepared=null;panelGeneration++;
+  $('continue-post').hidden=$('save-post').hidden=true;
+  render();
+ }
 }
-$('include-paid').checked=false;
-$('include-paid').onchange=refreshComparison;
-$('paid').oninput=refreshComparison;
-if(t.subPaidUsd!=null){$('paid').value=t.subPaidUsd;refreshComparison()}
+function changePeriod(monthly){
+ monthlyMode=monthly;
+ $('whole').setAttribute('aria-pressed',String(!monthly));
+ $('monthly').setAttribute('aria-pressed',String(monthly));
+ $('month-row').hidden=!monthly;
+ $('paid-label').textContent=monthly?'Paid that month ($)':'Total paid for this report ($)';
+ paidInput.value=monthly?monthPayment():reportPayment;
+ consent.checked=false;
+ refreshComparison();
+}
+$('whole').onclick=()=>changePeriod(false);
+$('monthly').onclick=()=>changePeriod(true);
+consent.onchange=refreshComparison;
+paidInput.oninput=()=>{if(monthlyMode)monthEdits.set(billMonth.value,paidInput.value);else reportPayment=paidInput.value;consent.checked=false;refreshComparison()};
+billMonth.oninput=()=>{paidInput.value=monthPayment();consent.checked=false;refreshComparison()};
+changePeriod(false);
 const movieType='video/mp4;codecs=avc1.420028';
 $('movie').hidden=!globalThis.MediaRecorder?.isTypeSupported(movieType)||!HTMLCanvasElement.prototype.captureStream||!hasTitle;
 $('movie').onclick=async()=>{
@@ -145,14 +260,28 @@ $('movie').onclick=async()=>{
  let stream,rec;
  try{
   button.disabled=true;button.textContent='Preparing video…';
-  const frames=await Promise.all(slides.map(slideCanvas));
-  const pendingBill=await slideCanvas({...slides[0],svg:slides[0].svg.replace('<g id="printed-total">','<g opacity="0">')});
+  const reel=slides.slice();
+  const frames=await Promise.all(reel.map(slideCanvas));
+  // Hide only the parts that will be drawn separately. PDF and PNG stay static.
+  const plates=await Promise.all(reel.map(async(slide,i)=>{
+   const svg=slide.svg.replaceAll('data-motion=', 'opacity="0" data-motion=')
+    .replace('<g id="printed-total">','<g opacity="0">');
+   if(svg===slide.svg)return frames[i];
+   const image=await slideCanvas({svg});
+   const plate=document.createElement('canvas');
+   plate.width=1080;plate.height=1350;
+   plate.getContext('2d').drawImage(image,0,0,1080,1350);
+   image.width=0;
+   return plate;
+  }));
+  const stamps=reel.map(s=>s.svg.split('data-motion="stamp"').length-1);
+  const mark=new Image();mark.src=ASSETS['tokenbill-mark.svg'];await mark.decode();
   const backs=frames.map(f=>{
     const b=document.createElement('canvas');b.width=270;b.height=480;
     const ctx=b.getContext('2d');ctx.filter='blur(12px)';ctx.drawImage(f,-90,-30,450,550);
     ctx.fillStyle='rgba(10,22,17,.62)';ctx.fillRect(0,0,270,480);return b;
   });
-  const duration=slides.map(s=>({bill:4700,comparison:3600,menu:2300,peak:2600,cache:2200,certificate:4100,'get-yours':2300})[s.id]);
+  const duration=reel.map(s=>({bill:3500,comparison:3600,menu:3200,activity:3600,peak:3100,cache:2900,certificate:4100,'get-yours':2300})[s.id]);
   const total=duration.reduce((a,b)=>a+b,0);
   const c=document.createElement('canvas');c.width=1080;c.height=1920;
   const g=c.getContext('2d'),chunks=[];
@@ -163,13 +292,13 @@ $('movie').onclick=async()=>{
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>x*x*(3-2*x);
   function paint(i,p){
-    const id=slides[i].id;
+    const id=reel[i].id;
     g.drawImage(backs[i],0,0,1080,1920);
     g.save();g.translate(540,950);
     const zoom=.94+.055*ease(p);
     g.scale(zoom,zoom);g.rotate((i%2?1:-1)*.025*(1-p));
     if(id==='bill'){
-     const feed=ease(clamp(p/.42));
+     const feed=ease(clamp(p/.30));
      const metal=g.createLinearGradient(0,-744,0,-650);
      metal.addColorStop(0,'#f3efe3');metal.addColorStop(.6,'#aea99c');metal.addColorStop(1,'#655f53');
      g.fillStyle=metal;g.beginPath();g.roundRect(-460,-750,920,112,30);g.fill();
@@ -182,12 +311,43 @@ $('movie').onclick=async()=>{
      g.lineTo(342,631);g.lineTo(-293,650);g.closePath();g.clip();
     }
     g.shadowColor='#080c09aa';g.shadowBlur=44;g.shadowOffsetY=25;
-    if(id==='bill'&&p<.52){
-     g.drawImage(pendingBill,-540,-675,1080,1350);
-     g.globalAlpha*=ease(clamp((p-.42)/.10));
-    }
-    g.drawImage(frames[i],-540,-675,1080,1350);
+    g.drawImage(plates[i],-540,-675,1080,1350);
     g.shadowColor='transparent';
+    // Match SVG artwork coordinates in the 4:5 export.
+    g.save();g.translate(-540,-675);g.scale(1080/1122,1350/1402);
+    function reveal(x,y,w,h,scale=1){
+     g.save();g.translate(x+w/2,y+h/2);g.scale(scale,scale);
+     g.drawImage(frames[i],x*2160/1122,y*2700/1402,w*2160/1122,h*2700/1402,-w/2,-h/2,w,h);
+     g.restore();
+    }
+    if(id==='bill'){
+     const ink=ease(clamp((p-.30)/.09));
+     if(ink>0)reveal(250,545,640*ink,202);
+    }else if(id==='menu'){
+     const arc=ease(clamp((p-.12)/.32))*Math.PI*2;
+     g.translate(340,750);g.rotate(-8*Math.PI/180);
+     g.lineCap='round';g.lineWidth=5;g.strokeStyle='#ae4520';
+     g.beginPath();g.ellipse(0,0,155,94,0,-1.3,arc-1.3);g.stroke();
+    }else if(id==='peak'){
+     const hit=clamp((p-.18)/.12);
+     if(hit>0){
+      g.globalAlpha*=Math.min(1,hit*3);
+      reveal(264,878,594,128,1+.32*(1-hit)**3-.06*Math.sin(Math.PI*hit));
+     }
+    }else if(id==='cache'){
+     for(let k=0;k<stamps[i];k++){
+      const hit=clamp((p-.05-k*.05)/.12);
+      if(!hit)break;
+      g.save();g.translate(313+k%5*124,765+Math.floor(k/5)*135);
+      const size=1+.8*(1-hit)**3-.14*Math.sin(Math.PI*hit);
+      g.scale(size,size);g.globalAlpha*=Math.min(1,hit*2);
+      g.drawImage(mark,-36,-18,72,36);g.restore();
+     }
+    }else if(id==='certificate'){
+     const width=810*ease(clamp((p-.18)/.22));
+     if(width>0)reveal(156,730,width,112);
+    }
+    g.restore();
     if(id==='certificate'){
       const x=-900+2200*p;
       const shine=g.createLinearGradient(x-200,0,x+200,-120);
@@ -196,7 +356,7 @@ $('movie').onclick=async()=>{
     }
     g.restore();
     g.fillStyle='#fffaf1';g.font='500 47px Host';g.textAlign='center';
-    const title={bill:'What if I paid API rates?',comparison:'My subscription vs. API pricing',menu:'Where it went',peak:'One very expensive day',cache:'On repeat',certificate:'My official roast','get-yours':'Your turn.'};
+    const title={bill:'What if I paid API rates?',comparison:'My subscription vs. API pricing',menu:'Where it went',activity:'Time together',peak:'One very expensive day',cache:'On repeat',certificate:'My official roast','get-yours':'Your turn.'};
     g.fillText(title[id],540,185,940);
     for(let k=0;k<frames.length;k++){g.fillStyle='#ffffff55';const w=830/frames.length,x=125+k*w;g.fillRect(x,1734,w-10,6);g.fillStyle='#fffaf1';g.fillRect(x,1734,(w-10)*(k<i?1:k===i?p:0),6)}
   }
@@ -206,12 +366,23 @@ $('movie').onclick=async()=>{
    let t=elapsed,i=0;while(i<duration.length-1&&t>=duration[i])t-=duration[i++];
    const p=clamp(t/duration[i]),a=ease(clamp((t-duration[i]+470)/470));
    if(a>0&&i<frames.length-1){
-    paint(i+1,0);g.save();
-    if(slides[i+1].id==='certificate'){
-     g.beginPath();g.rect(0,0,1080,1920);g.moveTo(540+1120*a,960);g.arc(540,960,1120*a,0,2*Math.PI,true);g.clip('evenodd');
-     paint(i,p);g.strokeStyle='#ff8c43';g.lineWidth=12;g.beginPath();g.arc(540,960,1120*a,0,2*Math.PI);g.stroke();
+    g.save();
+    if(reel[i+1].id==='certificate'){
+     // The final punched sun rises from its own position on the refill card.
+     paint(i,p);
+     const last=stamps[i]-1;
+     const x=last<0?540:540+(313+last%5*124-561)*.95;
+     const y=last<0?960:950+(783+Math.floor(last/5)*135-701)*.95;
+     const horizon=y+(1930-y)*a;
+     const radius=34+2090*a;
+     g.drawImage(mark,x-radius,horizon-radius,2*radius,radius);
+     if(a>.16){
+      g.globalAlpha=ease((a-.16)/.84);
+      g.beginPath();g.arc(x,horizon,radius,Math.PI,2*Math.PI);g.closePath();g.clip();
+      paint(i+1,0);
+     }
     }else{
-     const dir=i%2?1:-1;g.translate(dir*1340*a,-210*a);g.rotate(dir*.16*a);paint(i,p);
+     paint(i+1,0);const dir=i%2?1:-1;g.translate(dir*1340*a,-210*a);g.rotate(dir*.16*a);paint(i,p);
      const x=dir<0?1080:0;const grad=g.createLinearGradient(x,0,x+dir*165,0);grad.addColorStop(0,'#fff9ecbb');grad.addColorStop(.28,'#100d0b44');grad.addColorStop(1,'#00000000');g.fillStyle=grad;g.fillRect(0,0,1080,1920);
     }g.restore();
    }else paint(i,p);
@@ -229,5 +400,6 @@ function captionForSelection(){
  if(DATA.tier&&(roastMode()||(prefs.hideMoney&&shareTarget==='certificate'))){
   return (DATA.provisionalTier?'Provisional title · ':'')+DATA.tier.name+' · '+DATA.tier.roast+'\nWhat did you get?\nhttps://postmodel.ai/tokenbill';
  }
+ if(useEstimate())return 'What would my '+DATA.year+' AI usage have cost at API rates? About '+usd(historyData.estimatedUsd)+'.\n\n'+exactUsd(DATA.totals.apiCostUsd)+' comes from recorded requests. TokenBill estimated another '+exactUsd(historyData.additionalUsd)+' from Claude summaries. My subscription was billed separately.\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
  return reportCaption(DATA);
 }

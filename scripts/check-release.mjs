@@ -1,0 +1,24 @@
+import {PRICING_VERSION} from '../src/rates.mjs';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const page=readFileSync('web/index.html','utf8');
+const readme=readFileSync('README.md','utf8');
+const command=page.match(/<code id="install">([^<]+)<\/code>/)[1];
+const revision=command.match(/tar.gz\/([a-f0-9]{40}) /)[1];
+assert(readme.includes(command)&&readme.includes('git checkout '+revision));
+assert(page.includes('/blob/'+revision+'/src/rates.mjs'));
+if(process.argv.includes('--live')){
+ const get=async path=>{
+  const res=await fetch('https://www.postmodel.ai/tokenbill'+path,{signal:AbortSignal.timeout(15000)});
+  assert(res.ok,'HTTP '+res.status+' for '+path);return res;
+ };
+ const live=await (await get('')).text();
+ const enabled=(await (await get('/healthz')).json()).configured;
+ if(enabled){
+  const board=await (await get('/api/leaderboard?year='+new Date().getUTCFullYear()+'&scope=personal&metric=api-value')).json();
+  assert.equal(board.pricingVersion,PRICING_VERSION,'Deploy matching board pricing before announcing');
+  assert(Array.isArray(board.entries));
+ }
+ assert(live.includes(command),'Live installer differs from staged command');
+}
+console.log('Install links match '+revision+' · '+PRICING_VERSION);

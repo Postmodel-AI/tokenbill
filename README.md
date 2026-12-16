@@ -2,12 +2,21 @@
 
 Your recorded AI usage, served as a restaurant bill and a certificate worth sharing. Open source. Private by default.
 
+## What the scanner finds
+
+The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares follow the selected total. Daily costs, rankings and break-even use recorded requests. [Activity days and interaction estimates](TOOL-GUIDE.md#what-counts-as-time-together) use separate local evidence. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
+
+For a second Mac or backup, add `--include-home /path/to/other/home`. Add alternate profiles with `--claude-dir` or `--codex-dir` and Cursor exports with `--cursor-csv`. TokenBill cannot see accounts on other machines automatically or recover deleted records without another source.
+
+
+See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CLI and API imports.
+
 ## Run it yourself
 
-Use Node.js 18+ with npm. Paste this single command into Terminal or PowerShell on the computer that has your logs.
+Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ba072a813c5046d65dd5032b367d68413c101ea6 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/1a206d7bb95d65438262f6c98f972b008af067b0 -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -17,7 +26,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout ba072a813c5046d65dd5032b367d68413c101ea6
+git checkout 1a206d7bb95d65438262f6c98f972b008af067b0
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -25,6 +34,19 @@ node bin/tokenbill.mjs
 The command reads supported logs on **this computer**, counts the recorded tokens, saves `~/tokenbill-YEAR.html` and opens your result in your default browser. Keep the terminal running while using the local preview. Ctrl+C closes it; it also expires after 15 idle minutes. No account is needed to see, customize or export your result.
 
 The bare npm package named tokenbill belongs to another project. Use the GitHub checkout above.
+
+### Using two computers
+
+Mount your other home folder or a backup containing your own `.claude/projects` or `.codex/sessions` on this computer. Use a private, trusted mount. TokenBill reads the logs through that mount, including files that can contain conversations. It does not sign in to a remote computer or upload your prompts.
+
+From the checkout, replace the example path with the mounted home. First check the file counts, then run the scan.
+
+```sh
+node bin/tokenbill.mjs --include-home "/Volumes/My Mac/Users/me" --dry-run
+node bin/tokenbill.mjs --include-home "/Volumes/My Mac/Users/me"
+```
+
+The scanner reconciles the two sets of request and session records before calculating one total. Adding two finished reports can count synced sessions twice. A summary cache alone cannot replace missing request logs. Use the same ID format on both sides. Do not mix hashed IDs with original logs.
 
 If older Codex sessions disappear, include your own backup with `node bin/tokenbill.mjs --codex-archive /path/to/sessions`. Use the same account. The scanner reconciles overlapping records before pricing. Only retained records can be counted. A provisional title never qualifies for the dollar ranking.
 
@@ -49,7 +71,7 @@ Offline report edits can be retained using Save offline report. The live preview
 
 ## Real usage and calculated value
 
-- Claude Code: dated assistant records under `~/.claude/projects/**/*.jsonl`, deduplicated by request/message identity and streaming snapshots.
+- Claude Code: dated assistant records in the projects folders of `~/.claude`, `~/.claude-api` and `~/.claude_api`, deduplicated by request/message identity and streaming snapshots.
 - Codex: response-level usage, or conservative legacy cumulative deltas, under `~/.codex/sessions` and `~/.codex/archived_sessions`. Input/cache/output categories stay separate; reasoning already included in output is not counted twice. Native records missing a model use explicit matching thread/turn metadata only. Ambiguous identities stay unpriced. Legacy prefixes are included only after category-by-category reconciliation against a native checkpoint.
 - The selected calendar year uses UTC dates. Previous-year baselines, copied histories, fork replay and counter resets have regression coverage. Undated/inconsistent records produce visible warnings.
 - Recorded totals cover retained supported logs, not deleted history, all devices, browser subscriptions or every AI provider. “Consistent” is not a guarantee of complete account history.
@@ -59,7 +81,7 @@ Offline report edits can be retained using Save offline report. The live preview
 
 ## Privacy
 
-The parser reads local JSONL files that may contain conversations to extract counters. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
+The parser reads local JSON, JSONL, CSV and SQLite records that may contain conversations to extract counters and input timestamps. It checks Claude history and activity summaries for additional dates. Prompt text is excluded from reports and submissions. Private scanning/customization/export makes no application-level uploads, downloads no remote assets and needs no account. Installing npm dependencies itself uses the network.
 
 The local preview binds only to `127.0.0.1`, requires a random access token and checks host/origin for mutations. Its private URL is not a share link. Exported reports contain neither the live preview token nor publication credentials. On POSIX, reports/preferences use owner-only files; publication credentials live separately in an owner-only, destination-specific auth store. Credentials are not encrypted at rest; Windows ACL behavior still needs platform testing. Do not copy the auth store into a public report or repository.
 
@@ -107,3 +129,5 @@ The bill and certificate lead with API-equivalent cost in USD; token totals are 
 `npm run build:web` prepares a fixed allowlist of public files. `vercel.json` sends requests to a Node function using the same tested app as `node web/server.mjs`; backend files and environment files are never copied into static output. Function assets include the original font and certificate artwork. `/healthz` reports process availability and whether required configuration is present; it does not prove a database/auth round-trip. Configure the dedicated Supabase target before treating the leaderboard as live. See `RELEASE.md`.
 
 CI checks declared Node18/20/22/24 on Linux/macOS, plus Windows CLI/export smoke on22/24. Windows smoke does not certify publication credential ACLs; Windows public participation remains experimental until those checks are completed. A configured workflow is not evidence that CI has run.
+
+For several accounts, use the [profile and subscription guide](TOOL-GUIDE.md#several-accounts-profiles-or-computers). The preview supports repeated --claude-dir, --codex-dir, --include-home and --plan options. Model usage comes from retained requests. Subscription amounts come from you.

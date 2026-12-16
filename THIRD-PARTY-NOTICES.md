@@ -11,3 +11,7 @@
 Rejected: fflate 0.8.2 had a reported OSV vulnerability; 0.8.4 was below the minimum release-age threshold. Neither was installed. No custom ZIP/PDF encoder or custom public-claim-token system was introduced.
 
 Keep this notice, package license files and the font OFL when redistributing. The project remains MIT; individual third-party licenses still apply.
+
+## Local usage readers
+
+The additional readers use Node built-ins (fs, readline, crypto and node:sqlite). No new installer, executable or network client is needed. The public [Tokscale session readers](https://github.com/junhoyeo/tokscale/tree/main/crates/tokscale-core/src/sessions) were consulted for format conventions. TokenBill implements its own readers to retain the existing pricing, validation and privacy rules. No third-party parser code is bundled.
