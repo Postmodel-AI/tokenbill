@@ -2,8 +2,8 @@
 <div class="intro">
 <h1>What would your AI usage cost <span>at API prices?</span></h1>
 <p>Get a receipt for Claude Code and Codex sessions saved on your computer.</p>
-<div class="hero-actions"><button class="primary" id="sample-open" aria-haspopup="dialog">Try a sample bill</button><a href="#start">Run it locally</a></div>
-<p class="quiet">No install for the demo. Claude.ai and ChatGPT chats aren’t included.</p></div>
+<div class="hero-actions"><a class="primary" id="get-bill" href="#start">Get my TokenBill</a><button id="sample-open" aria-haspopup="dialog">Try a sample bill</button></div>
+<p class="quiet">No account needed. Claude.ai and ChatGPT chats aren’t included.</p></div>
 <div class="sample">
 <div class="printer" aria-hidden="true"></div><div class="feed"><div class="ticket" id="ticket">
 <div class="brand"><img src="/assets/tokenbill-mark.svg" width="30" alt=""> TokenBill</div>
@@ -28,10 +28,10 @@
 <div class="sample-actions"><button id="sample-back">Back</button><button class="primary" id="sample-next">Next slide</button></div>
 <button id="sample-jump">Skip to the certificate</button>
 </div></div></dialog>
-<section class="start" id="start"><div><h2>Run it on your computer</h2>
+<section class="start" id="start" tabindex="-1"><div><h2>Run it on your computer</h2>
 <p>Claude Code and Codex logs are detected automatically. Cursor needs a usage CSV. If you only use Claude.ai or ChatGPT in a browser, skip the download.</p>
 <p>Your logs can contain conversations. TokenBill reads them locally. The private scan sends no prompts or logs to Postmodel.</p>
-<p class="proof"><a href="https://github.com/snoopydoppy/tokenbill/tree/ef7acfb94013cefd1f509b09cb7447779d89cfe3">Inspect the code</a> · <a href="https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.1">Verify files</a></p>
+<p class="proof"><a href="https://github.com/snoopydoppy/tokenbill/tree/ef7acfb94013cefd1f509b09cb7447779d89cfe3">Inspect the code</a> · <a href="https://github.com/snoopydoppy/tokenbill/releases/tag/v0.9.0">Verify files</a></p>
 <div class="handoff"><p>Save this link for your computer.</p><a id="desktop-url" href="https://postmodel.ai/tokenbill">https://postmodel.ai/tokenbill</a> <button type="button" id="copy-url">Copy link</button></div></div>
 <div class="controls"><div class="command"><strong>Terminal or PowerShell</strong><button id="copy-install" type="button">Copy command</button><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ef7acfb94013cefd1f509b09cb7447779d89cfe3 -- tokenbill</code></div>
 <p class="requirements">Requires Node.js 18+ and npm. Use Node.js 24+ for compressed logs.</p>
