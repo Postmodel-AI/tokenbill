@@ -57,7 +57,7 @@ function updateShare(){
   $('share-help').textContent='Only your character, year, title and joke. Your title still hints at your usage tier.';
   return;
  }
-for(const b of document.querySelectorAll('[data-share]'))b.setAttribute('aria-pressed',String(b.dataset.share===shareTarget));$('download').textContent=shareTarget==='bestof'?'Download bill + certificate · PDF ↓':shareTarget==='carousel'?'Download carousel · PDF ↓':'Download '+shareTarget+' · PNG ↓';$('share-help').textContent=shareTarget==='bestof'?'Two pages. Your bill and your title.':shareTarget==='carousel'?slides.length+' slides, including your bill and certificate.':'One image. '+(shareTarget==='bill'?(useEstimate()?'Recorded costs and the estimated gap.':'Your recorded usage, itemised.'):'Your name, character and earned title.');}
+for(const b of document.querySelectorAll('[data-share]'))b.setAttribute('aria-pressed',String(b.dataset.share===shareTarget));$('download').textContent=shareTarget==='bestof'?'Download bill + certificate · PDF ↓':shareTarget==='carousel'?'Download carousel · PDF ↓':'Download '+shareTarget+' · PNG ↓';$('share-help').textContent=shareTarget==='bestof'?'Two pages. Your bill and your title.':shareTarget==='carousel'?slides.length+' slides, including your bill and certificate.':'One image. '+(shareTarget==='bill'?(useEstimate()?'Estimated API cost by tool.':'Your recorded usage, itemised.'):'Your name, character and earned title.');}
 for(const b of document.querySelectorAll('[data-share]'))b.onclick=()=>{shareTarget=b.dataset.share;if(shareTarget==='bestof')updateShare();else if(shareTarget!=='carousel')showSlide(slides.findIndex(s=>s.id===shareTarget));else updateShare();};
 async function exportFile(format,target){
  if(roastMode()&&(format!=='png'||target!=='certificate'))return;
@@ -334,7 +334,7 @@ $('movie').onclick=async()=>{
     }
     if(id==='bill'){
      const ink=ease(clamp((p-.30)/.09));
-     if(ink>0)reveal(250,545,640*ink,202);
+     if(ink>0)reveal(250,545,640*ink,292);
     }else if(id==='menu'){
      const arc=ease(clamp((p-.12)/.32))*Math.PI*2;
      g.translate(340,750);g.rotate(-8*Math.PI/180);
@@ -412,6 +412,6 @@ function captionForSelection(){
  if(DATA.tier&&(roastMode()||(prefs.hideMoney&&shareTarget==='certificate'))){
   return (DATA.provisionalTier?'Provisional title · ':'')+DATA.tier.name+' · '+DATA.tier.roast+'\nWhat did you get?\nhttps://postmodel.ai/tokenbill';
  }
- if(useEstimate())return 'What would my '+DATA.year+' AI usage have cost at API rates? About '+usd(historyData.estimatedUsd)+'.\n\n'+exactUsd(DATA.totals.apiCostUsd)+' comes from recorded requests. TokenBill estimated another '+exactUsd(historyData.additionalUsd)+' from Claude summaries. My subscription was billed separately.\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
+ if(useEstimate())return 'At API rates, my '+DATA.year+' AI usage would have cost about '+usd(historyData.estimatedUsd)+'.\n\nThat’s an estimate from my usage logs and Claude summaries. My subscriptions were billed separately.\n\nWhat would yours cost? https://postmodel.ai/tokenbill';
  return reportCaption(DATA);
 }

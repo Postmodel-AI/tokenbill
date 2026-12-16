@@ -11,7 +11,7 @@ The **Try a sample bill** button shows a fictional month for Alex. No installati
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.8.0.tgz`. On Linux, use `sha256sum tokenbill-0.8.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.8.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.8.1.tgz`. On Linux, use `sha256sum tokenbill-0.8.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.8.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -42,7 +42,7 @@ See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CL
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/0841b881a3199a6cf376c0c5ac60f691deb03996 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/ef7acfb94013cefd1f509b09cb7447779d89cfe3 -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -52,7 +52,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/snoopydoppy/tokenbill.git
 cd tokenbill
-git checkout 0841b881a3199a6cf376c0c5ac60f691deb03996
+git checkout ef7acfb94013cefd1f509b09cb7447779d89cfe3
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```

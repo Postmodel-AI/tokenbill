@@ -29,26 +29,50 @@ export function makeSlides(data,prefs,assets,choices){
  const itemMoney=n=>sourceRows.length===3&&n>=1?n.toLocaleString('en-US',{style:'currency',currency:'USD'}):usd(n);
  const receiptTotal=estimate?cost:sourceRows.length===3&&cost.startsWith('$')?itemMoney(data.totals.apiCostUsd):cost;
  let receipt=brandAt(58,156,46)+T(642,156,data.year,35,500,'end')+T(58,228,data.demo?'Sample bill · '+coverage:coverage,26);
- receipt+=T(58,366,'My AI bill',84,600)+T(58,448,'at API rates',84,600);
- receipt+='<g id="printed-total">'+T(58,630,receiptTotal,fit(receiptTotal,148),600,'start','#a33a0a')+'</g>'+T(58,698,label,36,500);
- receipt+=T(58,752,estimate?'Subscription billed separately':complete?'Subscription billed separately':'Incomplete logs and pricing',30);
- receipt+=line(809,58,642);
  if(estimate){
-  for(const [i,title,amount] of [[0,'Recorded',t.apiCostUsd],[1,'Estimated gap',estimate.additionalUsd]]){
-   const y=876+i*78,price=amount.toLocaleString('en-US',{style:'currency',currency:'USD'});
-   receipt+=T(58,y,title,36,500)+T(642,y,price,Math.min(38,300/(price.length*.58)),500,'end');
+  const tools=data.sources.map(r=>({label:r.label,value:(r.pricedCostUsd??r.costUsd??0)}));
+  let claude=tools.find(r=>r.label==='Claude Code');
+  if(!claude){claude={label:'Claude Code',value:0};tools.push(claude);}
+  claude.value+=estimate.additionalUsd;
+  tools.sort((a,b)=>b.value-a.value);
+  if(tools.length>3){
+   const others=tools.splice(2);
+   tools.push({label:'Other tools',value:others.reduce((n,r)=>n+r.value,0)});
   }
- }else sourceRows.forEach((source,i)=>{
-  const amount=source.costUsd??source.pricedCostUsd;
-  const icon=source.label==='Claude Code'?'brands/claude-code.png':source.label==='Codex'?'brands/codex.png':null;
-  const y=sourceRows.length===3?854+i*51:880+i*62;
-  if(icon&&assets[icon])receipt+=I(icon,58,y-35,44,44);
-  receipt+=T(icon&&assets[icon]||sourceRows.length===3?116:58,y,source.label,36,500)+T(642,y,amount>0?itemMoney(amount):source.costUsd===0?'$0':'Unpriced',36,500,'end');
- });
- receipt+=line(993,58,642);
- if(estimate)receipt+=T(58,1038,'Gap estimated from Claude summaries',28)+T(58,1080,t.unpricedTokens?short(t.unpricedTokens)+' tokens excluded from pricing':'Subscription charges excluded',28);
- else receipt+=T(58,1056,t.activeDays+' request days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
- receipt+=T(58,1196,prefs.keepSubscription||t.subPaidUsd>0?'I’m keeping my subscription.':'Can we split this with the bots?',32,500)+logo(58,1240,170);
+  receipt+=line(265,58,642);
+  tools.forEach(({label,value},i)=>{
+   const y=330+i*65,icon={'Claude Code':'brands/claude-code.png',Codex:'brands/codex.png'}[label];
+   if(icon)receipt+=I(icon,58,y-36,44,44);
+   const price=value.toLocaleString('en-US',{style:'currency',currency:'USD'});
+   receipt+=T(115,y,label,Math.min(36,255/(label.length*.55)),500)+T(642,y,price,Math.min(36,250/(price.length*.58)),500,'end');
+  });
+  receipt+=line(498,58,642)+T(58,575,'At API rates',54,600);
+  receipt+='<g id="printed-total">'+T(58,728,cost,fit(cost,142),600,'start','#a33a0a')+'</g>';
+  receipt+=T(58,795,'Estimate from logs and Claude summaries',27)+line(840,58,642);
+  const payment=prefs.sharePaid;
+  if(!prefs.hideMoney&&Number.isFinite(payment)&&payment>=0){
+   const dollars=payment.toLocaleString('en-US',{style:'currency',currency:'USD'});
+   receipt+=T(58,940,'Subscriptions paid',32,500)+T(642,940,dollars,Math.min(36,255/(dollars.length*.58)),500,'end');
+  }else if(prefs.keepSubscription||t.subPaidUsd>0){
+   receipt+=T(58,940,'Payment method',34)+T(642,940,'Subscriptions',36,600,'end');
+  }else receipt+=T(58,940,'Subscription fees are separate.',34);
+  receipt+=T(58,1180,prefs.keepSubscription?'I’m keeping my subscriptions.':'Can we split this with the bots?',32,500)+logo(58,1240,170);
+ }else{
+  receipt+=T(58,366,'My AI bill',84,600)+T(58,448,'at API rates',84,600);
+  receipt+='<g id="printed-total">'+T(58,630,receiptTotal,fit(receiptTotal,148),600,'start','#a33a0a')+'</g>'+T(58,698,label,36,500);
+  receipt+=T(58,752,estimate?'Subscription billed separately':complete?'Subscription billed separately':'Incomplete logs and pricing',30);
+  receipt+=line(809,58,642);
+ sourceRows.forEach((source,i)=>{
+   const amount=source.costUsd??source.pricedCostUsd;
+   const icon=source.label==='Claude Code'?'brands/claude-code.png':source.label==='Codex'?'brands/codex.png':null;
+   const y=sourceRows.length===3?854+i*51:880+i*62;
+   if(icon&&assets[icon])receipt+=I(icon,58,y-35,44,44);
+   receipt+=T(icon&&assets[icon]||sourceRows.length===3?116:58,y,source.label,36,500)+T(642,y,amount>0?itemMoney(amount):source.costUsd===0?'$0':'Unpriced',36,500,'end');
+  });
+  receipt+=line(993,58,642);
+  receipt+=T(58,1056,t.activeDays+' request days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
+  receipt+=T(58,1196,prefs.keepSubscription||t.subPaidUsd>0?'I’m keeping my subscription.':'Can we split this with the bots?',32,500)+logo(58,1240,170);
+ }
  const paid=prefs.sharePaid;
  const includePaid=!estimate&&!prefs.hideMoney&&Number.isFinite(paid)&&paid>=0&&Number.isFinite(t.apiCostUsd)&&t.totalTokens>t.unpricedTokens;
  let comparison='';
@@ -71,10 +95,10 @@ export function makeSlides(data,prefs,assets,choices){
   comparison=bg('background-bill.webp')+'<g transform="translate(210 90) rotate(-1.5) scale(.99)">'+text+'</g>';
  }
  bill+=`<g transform="translate(210 90) rotate(-1.5) scale(.99)" opacity=".93">${receipt}</g>`;
- let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+(estimate?' · '+usd(estimate.estimatedUsd)+' including estimates':complete?' by API-equivalent cost':' · share of priced API usage'),32,400,'middle');
+ let menu=bg('background-menu.webp')+brand+T(561,280,'The usual, please.',76,600,'middle')+T(561,345,(story.menuBy==='tool'?'Tools':'Models')+(estimate?' · share of estimated API cost':complete?' by API-equivalent cost':' · share of priced API usage'),32,400,'middle');
  story.menuRows.slice(0,2).forEach((row,i)=>{const x=i?790:340;const modelLabel=modelDisplayName(row.label);const size=Math.min(40,310/Math.max(modelLabel.length*.55,1));menu+=T(x,600,modelLabel,size,500,'middle')+T(x,790,(row.cost/(story.menuTotal||1)*100).toFixed(story.menuOther?1:0)+'%',story.menuOther?85:112,600,'middle')+T(x,916,itemMoney(row.cost),34,400,'middle')+(i===0?'<ellipse data-motion="ink" cx="340" cy="750" rx="155" ry="94" fill="none" stroke="#ae4520" stroke-width="5" transform="rotate(-8 340 750)"/>':'');});
  if(story.menuOther)menu+=T(561,1080,(story.menuBy==='tool'&&story.menuRows.length===3?story.menuRows[2].label:story.menuBy==='tool'?'Other tools':'Other models')+' · '+itemMoney(story.menuOther)+' · '+(story.menuOther/story.menuTotal*100).toFixed(1)+'%',28,400,'middle');
- menu+=T(561,1190,story.menuRows[0]?.label==='Claude Code'&&story.menuRows[0].cost>story.menuTotal*.75?'Claude and I should tell our families.':'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
+ menu+=T(561,1190,story.menuRows[0]?.label==='Claude Code'&&story.menuRows[0].cost>story.menuTotal*.75?'I should probably meet Claude’s parents.':'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
  let activity='';
  if(story.activity){
   const a=story.activity,p=a.period,tool=a.tool==='claude'?'Claude Code':'Codex';
@@ -98,8 +122,8 @@ export function makeSlides(data,prefs,assets,choices){
   activity+=T(561,1062,joke,38,500,'middle')+T(561,1136,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1220);
  }
  const peak=story.peak;
- let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,330,'What happened on',70,600,'middle');
- if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,550,day+'?',76,600,'middle')+T(561,730,usd(peak.costUsd),Math.min(110,800/(usd(peak.costUsd).length*.56)),600,'middle')+T(561,800,complete?'API-equivalent cost that day':'Recorded API value · priced portion',35,400,'middle')+'<g data-motion="impact"><rect x="275" y="890" width="572" height="105" stroke="#13251b" stroke-width="4" fill="none"/>'+T(561,955,peak.ratio.toFixed(1)+'× the daily median',36,500,'middle')+'</g>'+T(561,1080,'Somewhere, a cooling fan',34,400,'middle')+T(561,1127,'still remembers.',34,400,'middle');}
+ let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,390,'What happened on',70,600,'middle');
+ if(peak){const day=new Date(peak.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});biggest+=T(561,495,day+'?',84,600,'middle')+T(561,715,usd(peak.costUsd),Math.min(152,800/(usd(peak.costUsd).length*.56)),600,'middle','#ab4118')+T(561,800,complete?'API-equivalent cost that day':'One day at API rates (estimate)',35,400,'middle')+'<g data-motion="impact"><rect x="275" y="890" width="572" height="105" stroke="#13251b" stroke-width="4" fill="none"/>'+T(561,955,peak.ratio.toFixed(1)+'× the daily median',36,500,'middle')+'</g>'+T(561,1080,'I hope I at least',34,400,'middle')+T(561,1127,'fixed the bug.',34,400,'middle');}
  biggest+=logo(466,1220);
  const input=t.inputTokens+t.cacheReadTokens+t.cacheWriteTokens+t.cacheWriteLongTokens;
  const percent=input?Math.round(t.cacheReadTokens/input*100):null;
@@ -110,8 +134,8 @@ export function makeSlides(data,prefs,assets,choices){
  cache+='<circle cx="'+x+'" cy="'+y+'" r="48" stroke="#13251b" stroke-width="4" fill="none" opacity=".4"/>';
  if(i<Math.round(10*story.cacheShare))cache+='<g data-motion="stamp">'+I('tokenbill-mark.svg',x-36,y-18,72,36)+'</g>';
  }
- cache+=T(561,1060,'Your AI reused earlier context.',35,400,'middle')+T(561,1160,'I’ll spare you the recap.',40,500,'middle')+logo(466,1280);
- let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
+ cache+=T(561,1060,'The model reused earlier input.',35,400,'middle')+T(561,1160,'Good. I hate repeating myself.',40,500,'middle')+logo(466,1280);
+ let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier&&!estimate?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
  const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
  cert+=figure(218,390,340)+T(734,nameLines.length===1?590:545,nameLines[0],Math.min(94,340/Math.max(nameLines[0].length*.52,1)),600,'middle');
@@ -122,9 +146,9 @@ export function makeSlides(data,prefs,assets,choices){
  roastLines.forEach((s,i)=>cert+=T(561,774+i*52,s,Math.min(40,760/Math.max(s.length*.48,1)),400,'middle'));
  cert+='</g>';
  const ranked=!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
- cert+=prefs.hideMoney?line(874)+T(561,983,'For all those “quick questions.”',37,500,'middle') :line(874)+T(561,ranked?930:943,cost,Math.min(76,760/(cost.length*.56)),500,'middle')+T(561,ranked?972:989,estimate?'Historical estimate at API rates':label,28,400,'middle')+T(561,ranked?1012:1042,estimate?'Title based on recorded usage':data.provisionalTier?'Partial records · not a payment':'At standard rates · not a payment',22,400,'middle','#55555C');
+ cert+=prefs.hideMoney?line(874)+T(561,983,'For services to the GPU industry.',37,500,'middle') :line(874)+T(561,ranked?930:943,cost,Math.min(76,760/(cost.length*.56)),500,'middle')+T(561,ranked?972:989,estimate?'Historical estimate at API rates':label,28,400,'middle')+T(561,ranked?1012:1042,estimate?'Title based on recorded usage':data.provisionalTier?'Partial records · not a payment':'At standard rates · not a payment',22,400,'middle','#55555C');
  if(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
- let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+brandAt(100,163,42,false,true)+T(100,345,'What would your',91,600,'start','#FBF8F3')+T(100,462,'AI bill be?',91,600,'start','#FBF8F3')+T(100,594,'Run TokenBill locally.',48,400,'start','#FBF8F3')+T(100,660,'The roast is on us.',48,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1138,'No account required.',31,400,'start','#FBF8F3')+T(100,1208,'postmodel.ai/tokenbill',35,500,'start','#FBF8F3')+logo(100,1277,190,true);
+ let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+brandAt(100,163,42,false,true)+T(100,345,'What would your',91,600,'start','#FBF8F3')+T(100,462,'AI bill be?',91,600,'start','#FBF8F3')+T(100,594,'Try the demo first.',48,400,'start','#FBF8F3')+T(100,660,'The roast is on us.',48,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+T(100,1138,'No account required.',31,400,'start','#FBF8F3')+T(100,1208,'postmodel.ai/tokenbill',48,500,'start','#FBF8F3')+logo(100,1277,190,true);
  const shine='<defs><linearGradient id="glaze" x2="1" y2=".35"><stop stop-color="#fff" stop-opacity=".02"/><stop offset=".34" stop-color="#fff" stop-opacity=".15"/><stop offset=".37" stop-color="#fff" stop-opacity=".04"/><stop offset=".72" stop-color="#8f6c42" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient></defs><rect x="177" y="130" width="768" height="1024" rx="44" fill="url(#glaze)"/>';
  cert+=shine;
  const bodies={bill,comparison,menu,activity,peak:biggest,cache,certificate:cert,'get-yours':closing},titles={activity:'Time together',comparison:'Subscription comparison',bill:'Your bill',menu:'Your usual',peak:'Biggest day',cache:'Cache reuse',certificate:'Your certificate','get-yours':'Get yours'};
