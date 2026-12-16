@@ -11,7 +11,7 @@ The **Try a sample bill** button shows a fictional month for Alex. No installati
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.8.0.tgz`. On Linux, use `sha256sum tokenbill-0.8.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.8.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.8.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.8.1.tgz`. On Linux, use `sha256sum tokenbill-0.8.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.8.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 

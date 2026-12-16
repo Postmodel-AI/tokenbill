@@ -38,7 +38,9 @@ test('estimate opt-in changes the receipt and certificate without changing measu
  const slides=p=>Object.fromEntries(makeSlides(data,p,{},[]).map(s=>[s.id,s.svg]));
  const regular=slides({}),estimated=slides({estimate:true,sharePaid:123});
  assert.ok(!regular.bill.includes('Estimated gap'));
- assert.ok(estimated.bill.includes('$15')&&estimated.bill.includes('$5.00')&&estimated.bill.includes('$10.00'));
+ assert.ok(estimated.bill.includes('$15')&&estimated.bill.includes('Claude Code')&&estimated.bill.includes('$123.00'));
+ assert.ok(!estimated.bill.includes('Estimated gap'));
+ assert.ok(!slides({estimate:true}).bill.includes('Subscriptions paid'));
  assert.ok(estimated.certificate.includes('Historical estimate at API rates'));
  assert.equal(estimated.comparison,undefined);
  assert.ok(!slides({estimate:true,hideMoney:true}).certificate.includes('$15'));
