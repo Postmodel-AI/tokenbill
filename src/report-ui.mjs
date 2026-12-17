@@ -126,7 +126,7 @@ function selectView(id){
 for(const b of views){
  b.setAttribute('aria-controls',b.dataset.view);
  b.onclick=()=>selectView(b.dataset.view);
- if(b.dataset.view==='activity-info')b.hidden=!DATA.activity?.length;
+ if(b.dataset.view==='activity-info')b.hidden=!DATA.activity?.length&&!DATA.git;
  if(['formats','break-panel'].includes(b.dataset.view))b.hidden=!DATA.totals.totalTokens;
 }
 selectView(DATA.totals.totalTokens&&!DATA.coverage.review?'formats':'source-coverage');
@@ -173,6 +173,13 @@ for(const source of DATA.sources){
  $('cost-lines').append(row);
 }
 if(provisional)document.querySelector('.eyebrow').textContent='Provisional title · priced usage';
+if(DATA.git?.summary){
+ const title=document.createElement('strong');
+ title.textContent=DATA.git.totalDays+(DATA.git.totalDays===1?' day':' days')+' of activity';
+ const detail=document.createElement('p');
+ detail.textContent=DATA.git.summary;
+ $('activity-lines').append(title,detail);
+}
 for(const a of DATA.activity||[]){
  const row=document.createElement('p');
  row.textContent=(a.tool==='claude'?'Claude Code':'Codex')+' · '+a.days+(a.days===1?' activity day · ':' activity days · ')+a.weekends+(a.weekends===1?' weekend day · ':' weekend days · ')+a.longest+'-day streak';
@@ -182,7 +189,7 @@ for(const a of DATA.activity||[]){
 
 }
 if(!DATA.totals.totalTokens){
- $('greeting').textContent='No dated usage found';
+ $('greeting').textContent=DATA.git?.addedDates?.length?'Activity found without token counts':'No dated usage found';
  $('cost-total').textContent='—';
  $('cost-summary-label').textContent='No priced requests';
  $('stage-label').textContent='Check your sources';

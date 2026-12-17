@@ -1,4 +1,4 @@
-import {activityTracker} from './activity.mjs';
+import {activityTracker,localDay} from './activity.mjs';
 import {estimateHistory} from './history.mjs';
 import {accountLedger} from './claude-accounts.mjs';
 import {planTotals} from './subscriptions.mjs';
@@ -12,7 +12,7 @@ import readline from 'node:readline';
 import {createHash} from 'node:crypto';
 import {CATEGORIES,canonicalModel,contextBand,getRate,priceTokens,PRICING_VERSION,validateUsage} from './rates.mjs';
 import {getTier} from './tiers.mjs';
-import {scanGitCommits} from './git.mjs';
+import {scanGitCommits,gitActivity} from './git.mjs';
 
 const emptyUsage=()=>Object.fromEntries(CATEGORIES.map(k=>[k,0]));
 const round=n=>Math.round((n+Number.EPSILON)*1e10)/1e10;
@@ -138,7 +138,8 @@ export async function scanAll(options={}){
  const cutoff=(options.now?new Date(options.now):new Date()).toISOString().slice(0,10);
  const planSummary=planTotals(options.plans,year,cutoff);
  if(planSummary&&(options.subs!=null||options.months!=null))throw Error('Choose --plan or --subs, not both.');
- const activity=activityTracker(year,+new Date(options.now??Date.now()));
+ const now=+new Date(options.now??Date.now());
+ const activity=activityTracker(year,now);
  const ledger=options.byAccount?accountLedger():null;
  const warnings=new Set(),entries=[],claude=new Map(),codex=new Map(),native=new Map(),metadata=new Map(),forks=new Set(),turnModels=new Map();let incomplete=false,recoveredModelRecords=0,legacyPrefixRecords=0;
  const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
@@ -276,11 +277,17 @@ export async function scanAll(options={}){
  if(options.usageJsonl)warn('Direct API import: check for overlap with coding tools. Imported requests stay out of public rankings.');
  const rows=new Map(),allRows=new Map(),daily=new Map(),models=new Map(),sources=new Map();let turns=0,unpricedTokens=0,totalTokens=0;
  const toolDays=new Map();
+ const gitEnabled=options.git===true&&!options.noGit;
+ const otherDates=new Set();
  const tokens=emptyUsage();
  for(const entry of entries){
   const usage=entry.usage,model=canonicalModel(entry.model)||'unknown',band=contextBand(model,usage),count=Object.values(usage).reduce((a,b)=>a+b,0);
   if(!count)continue;
   if(entry.provider==='claude'||entry.provider==='codex')activity.mark(entry.provider,entry.timestamp);
+  else if(gitEnabled){
+   const date=new Date(entry.timestamp);
+   if(date.getFullYear()===year && date.getTime()<=now)otherDates.add(localDay(date));
+  }
   if(!toolDays.has(entry.provider))toolDays.set(entry.provider,new Set());
   toolDays.get(entry.provider).add(entry.day);
   totalTokens+=count;if(!Number.isSafeInteger(totalTokens))throw new Error('Recorded token total exceeds safe integer');
@@ -336,5 +343,5 @@ export async function scanAll(options={}){
  const elapsed=calendar.filter(m=>m.state!=='future').length;
  const observed=calendar.filter(m=>m.requests).length;
  const review=observed<elapsed||!complete||calendar.some(m=>m.history);
- return {schemaVersion:2,activity:activity.results(),...(options.historical?{historical:estimateHistory(historySummaries,claude,year,cutoff,apiCostUsd)}:{}),...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{calendar,elapsed,observed,review,start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
+ return {schemaVersion:2,activity:activity.results(),...(options.historical?{historical:estimateHistory(historySummaries,claude,year,cutoff,apiCostUsd)}:{}),...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{calendar,elapsed,observed,review,start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:gitEnabled?gitActivity(scanGitCommits(year,home,options),[...activity.dates(),...otherDates]):null};
 }

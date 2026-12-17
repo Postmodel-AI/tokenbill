@@ -104,8 +104,14 @@ node bin/tokenbill.mjs --no-browser    # Protected local preview; open its URL y
 node bin/tokenbill.mjs --json          # Numeric report; no browser/preferences
 node bin/tokenbill.mjs --name Winston
 node bin/tokenbill.mjs --avatar neutral
-node bin/tokenbill.mjs --git           # Optional local Git statistics, off by default
+node bin/tokenbill.mjs --git           # Check your commits for Claude credits (off by default)
 ```
+
+### Missing older sessions?
+
+Add `--git` to your usual command and open **Activity**. TokenBill checks your local commits for Claude co-author credits and generated-by lines. If your tools show activity on Monday and Git credits Claude on Monday and Tuesday, only Tuesday is added. A credit can be edited or committed later. It cannot tell us how many tokens you used. Your bill, request days, slides and ranking stay the same.
+
+Git stays off by default. Run `--verify --git` to see the search folders. To limit the search, use `--git --git-root ~/code/my-project`. Add `--git-email old@example.org` for another author address. Both options can be repeated. The scan uses your global Git email, skips merge commits and looks up to four levels deep. A checkout with incomplete history can miss older days. Only the local report and JSON contain the matching dates. Git runs locally without fetching remotes.
 
 Offline report edits can be retained using Save offline report. The live preview also saves preferences for the next run. Reports contain only extracted usage statistics, not conversation text.
 

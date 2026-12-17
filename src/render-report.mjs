@@ -55,6 +55,7 @@ export function renderReport(data,preferences,assets,choices,runtime={local:fals
  <button class="import-trigger" id="add-history">Import another source</button>
 <dialog id="import-guide" aria-labelledby="import-title"><form method="dialog"><button class="close" aria-label="Close instructions">×</button></form><h2 id="import-title">Bring in more history</h2>
  <p>Run the same command again with the matching option. Replace the example path with your local file or folder.</p>
+ <p>Missing older sessions? Add <code>--git</code> to check your commits for Claude credits. See extra days under Activity. The bill stays the same.</p>
  <p>Cursor export<br><code>--cursor-csv "path/to/usage.csv"</code></p>
  <p>Second computer or backup<br><code>--include-home "path/to/home"</code></p>
  <p>Additional profiles<br><code>--claude-dir "path/to/profile"</code><br><code>--codex-dir "path/to/profile"</code></p>

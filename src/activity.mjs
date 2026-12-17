@@ -1,6 +1,6 @@
 // Device-local activity is separate from the UTC request ledger. Discard text,
 // IDs and timestamps before serializing the report.
-const localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+export const localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 const iso=n=>new Date(n*86400000).toISOString().slice(0,10);
 const ordinal=d=>Date.parse(d)/86400000;
 export function activityTracker(year,now){
@@ -48,5 +48,5 @@ export function activityTracker(year,now){
   return {tool,days:days[tool].size,inputDays:inputDays.size,estimatedMinutes:Math.round(ms/60000),weekends,longest,lateDays:lateDays.size,
    period:{start:iso(start),end,span,count:marks.filter(Boolean).length}};
  }
- return {addDay,mark,event,results:()=>['claude','codex'].map(report).filter(r=>r.days)};
+ return {dates:()=>[...days.claude,...days.codex],addDay,mark,event,results:()=>['claude','codex'].map(report).filter(r=>r.days)};
 }

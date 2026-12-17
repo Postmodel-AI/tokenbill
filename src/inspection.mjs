@@ -1,3 +1,4 @@
+import {gitRoots} from './git.mjs';
 import {inspectSources} from './scanner.mjs';
 
 export function inspection(options){
@@ -13,7 +14,7 @@ export function inspection(options){
   'Claude profiles: ~/.claude, ~/.claude-api, ~/.claude_api (projects, history.jsonl and stats-cache.json).',
   'Named .claude-* and .codex-* profiles (also _ and . separators) are included. Check the inventory before scanning a shared home.',
   'Also checked when present: ~/.gemini/tmp, ~/.copilot/session-state, ~/.local/share/opencode and ~/.tokenbill/cursor.',
-  options.git&&!options.noGit?'Git metadata requested. Checks local Git identity and repositories in code, projects, dev, src, repos, workspace, Documents and Desktop.':'Git history is off.',
+  options.git&&!options.noGit?'Git will look for Claude credits on your commits in '+(options.gitRoots?.length?'your selected folders':gitRoots.join(', '))+'. No Git scan during this check.':'Git history is off.',
   numeric?'Output goes to the terminal.':(options.out?'Report goes to your chosen --out path.':'Report: ~/tokenbill-'+options.year+'.html')+ '\nPreferences: ~/.config/tokenbill/preferences.json',
   preview?'Preview runs on 127.0.0.1. Keep its temporary URL private.':'No preview server for this mode.',
   board?'Online features configured. Account checks can contact the service. Public submission requires confirmation.':'No external service required for the local calculation.',

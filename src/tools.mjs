@@ -156,7 +156,7 @@ export async function scanTools(folders,{year,cutoff,warn,onProgress}){
       if(seen.get(key)?.digest!==digest){seen.set(key,null);issue()}
       return;
      }
-     seen.set(key,{digest,day,provider,model,usage,priced:r.priced!==false,unknownWrites:provider!=='api'||!!r.unknownWrites});
+     seen.set(key,{digest,timestamp,day,provider,model,usage,priced:r.priced!==false,unknownWrites:provider!=='api'||!!r.unknownWrites});
     }catch{issue()}
    }
    try{

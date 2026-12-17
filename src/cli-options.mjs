@@ -1,6 +1,7 @@
 import os from 'node:os';
 
 const values={
+ '--git-root':'gitRoots','--git-email':'gitEmails',
  '--plan':'plans','--claude-dir':'claudeDirs','--codex-dir':'codexDirs',
  '--cursor-csv':'cursorCsv','--usage-jsonl':'usageJsonl','--include-home':'includeHome',
  '--codex-archive':'codexArchive','--year':'year','--subs':'subs','--months':'months',
@@ -11,7 +12,7 @@ const flags={
  '--verify':'verify','--dry-run':'dryRun','--json':'json','--git':'git','--no-git':'noGit',
  '--no-open':'noOpen','--no-browser':'noBrowser','--share':'share','--help':'help','-h':'help'
 };
-const repeatable=new Set(['plans','claudeDirs','codexDirs']);
+const repeatable=new Set(['gitRoots','gitEmails','plans','claudeDirs','codexDirs']);
 
 export function parseArgs(argv){
  const opts={year:new Date().getFullYear(),home:os.homedir()};
@@ -25,6 +26,7 @@ export function parseArgs(argv){
   else if(key==='includeHome'&&opts.includeHome)(opts.moreHomes??=[]).push(value);
   else opts[key]=value;
  }
+ if((opts.gitRoots||opts.gitEmails)&&!opts.git)throw Error('Add --git to scan local commits.');
  if(opts.months!=null&&opts.subs==null)throw Error('--months requires --subs');
  if(opts.json&&opts.share)throw Error('--json cannot publish; use the local preview');
  return opts;

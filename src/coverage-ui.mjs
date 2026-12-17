@@ -34,7 +34,7 @@ function renderYear(data){
  const description=document.getElementById('month-detail');
  document.getElementById('year-heading').textContent=data.year+' · '+observed+' of '+elapsed+' months with requests';
  const labels={future:'Upcoming',empty:'No records',summary:'Claude summary',activity:'Activity only',recorded:'Recorded'};
- function show(m,button){
+ function show(m,button,extra){
   for(const item of strip.children)item.setAttribute('aria-pressed',String(item===button));
   const row=data.monthly.find(r=>r.month===m.month);
   const title=button.textContent+' · ';
@@ -49,17 +49,24 @@ function renderYear(data){
    activity:'Claude activity found without request counts. No cost assigned.',
    future:'This month has not started.'
   })[m.state];
+  if(extra.length){
+   const dates=extra.map(d=>Number(d.slice(-2))).join(', ');
+   const note='Claude credit in Git on '+button.textContent+' '+dates+'. No cost added.';
+   description.textContent=m.state==='empty'?'No requests found. '+note:description.textContent+' '+note;
+  }
  }
  for(const m of calendar){
   const button=document.createElement('button');
   button.textContent=new Date(m.month+'-01T00:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'});
-  const label=button.textContent+' · '+labels[m.state];
+  const extra=(data.git?.addedDates||[]).filter(day=>day.startsWith(m.month+'-'));
+  const state=extra.length&&m.state==='empty'?'activity':m.state;
+  const label=button.textContent+' · '+labels[state]+(extra.length?' · Claude credit in Git':'');
   button.setAttribute('aria-label',label);
   button.title=label;
-  button.dataset.state=m.state;
+  button.dataset.state=state;
   button.setAttribute('aria-pressed','false');
-  button.onclick=()=>show(m,button);
+  button.onclick=()=>show(m,button,extra);
   strip.append(button);
  }
- description.textContent='Select a month to check its records. No records can also mean time off.';
+ description.textContent=data.git?.addedDates?.length?'Select a month to see requests and extra days from Git.':'Select a month to check its records. No records can also mean time off.';
 }

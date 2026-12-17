@@ -29,7 +29,9 @@ Usage: tokenbill [options]
   --year <yyyy>   Calendar year, current year by default
   --subs <usd>    Your monthly subscription amount, optional and never assumed
   --months <n>    Months paid, otherwise recorded active months
-  --git          Include optional local Git commit metadata (off by default)
+  --git          Find extra activity days from Claude credits in your local commits
+  --git-root <dir>   With --git, check only this project or folder (repeatable)
+  --git-email <addr> With --git, also match a previous author email (repeatable)
   --no-git       Explicitly skip Git metadata
   --no-open      Save a self-contained, customisable offline report and exit
   --no-browser   Start the local preview without launching a browser
@@ -64,6 +66,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
    console.log('If all additional cache writes lasted one hour  '+usd(h.ifHourWritesUsd));
    console.log('Additional unpriced tokens  '+h.unpricedTokens);
   }else console.log('No usable Claude summary confined to this year.');
+  if(data.git)console.log(data.git.summary);
   console.log('Skipped summaries  '+h.skipped);
   console.log('Subscription payments are separate. Missing usage may remain.');
   process.exit(0);
@@ -91,6 +94,8 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  for(const a of data.activity){
   console.log(labels[a.tool]+' activity · '+a.days+(a.days===1?' day · ':' days · ')+a.weekends+(a.weekends===1?' weekend day · ':' weekend days · ')+a.longest+'-day streak');
  }
+ if(data.git)console.log('Activity · '+data.git.totalDays+(data.git.totalDays===1?' day. ':' days. ')+data.git.summary);
+ else if(data.usageQuality?.claudeSummaryGapDays&&!opts.noGit)console.log('Missing older sessions? Add --git to check your commits for Claude credits.');
  if(data.historical?.additionalUsd>0)console.log('Optional historical estimate · '+data.historical.estimatedUsd.toLocaleString('en-US',{style:'currency',currency:'USD'})+' including Claude summary gaps. Recorded usage is selected by default.');
  console.log('Year                 : '+data.year);
  console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
