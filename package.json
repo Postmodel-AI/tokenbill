@@ -1,6 +1,6 @@
 {
   "name": "tokenbill",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Your local AI consumption recap, with optional public sharing",
   "type": "module",
   "license": "MIT",

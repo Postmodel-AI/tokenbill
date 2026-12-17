@@ -7,10 +7,10 @@ The npm name `tokenbill` is an unrelated project. This repository distributes an
 1. Use a clean checkout of the reviewed commit. `npm ci --ignore-scripts`, `npm test`, `npm audit --omit=dev`, `npm run build:web`.
 2. Check Linux/macOS Node18/20/22/24 CI and the Windows CLI/export smoke jobs. Windows credential ACL acceptance is separate; do not describe the smoke job as full Windows certification.
 3. Run `npm pack --ignore-scripts`. Clean-install that tarball in a temporary directory, run numeric JSON/offline report/headless preview against synthetic logs, and inspect actual private exports. Confirm no raw prompts, preview access token or publication credentials enter the report or tarball.
-4. Create a draft GitHub release at the exact reviewed commit with `tokenbill-0.9.1.tgz`, source ZIP and `SHA256SUMS`. The manual draft-release workflow can build these assets. It does not publish the release.
+4. Create a draft GitHub release at the exact reviewed commit with `tokenbill-0.10.0.tgz`, source ZIP and `SHA256SUMS`. The manual draft-release workflow can build these assets. It does not publish the release.
 5. The alternate release-asset command becomes valid only after the release is published:
 
-   `npm exec --yes --ignore-scripts --package=https://github.com/Postmodel-AI/tokenbill/releases/download/v0.9.1/tokenbill-0.9.1.tgz -- tokenbill`
+   `npm exec --yes --ignore-scripts --package=https://github.com/Postmodel-AI/tokenbill/releases/download/v0.10.0/tokenbill-0.10.0.tgz -- tokenbill`
 
    Verify the public download/checksum/command after publication. Never substitute bare `npx tokenbill`.
 
@@ -26,7 +26,7 @@ Required isolated synthetic journey: explicit guest publish; rerun/refresh; cost
 
 Configured-service evidence, exact commit and unresolved limits must accompany the release. A green local test or an unconfigured hosted preview is not a completed live service. Keep the release in draft until these gates and the owner's launch decision are complete.
 
-## Release checks for 0.9.1
+## Release checks for 0.10.0
 
 Run `npm run check:package` to install the packed CLI under a temporary home and verify a known price, private HTML and the empty state. Run `npm run check:release` to compare the README and desktop install links. The pinned calculator commit must be reachable on GitHub before changing the public page. Compare its bin, src, assets, package.json and lockfile against the release commit. Only documentation and site links should differ.
 
