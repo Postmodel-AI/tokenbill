@@ -68,7 +68,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
   console.log('Subscription payments are separate. Missing usage may remain.');
   process.exit(0);
  }else if(opts.byAccount)opts.json=true;
- if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.claude-api/projects · ~/.claude_api/projects · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
+ if(!opts.json){console.log('TokenBill · reading dated local usage records. Nothing is uploaded.');console.log('Sources: ~/.claude/projects · ~/.claude-api/projects · ~/.claude_api/projects · named Claude and Codex profiles · ~/.codex/sessions · ~/.codex/archived_sessions · Gemini CLI · Copilot CLI · OpenCode · Cursor exports');if(opts.includeHome)console.log('Also checking your second home for supported tools.');console.log('Reading recorded counters locally…');}
  opts.onProgress=opts.json?undefined:({provider,files})=>console.log('Found '+files+' '+labels[provider]+' log files.');
  const data=await scanAll({...opts,historical:opts.historical||!opts.json});
  if(opts.json){await new Promise(resolve=>process.stdout.write(JSON.stringify(data,null,2)+'\n',resolve));process.exit(0);}
@@ -94,6 +94,8 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  if(data.historical?.additionalUsd>0)console.log('Optional historical estimate · '+data.historical.estimatedUsd.toLocaleString('en-US',{style:'currency',currency:'USD'})+' including Claude summary gaps. Recorded usage is selected by default.');
  console.log('Year                 : '+data.year);
  console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
+ console.log('Months with requests : '+data.coverage.observed+' of '+data.coverage.elapsed+' elapsed months');
+ if(data.coverage.review)console.log('Check Sources before sharing. Only available records are counted.');
  console.log('Recorded coverage    : '+(data.coverage.start?data.coverage.start+' to '+data.coverage.end:'No dated usage found')); 
  console.log('Standard API rates · subscription charges are separate.');
  console.log(!data.totals.totalTokens?'API-equivalent value : No records':data.totals.unpricedTokens>=data.totals.totalTokens?'API-equivalent value : Unpriced':'API-equivalent value : $'+data.totals.apiCostUsd.toLocaleString('en-US',{maximumFractionDigits:4})+(data.quality.complete?'':' (priced portion only)'));

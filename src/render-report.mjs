@@ -43,8 +43,13 @@ export function renderReport(data,preferences,assets,choices,runtime={local:fals
  <a id="report-star" class="github-star" href="https://github.com/Postmodel-AI/tokenbill" target="_blank" rel="noopener noreferrer" hidden><span aria-hidden="true">☆</span> Star on GitHub</a>
  <button id="reveal" class="primary wide">Reveal my title →</button>
  <section class="sharing"><div class="section-label"><h3>Share your result</h3><span>No account needed</span></div><label class="check" id="roast-option"><input id="roast-only" type="checkbox"> Share just the roast</label><div class="share-choices" role="group" aria-label="Choose your download"><button data-share="bestof">Bill + title</button><button data-share="bill" aria-pressed="true">Bill</button><button data-share="certificate" aria-pressed="false">Certificate</button><button data-share="carousel" aria-pressed="false">Carousel</button></div><p id="share-help"></p><button id="download" class="primary wide">Download bill · PNG ↓</button><button id="bestof" class="text-action quick-share" hidden>Bill + certificate · 2-page PDF ↓</button><div class="platforms"><button data-platform="linkedin"><img src="${assets['brands/linkedin.png']}" alt="">LinkedIn</button><button data-platform="x" aria-label="Share on X"><img src="${assets['brands/x.png']}" alt=""></button><button data-platform="instagram"><img src="${assets['brands/instagram.svg']}" alt="">Instagram</button></div><div class="minor-actions"><button id="caption">Copy caption ⧉</button><div id="more-formats"><button id="pdf">All slides · PDF</button><button id="zip">Images · ZIP</button></div></div><button id="movie" hidden>Save carousel video · MP4</button></section></section>
- <section class="even" id="source-coverage" hidden><h3>Usage by tool</h3>
- <p>Request dates use UTC. A gap can mean missing records or a day off.</p>
+ <section class="even" id="source-coverage" hidden>
+ <h3 id="year-heading">Year in review</h3>
+ <div id="year-strip" role="group" aria-labelledby="year-heading"></div>
+ <div id="year-key"><span>Requests</span><span>Activity only</span><span>No records</span></div>
+ <p id="month-detail" role="status"></p>
+ <h3>Usage by tool</h3>
+ <p>Dates use UTC. Browser chats are excluded. Add another computer with a mounted backup.</p>
  <div id="coverage-list"></div>
  <p id="coverage-note"></p>
  <button class="import-trigger" id="add-history">Import another source</button>

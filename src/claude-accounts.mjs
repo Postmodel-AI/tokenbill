@@ -16,7 +16,7 @@ export function accountLedger() {
     request(key, session) {
       if (valid(session)) link(sessions, key, session);
     },
-    record(key, day, tokens, cost) {
+    record(key, day, tokens, cost, excluded) {
       const candidates = new Set();
       for (const session of sessions.get(key) || [])
         for (const owner of owners.get(session) || []) candidates.add(owner);
@@ -28,8 +28,8 @@ export function accountLedger() {
       const row = rows.get(owner);
       row.requests++;
       row.totalTokens += tokens;
-      if (cost == null) row.unpricedTokens += tokens;
-      else row.pricedCostUsd += cost;
+      row.unpricedTokens += excluded;
+      row.pricedCostUsd += cost;
     },
     report(year, cutoff, gaps) {
       const ids = [...accounts].sort();

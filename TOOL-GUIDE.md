@@ -60,7 +60,7 @@ TokenBill values Grok 4.7 High Fast at the standard [Grok 4.7 API rate](https://
 
 A model name identifies a model. A profile identifies a folder. Neither proves which subscription paid for the request. Switching accounts can leave requests together. A single subscription can also appear on several devices. This scanner never reads sign-in credentials to infer payments.
 
-Use --dry-run to check which folders contain records. The CLI includes CLAUDE_CONFIG_DIR and CODEX_HOME when set. Add any other profiles explicitly. Pass the parent of projects for Claude and the parent of sessions for Codex. Repeat --include-home for further mounted homes.
+Use --dry-run to check which folders contain records. The CLI includes CLAUDE_CONFIG_DIR and CODEX_HOME when set. It also checks sibling profile folders with a dash, dot or underscore after .claude or .codex. Session logs ending in .jsonl.gz and .jsonl.zst count alongside plain JSONL. Add any other profiles explicitly. Pass the parent of projects for Claude and the parent of sessions for Codex. Repeat --include-home for further mounted homes.
 
 ```sh
 node bin/tokenbill.mjs --claude-dir "/path/to/profile" --codex-dir "/path/to/codex" --include-home "/Volumes/Backup/Users/me" --by-model

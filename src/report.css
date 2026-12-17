@@ -126,3 +126,20 @@ body.anonymous #history-panel{display:none}
 .github-star:hover{background:#e8eee6;text-decoration:none}
 .github-star:focus-visible{outline:3px solid #b0440d;outline-offset:3px}
 #report-star{margin-bottom:24px}
+
+#year-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:12px 0}
+#year-strip button{display:grid;place-items:center;gap:4px;padding:6px 0;border:1px solid transparent;border-radius:7px;min-height:48px;color:#37463d;background:#eeeae2;font-size:14px}
+#year-strip button::before{content:"";height:6px;width:65%;border-radius:8px;background:#c1bdb5}
+#year-strip [data-state=recorded]{background:#e2ede4;color:#123426}
+#year-strip [data-state=recorded]::before{background:#21563c}
+#year-strip [data-state=summary],#year-strip [data-state=activity]{background:#ffe5cf;color:#722e0c}
+#year-strip [data-state=summary]::before,#year-strip [data-state=activity]::before{background:repeating-linear-gradient(120deg,#ac4110 0 3px,transparent 3px 5px)}
+#year-strip [data-state=future]{background:transparent}
+#year-strip [data-state=future]::before{background:transparent;border-top:1px dashed #aaa}
+#year-strip button:is(:hover,[aria-pressed=true]){border-color:#142f20}
+#month-detail{min-height:3em;font-size:15px;line-height:1.45}
+#year-key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:500}
+#year-key span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:#c1bdb5}
+#year-key span:first-child:before{background:#21563c}
+#year-key span:nth-child(2):before{background:#ac4110}
+#warnings button{margin-left:6px;text-decoration:underline}

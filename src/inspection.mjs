@@ -11,6 +11,7 @@ export function inspection(options){
   'It extracts model names, token counts, timestamps and identifiers for reconciliation.',
   'Claude summaries can contribute activity and a separate historical estimate.',
   'Claude profiles: ~/.claude, ~/.claude-api, ~/.claude_api (projects, history.jsonl and stats-cache.json).',
+  'Named .claude-* and .codex-* profiles (also _ and . separators) are included. Check the inventory before scanning a shared home.',
   'Also checked when present: ~/.gemini/tmp, ~/.copilot/session-state, ~/.local/share/opencode and ~/.tokenbill/cursor.',
   options.git&&!options.noGit?'Git metadata requested. Checks local Git identity and repositories in code, projects, dev, src, repos, workspace, Documents and Desktop.':'Git history is off.',
   numeric?'Output goes to the terminal.':(options.out?'Report goes to your chosen --out path.':'Report: ~/tokenbill-'+options.year+'.html')+ '\nPreferences: ~/.config/tokenbill/preferences.json',

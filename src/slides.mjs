@@ -1,10 +1,10 @@
 import {storyFor,breakEven} from './story.mjs';
 export const escapeXml=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 export const modelDisplayName=name=>String(name).replace(/^claude-(sonnet|opus|haiku)-(\d+)-(\d+)(?=-|$)/,(_,family,major,minor)=>'Claude '+family[0].toUpperCase()+family.slice(1)+' '+major+'.'+minor).replace(/^gpt-(\d+)-(\d+)(?=-|$)/,'GPT-$1.$2');
-export const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:n>0&&n<1?4:0});
+export const usd=n=>n>0&&n<.01?'<$0.01':'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:n>0&&n<1000&&!Number.isInteger(n)?2:0,maximumFractionDigits:n<1000?2:0});
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n.toLocaleString('en-US');
 export const apiAmount=data=>!data.totals.totalTokens?'No records':data.totals.unpricedTokens>=data.totals.totalTokens?'Unpriced':data.totals.apiCostUsd==null?'Not priced':usd(data.totals.apiCostUsd);
-export const apiLabel=data=>data.quality.complete?'API-equivalent cost':'Priced portion · API cost';
+export const apiLabel=data=>data.quality.complete?'API-equivalent cost':'Partial API cost';
 export function makeSlides(data,prefs,assets,choices){
  const T=(x,y,text,size=36,weight=400,anchor='start',fill='#171717')=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text)}</text>`;
  const I=(file,x,y,w,h)=>assets[file]?`<image href="${assets[file]}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`:'';
@@ -16,6 +16,9 @@ export function makeSlides(data,prefs,assets,choices){
  const story=storyFor(data,estimate);
  const t=data.totals,tier=data.tier??data.provisionalTier,cost=estimate?usd(estimate.estimatedUsd):apiAmount(data),complete=data.quality.complete;
  const label=estimate?'Estimated API cost':apiLabel(data);
+ const scope=data.coverage.observed<data.coverage.elapsed
+  ?'Requests in '+data.coverage.observed+' of '+data.coverage.elapsed+' months'
+  :t.unpricedTokens?'Some tokens excluded':complete?'Subscription billed separately':'Only available records counted';
  const coverage=data.coverage.start?`${data.coverage.start} to ${data.coverage.end}`:'No dated usage found';
  const brandAt=(x,y,size=42,centered=false,light=false)=>{const width=size*4.2,sun=size*.85,gap=size*.28,left=centered?x-(width+sun+gap)/2:x;return I('tokenbill-mark.svg',left,y-size*.56,sun,sun/2)+T(left+sun+gap,y,'TokenBill',size,500,'start',light?'#FBF8F3':'#171717');};
  const brand=brandAt(561,140,42,true);
@@ -26,12 +29,12 @@ export function makeSlides(data,prefs,assets,choices){
  const rest=rankedTools.slice(1);
  const sourceRows=rankedTools.length===3?rankedTools:rankedTools.length<=2?data.sources:[rankedTools[0],{label:rest.length+' other tools',pricedCostUsd:rest.reduce((n,r)=>n+(r.pricedCostUsd??r.costUsd??0),0)}];
  const fit=(value,max=106)=>Math.min(max,565/(value.length*.59));
- const itemMoney=n=>sourceRows.length===3&&n>=1?n.toLocaleString('en-US',{style:'currency',currency:'USD'}):usd(n);
- const receiptTotal=estimate?cost:sourceRows.length===3&&cost.startsWith('$')?itemMoney(data.totals.apiCostUsd):cost;
+ const itemMoney=n=>(sourceRows.length===3||n<1000)&&n>=1?n.toLocaleString('en-US',{style:'currency',currency:'USD'}):usd(n);
+ const receiptTotal=estimate?cost:(sourceRows.length===3||t.apiCostUsd<1000)&&cost.startsWith('$')?itemMoney(data.totals.apiCostUsd):cost;
  const footer=(estimate?.estimatedUsd??t.apiCostUsd)>=100000?'Apparently, I’m why there are usage limits.':
   (estimate?.estimatedUsd??t.apiCostUsd)>=10000?(rankedTools[0]?.provider==='claude'?'Please don’t tell Anthropic.':'My GPU has requested annual leave.'):
   t.activeDays>=100?'We’re on a first-name basis now.':'Can we split this with the bots?';
- let receipt=brandAt(58,156,46)+T(642,156,data.year,35,500,'end')+T(58,228,data.demo?'Sample bill · '+coverage:coverage,26);
+ let receipt=brandAt(58,156,46)+T(642,156,data.year,35,500,'end')+T(58,228,data.demo?'Sample bill · '+coverage:estimate?'Recorded dates · '+coverage:coverage,estimate?23:26);
  if(estimate){
   const tools=data.sources.map(r=>({label:r.label,value:(r.pricedCostUsd??r.costUsd??0)}));
   let claude=tools.find(r=>r.label==='Claude Code');
@@ -61,7 +64,7 @@ export function makeSlides(data,prefs,assets,choices){
  }else{
   receipt+=T(58,366,'My AI bill',84,600)+T(58,448,'at API rates',84,600);
   receipt+='<g id="printed-total">'+T(58,630,receiptTotal,fit(receiptTotal,148),600,'start','#a33a0a')+'</g>'+T(58,698,label,36,500);
-  receipt+=T(58,752,estimate?'Subscription billed separately':complete?'Subscription billed separately':'Incomplete logs and pricing',30);
+  receipt+=T(58,752,scope,30);
   receipt+=line(809,58,642);
  sourceRows.forEach((source,i)=>{
    const amount=source.costUsd??source.pricedCostUsd;
@@ -71,7 +74,7 @@ export function makeSlides(data,prefs,assets,choices){
    receipt+=T(icon&&assets[icon]||sourceRows.length===3?116:58,y,source.label,36,500)+T(642,y,amount>0?itemMoney(amount):source.costUsd===0?'$0':'Unpriced',36,500,'end');
   });
   receipt+=line(993,58,642);
-  receipt+=T(58,1056,t.activeDays+' request days',31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
+  receipt+=T(58,1056,t.activeDays+' request day'+(t.activeDays===1?'':'s'),31)+T(58,1090,short(t.totalTokens)+' tokens processed',27);
   receipt+=T(58,1196,footer,Math.min(32,570/(footer.length*.52)),500)+logo(58,1240,170);
  }
  const paid=prefs.sharePaid;

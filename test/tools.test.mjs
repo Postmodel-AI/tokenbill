@@ -28,7 +28,7 @@ test('Cursor overlap retains multiplicity, validates total and excludes Auto and
  for(const name of ['a','b'])await fs.writeFile(home+'/.tokenbill/cursor/'+name+'.csv',[csv,row,row,row.replace('gpt-5.5','Auto'),row.replace('0,100,20,10,130','5,100,20,10,135'),row.replace('130','200'),row.replace('2026','2025')].join('\n'));
  assert.equal(inspectSources({home}).sources.at(-1).files,2);
  const d=await scanAll({...opts,home});
- assert.equal(d.totals.totalTokens,525);assert.equal(d.totals.unpricedTokens,265);
+ assert.equal(d.totals.totalTokens,525);assert.equal(d.totals.unpricedTokens,135);
  assert.equal(d.leaderboardEligible,false);
 });
 test('direct API excludes conflicting IDs and does not qualify for leaderboard',async t=>{
@@ -58,7 +58,7 @@ test('direct API response formats separate cached input and never double reasoni
   {id:'resp_b',model:'gpt-4o',timestamp,usage:{prompt_tokens:100,completion_tokens:10}},
   {id:'msg_c',model:'claude-sonnet-4-6',timestamp,usage:{input_tokens:90,cache_creation_input_tokens:10,output_tokens:10}}]});
  const d=await scanAll({...opts,home,usageJsonl:home+'/api.jsonl'});
- assert.equal(d.totals.totalTokens,330);assert.equal(d.totals.unpricedTokens,110);
+ assert.equal(d.totals.totalTokens,330);assert.equal(d.totals.unpricedTokens,10);
  assert.equal(d.totals.outputTokens,30);assert.equal(d.totals.cacheReadTokens,30);
 });
 test('unified import isolates coding products, deduplicates by billing ID, and skips private fields',async t=>{

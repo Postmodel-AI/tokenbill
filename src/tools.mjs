@@ -116,12 +116,12 @@ function direct(m){
   const short=integer(details?.ephemeral_5m_input_tokens??0),long=integer(details?.ephemeral_1h_input_tokens??0);
   const writes=integer(t.cache_creation_input_tokens??short+long);
   const split=writes===short+long;
-  return {id:m.id,model,timestamp,priced:split,usage:{inputTokens:integer(t.input_tokens),outputTokens:integer(t.output_tokens),cacheReadTokens:integer(t.cache_read_input_tokens??0),cacheWriteTokens:split?short:writes,cacheWriteLongTokens:split?long:0}};
+  return {id:m.id,model,timestamp,unknownWrites:!split,usage:{inputTokens:integer(t.input_tokens),outputTokens:integer(t.output_tokens),cacheReadTokens:integer(t.cache_read_input_tokens??0),cacheWriteTokens:split?short:writes,cacheWriteLongTokens:split?long:0}};
  }
  const details=t.input_tokens_details??t.prompt_tokens_details;
  const cached=integer(details?.cached_tokens??0),write=integer(t.cache_write_input_tokens??0);
  const input=integer(t.input_tokens??t.prompt_tokens);
- return {id:m.id,model,timestamp,priced:!write&&!details?.audio_tokens&&!t.completion_tokens_details?.audio_tokens,
+ return {id:m.id,model,timestamp,unknownWrites:!!write,priced:!details?.audio_tokens&&!t.completion_tokens_details?.audio_tokens&&!t.output_tokens_details?.audio_tokens,
   usage:{inputTokens:input-cached-write,outputTokens:integer(t.output_tokens??t.completion_tokens),cacheReadTokens:cached,cacheWriteTokens:write}};
 }
 async function database(file,emit){
@@ -156,7 +156,7 @@ export async function scanTools(folders,{year,cutoff,warn,onProgress}){
       if(seen.get(key)?.digest!==digest){seen.set(key,null);issue()}
       return;
      }
-     seen.set(key,{digest,day,provider,model,usage,priced:provider==='api'?r.priced!==false:!usage.cacheWriteTokens});
+     seen.set(key,{digest,day,provider,model,usage,priced:r.priced!==false,unknownWrites:provider!=='api'||!!r.unknownWrites});
     }catch{issue()}
    }
    try{

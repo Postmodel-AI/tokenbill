@@ -29,8 +29,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- To verify the [v0.10.1 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.1), run `git rev-parse v0.10.1^{commit}` in a clone and compare it with `6ffc48d5a19c223c144cab57f59e9cda8a190b1f`. The installer pins the calculator commit above. The tag adds the updated links and test workflow.
-- If the release includes a packaged CLI and `SHA256SUMS`, download both. On macOS, run `shasum -a 256 tokenbill-0.10.1.tgz`. On Linux, use `sha256sum tokenbill-0.10.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.10.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.11.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.11.0), run `git rev-parse v0.11.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
+- If the release includes a packaged CLI and `SHA256SUMS`, download both. On macOS, run `shasum -a 256 tokenbill-0.11.0.tgz`. On Linux, use `sha256sum tokenbill-0.11.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.11.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -48,6 +48,8 @@ The first command checks metadata. The second saves an offline report. Once depe
 [Privacy, network behavior and security reporting](SECURITY.md)
 
 ## What the scanner finds
+
+The scan starts on January 1 UTC and ends today or on December 31 for past years. The receipt shows the first and last retained requests. Open **Sources** and select a month to see the recorded subtotal. An empty month can mean no usage or unavailable logs. Activity alone cannot establish a dollar amount.
 
 The desktop report checks supported local logs and Claude summaries automatically. Recorded usage is the default. Where a usable summary adds priced tokens, select the historical estimate to include it in the receipt, certificate and video. Tool shares follow the selected total. Daily costs, rankings and break-even use recorded requests. [Activity days and interaction estimates](TOOL-GUIDE.md#what-counts-as-time-together) use separate local evidence. See [how estimates work](TOOL-GUIDE.md#recorded-usage-and-historical-estimate).
 
@@ -111,9 +113,10 @@ Offline report edits can be retained using Save offline report. The live preview
 
 - Claude Code: dated assistant records in the projects folders of `~/.claude`, `~/.claude-api` and `~/.claude_api`, deduplicated by request/message identity and streaming snapshots.
 - Codex: response-level usage, or conservative legacy cumulative deltas, under `~/.codex/sessions` and `~/.codex/archived_sessions`. Input/cache/output categories stay separate; reasoning already included in output is not counted twice. Native records missing a model use explicit matching thread/turn metadata only. Ambiguous identities stay unpriced. Legacy prefixes are included only after category-by-category reconciliation against a native checkpoint.
+- Named profiles such as `~/.claude-work` and `~/.codex_personal` are scanned automatically in each included home. Use `--verify` to check the scope, especially on shared machines. Supported Claude and Codex session formats include JSONL, gzip and Zstandard (Node 24+ recommended).
 - The selected calendar year uses UTC dates. Previous-year baselines, copied histories, fork replay and counter resets have regression coverage. Undated/inconsistent records produce visible warnings.
 - Recorded totals cover retained supported logs, not deleted history, all devices, browser subscriptions or every AI provider. “Consistent” is not a guarantee of complete account history.
-- Usage completeness and pricing completeness are separate. Known token counts remain visible even if their model price or cache-duration split is unknown.
+- Usage completeness and pricing completeness are separate. For known models with unknown cache duration, only those writes are excluded from the price. Context thresholds use the full input. Known token counts remain visible even if their model price or cache-duration split is unknown.
 - **API-equivalent value** uses a documented bundled price snapshot. It is not actual money paid or historical invoicing. Provider billing retrieval is not implemented. No invented subscription payments, productivity or energy claims.
 - The eight humorous titles use API-equivalent-value thresholds, ending with The Final Boss at $500,000. Unknown pricing means no definitive cost title. Optional `--subs USD --months N` is explicitly supplied subscription information, not fetched billing data.
 

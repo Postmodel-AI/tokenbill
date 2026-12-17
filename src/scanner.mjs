@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import {createHash} from 'node:crypto';
-import {CATEGORIES,canonicalModel,contextBand,priceTokens,PRICING_VERSION,validateUsage} from './rates.mjs';
+import {CATEGORIES,canonicalModel,contextBand,getRate,priceTokens,PRICING_VERSION,validateUsage} from './rates.mjs';
 import {getTier} from './tiers.mjs';
 import {scanGitCommits} from './git.mjs';
 
@@ -22,28 +22,46 @@ function filesIn(root){
  for(const entry of fs.readdirSync(root,{withFileTypes:true})){
   const file=path.join(root,entry.name);
   if(entry.isDirectory())files.push(...filesIn(file));
-  else if(entry.isFile()&&/\.jsonl(?:\.zst)?$/.test(entry.name))files.push(file);
+  else if(entry.isFile()&&/\.jsonl(?:\.(?:zst|gz))?$/.test(entry.name))files.push(file);
  }
  return files.sort();
 }
+// Inspect only profile names and known history subdirectories. Never follow
+// sibling symlinks or include account/profile names in exported metadata.
+function profiles(base){
+ const result=[];
+ if(!fs.existsSync(base))return result;
+ for(const entry of fs.readdirSync(base,{withFileTypes:true})){
+  const match=/^\.(claude|codex)(?:[-_.][a-z0-9][a-z0-9._-]*)?$/i.exec(entry.name);
+  if(match&&entry.isDirectory())result.push({provider:match[1].toLowerCase(),dir:entry.name});
+ }
+ return result;
+}
+const hasSummary=base=>['history.jsonl','stats-cache.json'].some(file=>fs.lstatSync(path.join(base,file),{throwIfNoEntry:false})?.isFile());
 function sessionFolders(home,includeHome,options){
- const roots=['.claude/projects','.codex/sessions','.codex/archived_sessions'];
- // Alternate Claude profiles use the same request IDs as the default store.
- // Always feed them through the shared deduplicator, including on a second home.
- const folders=(base,label)=>[...roots,...['.claude-api','.claude_api'].filter(dir=>{
-  const profile=path.join(base,dir),projects=path.join(profile,'projects');
-  return fs.existsSync(profile)&&fs.lstatSync(profile).isDirectory()&&
-   fs.existsSync(projects)&&fs.lstatSync(projects).isDirectory();
- }).map(dir=>dir+'/projects')].map(dir=>({
-  root:label+dir,provider:dir.startsWith('.claude')?'claude':'codex',
-  files:filesIn(path.join(base,dir))
- }));
+ function folders(base,label){
+  const found=profiles(base),result=[];
+  for(const provider of ['claude','codex']){
+   const names=found.filter(p=>p.provider===provider).map(p=>p.dir).sort();
+   if(!names.includes('.'+provider))names.unshift('.'+provider);
+   for(const [i,name] of names.entries()){
+    const root=path.join(base,name);
+    if(fs.lstatSync(root,{throwIfNoEntry:false})?.isSymbolicLink())continue;
+    const prefix=['.claude','.codex','.claude-api','.claude_api'].includes(name)?name:labels[provider]+' profile '+(i+1);
+    for(const dir of provider==='claude'?['projects']:['sessions','archived_sessions']){
+     const files=filesIn(path.join(root,dir));
+     if(files.length||name==='.'+provider)result.push({root:label+prefix+'/'+dir,provider,files});
+    }
+   }
+  }
+  return result;
+ }
  const local=[...folders(home,'~/'),...toolFolders(home,'~/',options)];
  const homes=[includeHome,...options.moreHomes||[]].filter(Boolean);
  for(const [i,base] of homes.entries()){
   const label=i===0?'Second computer / ':'Additional home '+(i+2)+' / ';
   const extra=[...folders(path.resolve(base),label),...toolFolders(path.resolve(base),label)];
-  if(!extra.some(s=>s.files.length)&&!(['.claude','.claude-api','.claude_api'].some(dir=>['history.jsonl','stats-cache.json'].some(file=>fs.existsSync(path.join(base,dir,file))))))throw Error('No supported sessions in the second home. Choose the home folder containing supported tool histories.');
+  if(!extra.some(s=>s.files.length)&&!profiles(base).some(p=>p.provider==='claude'&&hasSummary(path.join(base,p.dir))))throw Error('No supported sessions in the second home. Choose the home folder containing supported tool histories.');
   local.push(...extra);
  }
  for(const provider of ['claude','codex']){
@@ -60,7 +78,7 @@ function sessionFolders(home,includeHome,options){
  return local;
 }
 function claudeProfiles(options){
- const profileRoots=[options.home||os.homedir(),options.includeHome,...options.moreHomes||[]].filter(Boolean).flatMap(base=>['.claude','.claude-api','.claude_api'].map(dir=>path.join(base,dir)));
+ const profileRoots=[options.home||os.homedir(),options.includeHome,...options.moreHomes||[]].filter(Boolean).flatMap(base=>profiles(base).filter(p=>p.provider==='claude').map(p=>path.join(base,p.dir)));
  profileRoots.push(...options.claudeDirs||[]);
  if((options.home||os.homedir())===os.homedir()&&process.env.CLAUDE_CONFIG_DIR)profileRoots.push(process.env.CLAUDE_CONFIG_DIR);
  return [...new Set(profileRoots.map(base=>path.resolve(base)))];
@@ -84,10 +102,10 @@ export function inspectSources(options){
  return {sources};
 }
 async function* records(file,onError,withOwners,history=false){
- const compressed=file.endsWith('.zst');
- if(compressed&&!zlib.createZstdDecompress){onError('unsupportedCompression');return;}
+ const gzip=file.endsWith('.gz'),compressed=gzip||file.endsWith('.zst');
+ if(compressed&&!gzip&&!zlib.createZstdDecompress){onError('unsupportedCompression');return;}
  const input=fs.createReadStream(file);
- const stream=compressed?zlib.createZstdDecompress():input;
+ const stream=gzip?zlib.createGunzip():compressed?zlib.createZstdDecompress():input;
  let failed=false;
  const pipe=compressed?pipeline(input,stream).catch(()=>{failed=true;}):null;
  const lines=readline.createInterface({input:stream.setEncoding('utf8'),crlfDelay:Infinity});
@@ -126,7 +144,7 @@ export async function scanAll(options={}){
  const warn=(m,blocks=true)=>{warnings.add(m);if(blocks)incomplete=true;};
  const recordIssues={malformedLines:0,oversizedLines:0,unreadableFiles:0,invalidUsageRecords:0};
  const corrupt=(reason='invalidUsageRecords')=>{if(reason==='unsupportedCompression'){recordIssues.unreadableFiles++;warn('Compressed session files require Node.js with Zstandard support. Use Node.js 24 or newer to include them.');return;}recordIssues[reason]++;warn('Some usage records could not be read; totals cover readable records only.');};
- async function ingest(file,provider){let model=null,session=path.basename(file).replace(/\.zst$/,''),sessionIdentified=false;
+ async function ingest(file,provider){let model=null,session=path.basename(file).replace(/\.(gz|zst)$/,''),sessionIdentified=false;
   for await(const row of records(file,corrupt,ledger&&provider==='claude')){
    if(!row||typeof row!=='object')continue;
    if(provider==='claude'){
@@ -135,11 +153,11 @@ export async function scanAll(options={}){
     if(row.type!=='assistant'||!row.message?.usage)continue;
     const id=row.message.id||row.requestId;if(!id){warn('Claude records without a stable message identifier were excluded.');continue;}
     const day=dayOf(row.timestamp);if(!day){warn('Undated Claude usage was excluded.');continue;}if(!day.startsWith(year+'-')||day>cutoff)continue;
-    try{const u=claudeUsage(row.message.usage);const value={day,timestamp:row.timestamp,provider:'claude',model:row.message.model,usage:u.usage,priced:u.durationKnown&&[row.message.service_tier,row.message.usage.service_tier].every(tier=>!tier||tier==='standard')};
+    try{const u=claudeUsage(row.message.usage);const value={day,timestamp:row.timestamp,provider:'claude',model:row.message.model,usage:u.usage,unknownWrites:!u.durationKnown,priced:[row.message.service_tier,row.message.usage.service_tier].every(tier=>!tier||tier==='standard')};
      const key=String(row.requestId||'')+':'+id,old=claude.get(key);
      ledger?.request(key,row.sessionId);
      if(old&&old.model!==value.model){warn('Conflicting Claude model metadata was found.');continue;}
-     if(old&&!old.priced&&value.priced&&['inputTokens','outputTokens','cacheReadTokens'].every(k=>value.usage[k]>=old.usage[k])&&value.usage.cacheWriteTokens+value.usage.cacheWriteLongTokens>=old.usage.cacheWriteTokens+old.usage.cacheWriteLongTokens){claude.set(key,value);continue;}
+     if(old&&old.unknownWrites&&!value.unknownWrites&&value.priced&&['inputTokens','outputTokens','cacheReadTokens'].every(k=>value.usage[k]>=old.usage[k])&&value.usage.cacheWriteTokens+value.usage.cacheWriteLongTokens>=old.usage.cacheWriteTokens+old.usage.cacheWriteLongTokens){claude.set(key,value);continue;}
      if(old&&Object.keys(value.usage).every(k=>value.usage[k]<=old.usage[k]))continue;
      if(old&&(old.model!==value.model||Object.keys(value.usage).some(k=>value.usage[k]<old.usage[k]))){warn('Conflicting Claude snapshots were found; affected report is incomplete.');continue;}
      claude.set(key,value);
@@ -154,7 +172,7 @@ export async function scanAll(options={}){
     const record=row.payload;
     if(record?.response_id&&record?.usage&&record?.thread_id){
      if(sessionIdentified&&String(record.thread_id)!==session){if(dayOf(row.timestamp)?.startsWith(year+'-'))warn('Inherited Codex response history was excluded; its original thread records are required.');continue;}
-     try{const usage=codexUsage(record.usage),day=dayOf(row.timestamp);if(!day)throw new Error('Missing native usage timestamp');const old=native.get(record.response_id);const next={session:String(record.thread_id),turnId:typeof record.turn_id==='string'?record.turn_id:null,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model:record.model||null,usage,priced:!usage.cacheWriteTokens};
+     try{const usage=codexUsage(record.usage),day=dayOf(row.timestamp);if(!day)throw new Error('Missing native usage timestamp');const old=native.get(record.response_id);const next={session:String(record.thread_id),turnId:typeof record.turn_id==='string'?record.turn_id:null,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model:record.model||null,usage,unknownWrites:true,priced:true};
       if(old){if(old.ambiguousModel)next.ambiguousModel=true;const same=old.session===next.session&&JSON.stringify(old.usage)===JSON.stringify(next.usage);if(!same)warn('Conflicting response-level usage was found.');if(old.model&&next.model&&old.model!==next.model){warn('Conflicting response-level model metadata was found.');old.ambiguousModel=true;next.ambiguousModel=true;}if(old.turnId&&next.turnId&&old.turnId!==next.turnId){warn('Conflicting response-level turn metadata was found.');old.ambiguousModel=true;next.ambiguousModel=true;}if(same){next.model=old.model||next.model;old.model=next.model;next.turnId=old.turnId||next.turnId;old.turnId=next.turnId;}}
       if(!old||Date.parse(next.timestamp)<Date.parse(old.timestamp))native.set(record.response_id,next);
      }catch{corrupt();}continue;
@@ -164,7 +182,7 @@ export async function scanAll(options={}){
     try{const usage=codexUsage(raw),day=dayOf(row.timestamp);if(!day)throw new Error('Missing timestamp');
      const key=session+':'+fingerprint({timestamp:new Date(row.timestamp).toISOString(),usage}),old=codex.get(key);
      if(old&&old.model!==model)warn('Conflicting Codex model metadata was found.');
-     codex.set(key,{session,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model,usage,last:row.payload.info.last_token_usage,priced:!usage.cacheWriteTokens});
+     codex.set(key,{session,timestamp:new Date(row.timestamp).toISOString(),day,provider:'codex',model,usage,last:row.payload.info.last_token_usage,unknownWrites:true,priced:true});
     }catch{corrupt();}
    }
   }
@@ -219,14 +237,18 @@ export async function scanAll(options={}){
  }
  if(options.ssh){if(!/^[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,200}$/.test(options.ssh))throw new Error('Invalid SSH host');warn('SSH cache merging is disabled: dated request records are required to avoid double counting.');}
  for(const row of await scanTools(folders,{year,cutoff,warn,onProgress:options.onProgress}))entries.push(row);
- const activityDays=new Set(),historySummaries=[];
+ const activityDays=new Set(),historySummaries=[],historyDays=new Set();
  const profileRoots=claudeProfiles(options);
  for(const base of new Set(profileRoots)){
   const history=path.join(base,'history.jsonl');
   try{
    if(fs.existsSync(history)&&fs.lstatSync(history).isFile()){
     for await(const row of records(history,()=>warn('Some Claude activity dates could not be read.',false),false,true)){
-     if(typeof row?.timestamp==='number')activity.mark('claude',row.timestamp,true);
+     if(typeof row?.timestamp==='number'&&Number.isFinite(+new Date(row.timestamp))){
+      activity.mark('claude',row.timestamp,true);
+      const day=new Date(row.timestamp).toISOString().slice(0,10);
+      if(day.startsWith(year+'-')&&day<=cutoff)historyDays.add(day);
+     }
     }
    }
   }catch{warn('A Claude activity file was unavailable.',false);}
@@ -245,7 +267,7 @@ export async function scanAll(options={}){
  const claudeDays=new Set([...claude.values()].map(e=>e.day));
  for(const day of activityDays)activity.addDay('claude',day);
  const missingDays=[...activityDays].filter(day=>!claudeDays.has(day)).sort();
- if(missingDays.length)warn('Claude summaries show '+missingDays.length+' dates without matching UTC request days, starting '+missingDays[0]+'. Summary totals are excluded to avoid duplicates. Check older profiles and backups.');
+ if(missingDays.length)warn('Claude summaries show '+missingDays.length+' activity date'+(missingDays.length===1?'':'s')+' without matching UTC requests, starting '+missingDays[0]+'. Check older profiles and backups.');
  const present=new Set(entries.map(e=>e.provider));
  if(fs.existsSync(path.join(home,'.claude','stats-cache.json'))&&!present.has('claude'))warn('Lifetime Claude cache totals were excluded; dated request logs are required.');
  if(fs.existsSync(path.join(home,'.t3','userdata','usage-summary-cache-v1.json')))warn('T3 summary currency totals were excluded; native request logs are used where available.',!present.size);
@@ -256,23 +278,36 @@ export async function scanAll(options={}){
  const toolDays=new Map();
  const tokens=emptyUsage();
  for(const entry of entries){
-  const usage=entry.usage,model=canonicalModel(entry.model)||'unknown',band=contextBand(model,usage),priced=priceTokens(model,usage,band),count=priced.totalTokens;
+  const usage=entry.usage,model=canonicalModel(entry.model)||'unknown',band=contextBand(model,usage),count=Object.values(usage).reduce((a,b)=>a+b,0);
   if(!count)continue;
   if(entry.provider==='claude'||entry.provider==='codex')activity.mark(entry.provider,entry.timestamp);
   if(!toolDays.has(entry.provider))toolDays.set(entry.provider,new Set());
   toolDays.get(entry.provider).add(entry.day);
   totalTokens+=count;if(!Number.isSafeInteger(totalTokens))throw new Error('Recorded token total exceeds safe integer');
   turns++;for(const k of CATEGORIES)tokens[k]+=usage[k];
-  const known=entry.priced&&priced.costUsd!=null,key=model+':'+band;
-  if(ledger&&entry.accountKey)ledger.record(entry.accountKey,entry.day,count,known?priced.costUsd:null);
+  // Choose the context band before excluding any tokens. Never guess a
+  // model, service tier, duration, or the boundaries of a multi-turn delta.
+  const rate=getRate(model),rates=band==='long'?rate?.long:rate?.rates;
+  const billable={...usage};
+  for(const [i,k] of CATEGORIES.entries()){
+   if(!entry.priced||rates?.[i]==null||(k==='cacheWriteTokens'&&entry.unknownWrites))billable[k]=0;
+  }
+  const priced=priceTokens(model,billable,band),excluded=count-priced.totalTokens;
+  const known=excluded===0,key=model+':'+band;
+  if(ledger&&entry.accountKey)ledger.record(entry.accountKey,entry.day,count,priced.costUsd??0,excluded);
   let all=allRows.get(key);if(!all){all={model,band,...emptyUsage(),pricingKnown:true};allRows.set(key,all);}
   for(const k of CATEGORIES)all[k]+=usage[k];all.pricingKnown=all.pricingKnown&&known;
-  if(known){let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=usage[k];}
-  else{unpricedTokens+=count;warn('Some usage has unknown models, cache duration or unsupported pricing and is excluded from cost.',false);}
+  if(priced.totalTokens){let aggregate=rows.get(key);if(!aggregate){aggregate={model,band,...emptyUsage()};rows.set(key,aggregate);}for(const k of CATEGORIES)aggregate[k]+=billable[k];}
+  if(excluded){
+   unpricedTokens+=excluded;
+   warn(entry.unknownWrites&&entry.priced&&rates&&excluded===usage.cacheWriteTokens
+    ?'Cache writes without a known duration are excluded. Other supported tokens still count toward the price.'
+    :'Some tokens could not be priced. Check model names, service tiers and usage records.',false);
+  }
   for(const [map,group,extra] of [[daily,entry.day,{day:entry.day}],[models,model,{model}],[sources,entry.provider,{provider:entry.provider,label:labels[entry.provider]}]]){
    let v=map.get(group);if(!v){v={...extra,costUsd:0,pricedCostUsd:0,totalTokens:0,unpricedTokens:0,turns:0};map.set(group,v);}
-   v.pricedCostUsd+=known?priced.costUsd:0;v.totalTokens+=count;v.turns++;
-   if(!known){v.unpricedTokens+=count;v.costUsd=null;}else if(v.costUsd!=null)v.costUsd+=priced.costUsd;
+   v.pricedCostUsd+=priced.costUsd??0;v.totalTokens+=count;v.turns++;
+   if(!known){v.unpricedTokens+=excluded;v.costUsd=null;}else if(v.costUsd!=null)v.costUsd+=priced.costUsd;
   }
  }
  for(const source of sources.values()){
@@ -289,5 +324,17 @@ export async function scanAll(options={}){
  if(options.subs!=null){subMonthly=Number(options.subs);subMonths=Number(options.months??monthly.size);if(!Number.isFinite(subMonthly)||subMonthly<0||!Number.isInteger(subMonths)||subMonths<1||subMonths>12)throw new Error('Subscriptions require a non-negative monthly amount and 1–12 months');subPaidUsd=round(subMonthly*subMonths);}
  const costs=days.map(d=>d.costUsd).sort((a,b)=>a-b),median=complete&&costs.length?(costs[Math.floor((costs.length-1)/2)]+costs[Math.ceil((costs.length-1)/2)])/2:null;
  const peak=complete?[...days].sort((a,b)=>b.costUsd-a.costUsd||a.day.localeCompare(b.day))[0]||null:null;
- return {schemaVersion:2,activity:activity.results(),...(options.historical?{historical:estimateHistory(historySummaries,claude,year,cutoff,apiCostUsd)}:{}),...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
+ // A summary date is evidence of activity, never a monthly dollar estimate.
+ const calendar=Array.from({length:12},(_,i)=>{
+  const month=year+'-'+String(i+1).padStart(2,'0');
+  const requests=days.filter(d=>d.day.startsWith(month)).length;
+  const summary=missingDays.filter(d=>d.startsWith(month)).length;
+  const history=[...historyDays].some(d=>d.startsWith(month)&&!claudeDays.has(d));
+  const state=month>cutoff.slice(0,7)?'future':requests?'recorded':summary?'summary':history?'activity':'empty';
+  return {month,state,requests,summary,history};
+ });
+ const elapsed=calendar.filter(m=>m.state!=='future').length;
+ const observed=calendar.filter(m=>m.requests).length;
+ const review=observed<elapsed||!complete||calendar.some(m=>m.history);
+ return {schemaVersion:2,activity:activity.results(),...(options.historical?{historical:estimateHistory(historySummaries,claude,year,cutoff,apiCostUsd)}:{}),...(ledger?{claudeAccounts:ledger.report(year,cutoff,missingDays)}:{}),...(planSummary?{planSummary}:{}),usageDefinitionVersion:'recorded-tokens-v1',usageQuality:{complete:!incomplete,claudeSummaryGapDays:missingDays.length,recoveredModelRecords,legacyPrefixRecords,recordIssues,unreconciledSessions:[...nativeCoverage.values()].filter(x=>!x.reconciled).length,scope:options.moreHomes?.length?'retained records from multiple homes':options.includeHome?'retained records from both homes':'retained supported local records'},pricingQuality:{complete:unpricedTokens===0},billingSource:null,usageAggregates,tokenLeaderboardEligible:!incomplete&&totalTokens>0,pricingVersion:PRICING_VERSION,valuation:'Standard API rate snapshot; not actual payments or historical invoices',year,generatedAt:new Date(options.now||Date.now()).toISOString(),coverage:{calendar,elapsed,observed,review,start:allDates[0]||null,end:allDates.at(-1)||null,asOf:cutoff,scope:'recorded local usage'},quality:{complete,trust:'self-reported local logs'},warnings:[...warnings],provisionalTier:!complete&&apiCostUsd>0?getTier(apiCostUsd):null,tier:complete&&totalTokens>0?getTier(apiCostUsd):null,leaderboardEligible:complete&&totalTokens>0,aggregates,totals:{apiCostUsd,totalTokens,unpricedTokens,turns,activeDays:days.length,...tokens,subMonthly,subMonths,subPaidUsd},daily:days,monthly:[...monthly.values()].map(m=>({...m,costUsd:m.costUsd==null?null:round(m.costUsd)})),topModels:[...models.values()].sort((a,b)=>b.costUsd-a.costUsd),sources:[...sources.values()],highlights:{peak,medianActiveDayCostUsd:median,peakToMedian:median>0&&peak?peak.costUsd/median:null},git:options.git===true&&!options.noGit?scanGitCommits(year,home):null};
 }

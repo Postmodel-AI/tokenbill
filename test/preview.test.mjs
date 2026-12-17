@@ -30,7 +30,7 @@ test('guest publishing is consented, survives preview restart, and never exports
   if(url.endsWith('/api/config'))return reply({supabaseUrl:'https://auth.example',anonKey:'public-key'});
   if(url.endsWith('/auth/v1/signup')){signups++;return reply({access_token:'guest-private-access',refresh_token:'guest-private-refresh',expires_in:3600,user:{id:'guest-owner'}});}
   if(url.includes('/api/mine'))return reply([]);
-  if(url.endsWith('/api/submit')){submits++;assert.doesNotMatch(opts.body,/PRIVATE_PROJECT_NAME|PRIVATE_PROMPT|person@example.invalid|SYNTHETIC_SOURCE_CODE/);const p=JSON.parse(opts.body);assert.equal(p.schemaVersion,3);assert.equal(p.metric,'tokens');return reply({id:'22222222-2222-2222-2222-222222222222',rank:1,participants:1,asOf:'2026-12-10T12:00:00Z',metric:'tokens'});}
+  if(url.endsWith('/api/submit')){submits++;assert.doesNotMatch(opts.body,/PRIVATE_PROJECT_NAME|PRIVATE_PROMPT|person@example.invalid|SYNTHETIC_SOURCE_CODE/);const p=JSON.parse(opts.body);assert.deepEqual(Object.keys(p.coverage).sort(),['end','start']);assert.equal(p.schemaVersion,3);assert.equal(p.metric,'tokens');return reply({id:'22222222-2222-2222-2222-222222222222',rank:1,participants:1,asOf:'2026-12-10T12:00:00Z',metric:'tokens'});}
   throw new Error('Unexpected request '+url);
  };
  const p=await setup(t,delegate);const body={guest:true,handle:'guest',scope:'personal',metric:'tokens',visibility:{publicReceipt:false,leaderboard:true}};

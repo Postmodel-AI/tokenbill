@@ -1,8 +1,8 @@
 import {apiAmount,apiLabel} from './slides.mjs';
 export function reportCaption(data){
  const priced=apiAmount(data);
- const intro=priced.startsWith('$')
-  ? 'At standard API rates, my '+data.year+' usage would cost '+priced+(data.quality.complete?'.':' for the priced portion alone.')+' My subscription is separate.'
+ const intro=(priced.startsWith('$')||priced.startsWith('<$'))
+  ? 'At standard API rates, my '+data.year+' '+(data.coverage?.review?'recorded ':'')+'usage would cost '+priced+(data.quality.complete?'.':' for the priced portion alone.')+' My subscription is separate.'
   : 'My '+data.year+' AI usage has no available API price.';
  const title=data.tier?'\n'+(data.provisionalTier?'Provisional title · ':'')+data.tier.name+'. '+data.tier.roast:'';
  return intro+title+'\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
