@@ -17,7 +17,7 @@
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/7ff8d13092399f4f0c3e474169a1e43699c3f6a2 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/81001146f8cfc9b4aee8f1a95f1bf5c58907016e -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -27,7 +27,7 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.9.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.1.tgz`. On Linux, use `sha256sum tokenbill-0.9.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.1.tgz`. On Linux, use `sha256sum tokenbill-0.9.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -58,7 +58,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout 7ff8d13092399f4f0c3e474169a1e43699c3f6a2
+git checkout 81001146f8cfc9b4aee8f1a95f1bf5c58907016e
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
