@@ -42,7 +42,15 @@ begin
 end $$;
 
 -- Keep the existing RPC name for the gateway. Return no owner IDs.
-drop function public.tokenbill_leaderboard_v3(int,text,text,text);
+-- Preserve the prior RPC for rollback when adding columns to the result type.
+-- PostgreSQL cannot change OUT columns with CREATE OR REPLACE alone.
+do $$
+begin
+ if to_regprocedure('public.tokenbill_leaderboard_before_recognition(int,text,text,text)') is null then
+  alter function public.tokenbill_leaderboard_v3(int,text,text,text)
+    rename to tokenbill_leaderboard_before_recognition;
+ end if;
+end $$;
 create or replace function public.tokenbill_leaderboard_v3(p_year int,p_scope text,p_pricing text,p_metric text)
 returns table(id uuid,handle text,avatar_id text,total_tokens bigint,api_cost_usd numeric,tier int,tier_name text,coverage_start date,coverage_end date,rank bigint,participants bigint,updated_at timestamptz,public_receipt boolean,founding_regular boolean)
 language sql stable security definer set search_path='' as $$
