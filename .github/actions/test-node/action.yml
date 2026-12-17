@@ -1,0 +1,25 @@
+name: Test TokenBill on one Node version
+description: Clean install, test the packaged CLI and check the release
+inputs:
+  node:
+    description: Node.js major version
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+      with:
+        node-version: ${{ inputs.node }}
+        cache: npm
+    - shell: bash
+      run: npm ci --ignore-scripts
+    - shell: bash
+      run: npm run check:package
+    - shell: bash
+      run: npm run check:release
+    - shell: bash
+      run: npm test
+    - shell: bash
+      run: npm audit --omit=dev
+    - shell: bash
+      run: npm pack --dry-run
