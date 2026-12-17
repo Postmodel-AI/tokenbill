@@ -31,9 +31,9 @@
 <section class="start" id="start" tabindex="-1"><div><h2>Run it on your computer</h2>
 <p>Claude Code and Codex logs are detected automatically. Cursor needs a usage CSV. If you only use Claude.ai or ChatGPT in a browser, skip the download.</p>
 <p>Your logs can contain conversations. TokenBill reads them locally. The private scan sends no prompts or logs to Postmodel.</p>
-<p class="proof"><a href="https://github.com/Postmodel-AI/tokenbill/tree/4a68ea3d329b5e628202f65cb7da37849e067597">Inspect the code</a> · <a href="https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.0">Verify files</a></p>
+<p class="proof"><a href="https://github.com/Postmodel-AI/tokenbill/tree/4e036af3d120109e168e173bc970d3328ad2bf04">Inspect the code</a> · <a href="https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.0">Verify files</a></p>
 <div class="handoff"><p>Save this link for your computer.</p><a id="desktop-url" href="https://postmodel.ai/tokenbill">https://postmodel.ai/tokenbill</a> <button type="button" id="copy-url">Copy link</button></div></div>
-<div class="controls"><div class="command"><strong>Terminal or PowerShell</strong><button id="copy-install" type="button">Copy command</button><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/4a68ea3d329b5e628202f65cb7da37849e067597 -- tokenbill</code></div>
+<div class="controls"><div class="command"><strong>Terminal or PowerShell</strong><button id="copy-install" type="button">Copy command</button><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/4e036af3d120109e168e173bc970d3328ad2bf04 -- tokenbill</code></div>
 <p class="requirements">Requires Node.js 18+ and npm. Use Node.js 24+ for compressed logs.</p>
 <p id="next-step" aria-live="polite">Paste the command and press Enter. Your private report opens in your browser. No sign-in required.</p>
 <label class="inventory"><input id="inventory" type="checkbox"> Check access first without reading log contents</label>
@@ -51,7 +51,7 @@
 <section class="faq"><h2>Before you run it</h2><details><summary>What if my company manages this computer?</summary><p>Check your company’s policy before running external software or sharing usage figures. If downloads are blocked, ask your IT team to review the pinned source and dependency lockfile.</p></details><details><summary>What can the scan miss?</summary>
 <p>Cursor needs a usage CSV. Add <code>--cursor-csv "path/to/usage.csv"</code> to the command. For another computer, add <code>--include-home "path/to/backup"</code> using a local copy of its home folder.</p>
 <p>Deleted sessions and browser-only chats may be missing. Claude summaries can support an optional estimate. The report shows the recorded amount separately.</p>
-<a href="https://github.com/Postmodel-AI/tokenbill/blob/4a68ea3d329b5e628202f65cb7da37849e067597/TOOL-GUIDE.md">Check supported tools and imports</a></details><details><summary>Compare my bill with my subscription</summary>
+<a href="https://github.com/Postmodel-AI/tokenbill/blob/4e036af3d120109e168e173bc970d3328ad2bf04/TOOL-GUIDE.md">Check supported tools and imports</a></details><details><summary>Compare my bill with my subscription</summary>
 <p>Enter the API total from your report and what you paid in USD for the same dates and tools. Use subscription usage only. These numbers stay on this page.</p>
 <div class="compare"><label>At API rates ($)<input type="number" min="0" step="0.01" id="api-total" placeholder="7,200"></label><label>Subscription total ($)<input type="number" min="0" step="0.01" id="paid" placeholder="240"></label><output id="difference" aria-live="polite"></output></div></details>
 <details><summary>What happens when I run the command?</summary>
@@ -61,5 +61,5 @@
 <details><summary>How are the dollars calculated?</summary>
 <p>TokenBill reads saved usage counts for each model. It prices new input, output, cache reads and cache writes separately, then adds them up. For example, at $3 per million new input tokens, 100,000 cost $0.30. Your subscription payment is separate.</p>
 <p>The report uses a fixed price list. You can opt into a separate historical estimate if Claude summaries indicate additional usage. Estimates stay out of public rankings. Missing logs and unpriced requests can leave gaps. By default only this computer counts. If you also use another computer, see the two-computer instructions on GitHub.</p>
-<a href="https://github.com/Postmodel-AI/tokenbill/blob/4a68ea3d329b5e628202f65cb7da37849e067597/src/rates.mjs">Review model rates on GitHub</a></details></section>
+<a href="https://github.com/Postmodel-AI/tokenbill/blob/4e036af3d120109e168e173bc970d3328ad2bf04/src/rates.mjs">Review model rates on GitHub</a></details></section>
 <footer>Independent open source project by <a href="https://postmodel.ai">Postmodel</a>. No affiliation with Anthropic or OpenAI. · <a href="/manage">Manage entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>
