@@ -1,7 +1,7 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="See what your saved Claude Code and Codex usage would cost at API rates. Run TokenBill locally on your computer."><title>TokenBill by Postmodel · What would your AI usage cost?</title><link rel="stylesheet" href="/site.css"><body class="bill"><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill </a><a class="by" href="https://postmodel.ai">by Postmodel</a><nav><a hidden id="board-link" href="#board">Wall of Regulars</a> <a href="https://github.com/Postmodel-AI/tokenbill">GitHub</a></nav></header><section class="scene">
-<div class="intro">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="See what your saved Claude Code and Codex usage would cost at API rates. Run TokenBill locally on your computer."><title>TokenBill by Postmodel · What would your AI usage cost?</title><link rel="stylesheet" href="/site.css"><body class="bill"><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill </a><a class="by" href="https://postmodel.ai">by Postmodel</a><nav><a class="try" href="/demo">Sample bill</a><a hidden id="board-link" href="/leaderboard">Leaderboard</a> <a href="https://github.com/Postmodel-AI/tokenbill">GitHub</a><a class="nav-start" href="/#start">Get my bill</a></nav></header><section class="scene">
+<div class="intro"><small class="eyebrow">YOUR AI YEAR IN REVIEW</small>
 <h1>What would your AI usage cost <span>at API prices?</span></h1>
-<p>Get a receipt for Claude Code and Codex sessions saved on your computer.</p>
+<p>Turn your Claude Code and Codex history into a receipt, a roast and a job title.</p>
 <div class="hero-actions"><a class="primary" id="get-bill" href="#start">Get my TokenBill</a><button id="sample-open" aria-haspopup="dialog">Try a sample bill</button></div>
 <p class="quiet">No account needed. Claude.ai and ChatGPT chats aren’t included.</p></div>
 <div class="sample">
@@ -21,28 +21,37 @@
 <p id="sample-loading" role="status">Printing Alex’s sample bill…</p>
 <div id="sample-content" hidden>
 <div id="sample-art" aria-label="Sample slide"></div>
-<div class="sample-copy"><div aria-live="polite">
-<small id="sample-count"></small><progress id="sample-progress" aria-label="Demo progress" value="1" max="7"></progress>
-<h2 id="sample-title">Sample bill</h2><p id="sample-caption"></p></div>
-<div id="characters" role="group" aria-label="Choose a character" hidden></div>
-<div class="sample-actions"><button id="sample-back">Back</button><button class="primary" id="sample-next">Next slide</button></div>
-<button id="sample-jump">Skip to the certificate</button>
+<div class="sample-copy">
+<div class="sample-top"><small id="sample-count"></small><div id="sample-progress" role="group" aria-label="Choose slide"></div></div>
+<div class="story"><div aria-live="polite" aria-atomic="true"><h2 id="sample-title">Sample bill</h2><p id="sample-caption"></p></div>
+<div id="characters" role="group" aria-label="Choose Alex’s character" hidden></div></div>
+<div class="sample-actions"><button id="sample-back" aria-label="Previous slide">Back</button><button class="primary" id="sample-next">Next slide</button></div>
+<div class="shortcuts"><button id="sample-jump">Skip to certificate</button><button id="sample-get">Get my TokenBill</button></div>
 </div></div></dialog>
 <section class="start" id="start" tabindex="-1"><div><h2>Run it on your computer</h2>
 <p>Claude Code and Codex logs are detected automatically. Cursor needs a usage CSV. If you only use Claude.ai or ChatGPT in a browser, skip the download.</p>
 <p>Your logs can contain conversations. TokenBill reads them locally. The private scan sends no prompts or logs to Postmodel.</p>
-<p class="proof"><a href="https://github.com/Postmodel-AI/tokenbill/tree/7ff8d13092399f4f0c3e474169a1e43699c3f6a2">Inspect the code</a> · <a href="https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.9.1">Verify files</a></p>
+<p class="proof"><a href="https://github.com/Postmodel-AI/tokenbill/tree/81001146f8cfc9b4aee8f1a95f1bf5c58907016e">Inspect the code</a> · <a href="https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.0">Verify files</a></p>
 <div class="handoff"><p>Save this link for your computer.</p><a id="desktop-url" href="https://postmodel.ai/tokenbill">https://postmodel.ai/tokenbill</a> <button type="button" id="copy-url">Copy link</button></div></div>
-<div class="controls"><div class="command"><strong>Terminal or PowerShell</strong><button id="copy-install" type="button">Copy command</button><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/7ff8d13092399f4f0c3e474169a1e43699c3f6a2 -- tokenbill</code></div>
+<div class="controls"><div class="command"><strong>Terminal or PowerShell</strong><button id="copy-install" type="button">Copy command</button><code id="install">npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/81001146f8cfc9b4aee8f1a95f1bf5c58907016e -- tokenbill</code></div>
 <p class="requirements">Requires Node.js 18+ and npm. Use Node.js 24+ for compressed logs.</p>
 <p id="next-step" aria-live="polite">Paste the command and press Enter. Your private report opens in your browser. No sign-in required.</p>
 <label class="inventory"><input id="inventory" type="checkbox"> Check access first without reading log contents</label>
 <label hidden class="inventory" id="participate"><input type="checkbox" id="join"> Show ranking options after the scan</label>
 </div></section>
-<section class="faq"><details><summary>What if my company manages this computer?</summary><p>Check your company’s policy before running external software or sharing usage figures. If downloads are blocked, ask your IT team to review the pinned source and dependency lockfile.</p></details><details><summary>What can the scan miss?</summary>
+<section class="gallery">
+<small class="eyebrow">HOUSE RECOGNITION</small><h2>What’s your new job title?</h2>
+<p>Eight titles, from Token Tourist to The Final Boss. Your recorded usage decides.</p>
+<div class="portraits">
+<article><img loading="lazy" src="/assets/avatars/tier-01-token-tourist-female.webp" alt=""><h3>Token Tourist</h3><p>A few prompts in. Already an AI expert.</p></article>
+<article><img loading="lazy" src="/assets/avatars/tier-05-chief-token-officer-male.webp" alt=""><h3>Chief Token Officer</h3><p>They should name the next data centre after you.</p></article>
+<article><img loading="lazy" src="/assets/avatars/tier-08-final-boss-female.webp" alt=""><h3>The Final Boss</h3><p>The cloud checks your calendar before scheduling maintenance.</p></article>
+</div><button id="demo">Reveal the sample certificate</button></section>
+<section hidden id="board"><div><small class="eyebrow">OPT-IN LEADERBOARD</small><h2>The Usual Suspects</h2><div id="leaders"></div></div><a href="/leaderboard">View leaderboard</a></section>
+<section class="faq"><h2>Before you run it</h2><details><summary>What if my company manages this computer?</summary><p>Check your company’s policy before running external software or sharing usage figures. If downloads are blocked, ask your IT team to review the pinned source and dependency lockfile.</p></details><details><summary>What can the scan miss?</summary>
 <p>Cursor needs a usage CSV. Add <code>--cursor-csv "path/to/usage.csv"</code> to the command. For another computer, add <code>--include-home "path/to/backup"</code> using a local copy of its home folder.</p>
 <p>Deleted sessions and browser-only chats may be missing. Claude summaries can support an optional estimate. The report shows the recorded amount separately.</p>
-<a href="https://github.com/Postmodel-AI/tokenbill/blob/7ff8d13092399f4f0c3e474169a1e43699c3f6a2/TOOL-GUIDE.md">Check supported tools and imports</a></details><p>Independent open source project by Postmodel. No affiliation with Anthropic or OpenAI.</p><details><summary>Compare my bill with my subscription</summary>
+<a href="https://github.com/Postmodel-AI/tokenbill/blob/81001146f8cfc9b4aee8f1a95f1bf5c58907016e/TOOL-GUIDE.md">Check supported tools and imports</a></details><details><summary>Compare my bill with my subscription</summary>
 <p>Enter the API total from your report and what you paid in USD for the same dates and tools. Use subscription usage only. These numbers stay on this page.</p>
 <div class="compare"><label>At API rates ($)<input type="number" min="0" step="0.01" id="api-total" placeholder="7,200"></label><label>Subscription total ($)<input type="number" min="0" step="0.01" id="paid" placeholder="240"></label><output id="difference" aria-live="polite"></output></div></details>
 <details><summary>What happens when I run the command?</summary>
@@ -52,18 +61,5 @@
 <details><summary>How are the dollars calculated?</summary>
 <p>TokenBill reads saved usage counts for each model. It prices new input, output, cache reads and cache writes separately, then adds them up. For example, at $3 per million new input tokens, 100,000 cost $0.30. Your subscription payment is separate.</p>
 <p>The report uses a fixed price list. You can opt into a separate historical estimate if Claude summaries indicate additional usage. Estimates stay out of public rankings. Missing logs and unpriced requests can leave gaps. By default only this computer counts. If you also use another computer, see the two-computer instructions on GitHub.</p>
-<a href="https://github.com/Postmodel-AI/tokenbill/blob/7ff8d13092399f4f0c3e474169a1e43699c3f6a2/src/rates.mjs">Review model rates on GitHub</a></details></section>
-<section hidden id="board">
-
-<div class="boardhead"><div><h2>Wall of Regulars</h2><p>What would everyone else have paid at API rates? These are voluntary, self-reported totals. Dates vary. Only fully priced reports qualify for the dollar ranking.</p></div>
-<a href="#start" id="join-link">Bring my bill</a></div>
-<form id="filters">
-<fieldset><legend>Entry type</legend><label><input type="radio" name="scope" value="personal" checked>Personal</label><label><input type="radio" name="scope" value="team">Team</label></fieldset>
-<fieldset><legend>Rank by</legend><label><input type="radio" name="metric" value="api-value" checked>API cost</label><label><input type="radio" name="metric" value="tokens">Tokens</label></fieldset>
-<label class="year">Year <input id="year" type="number" min="2020" required></label></form>
-<details hidden id="position"><summary>Where would my bill fit?</summary>
-<div class="compare"><label>My API total ($)<input type="number" min="0" step="0.01" id="mine"></label>
-<output id="estimate" aria-live="polite"></output></div>
-<small>Private preview for a new entry. Use a fully priced report for the selected year. Nothing is published.</small></details>
-<div id="featured"></div><div hidden id="empty"><img src="/assets/avatars/tier-01-token-tourist-female.webp" alt=""><div><h3>No bills here yet.</h3>Try another year or see which character you’d get.<button id="demo">Preview a roast</button></div></div>
-<button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div></section><footer hidden id="management">To remove an entry, reopen the ranking on the same computer and choose Manage existing entries. <a href="/manage">Recover or remove your entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>
+<a href="https://github.com/Postmodel-AI/tokenbill/blob/81001146f8cfc9b4aee8f1a95f1bf5c58907016e/src/rates.mjs">Review model rates on GitHub</a></details></section>
+<footer>Independent open source project by <a href="https://postmodel.ai">Postmodel</a>. No affiliation with Anthropic or OpenAI. · <a href="/manage">Manage entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>

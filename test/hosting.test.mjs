@@ -25,16 +25,22 @@ test('mounted landing page serves a pinned install and hides the unconfigured bo
  }
  assert.equal((await (await fetch(base+'/tokenbill/healthz')).json()).configured,false);
 });
-test('landing page offers a private comparison and direct scope and metric choices',async t=>{
+test('landing page and standalone leaderboard have separate private comparisons',async t=>{
  const base=await serve(t,createWebHandler(service,{env:{}}));
  const html=await (await fetch(base+'/tokenbill')).text();
+ assert.doesNotMatch(html,/id="filters"/);
+ assert.match(html,/href="\/tokenbill\/leaderboard"/);
+ const board=await (await fetch(base+'/tokenbill/leaderboard')).text();
+ assert.match(board,/The Usual Suspects/);
+ assert.doesNotMatch(board,/id="install"/);
+ assert.match(await (await fetch(base+'/tokenbill/demo')).text(),/id="sample-dialog"/);
  assert.doesNotMatch(html,/<select\b/);
- assert.equal((html.match(/type="radio"/g)||[]).length,4);
- assert.match(html,/value="api-value" checked/);
- assert.match(html,/hidden id="position"/);
+ assert.equal((board.match(/type="radio"/g)||[]).length,4);
+ assert.match(board,/value="api-value" checked/);
+ assert.match(board,/hidden id="position"/);
  assert.match(html,/Example only. Nothing due/);
  for(const id of ['api-total','paid','mine']){
-  assert.match(html,new RegExp('<input type="number" min="0" step="0.01" id="'+id+'"'));
+  assert.match(id==='mine'?board:html,new RegExp('<input type="number" min="0" step="0.01" id="'+id+'"'));
  }
 });
 test('visitors see eligibility, source and the actual private command before copying',async t=>{

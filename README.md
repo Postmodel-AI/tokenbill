@@ -17,7 +17,7 @@
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/7ff8d13092399f4f0c3e474169a1e43699c3f6a2 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/81001146f8cfc9b4aee8f1a95f1bf5c58907016e -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -27,7 +27,7 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.9.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.1.tgz`. On Linux, use `sha256sum tokenbill-0.9.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.1.tgz`. On Linux, use `sha256sum tokenbill-0.9.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -58,7 +58,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout 7ff8d13092399f4f0c3e474169a1e43699c3f6a2
+git checkout 81001146f8cfc9b4aee8f1a95f1bf5c58907016e
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -134,7 +134,7 @@ Public receipt links are hosted separately from the local preview and have a ras
 
 ## Hosting the optional service
 
-1. Apply `web/supabase.sql`, then `web/guest-sharing.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
+1. Apply `web/supabase.sql`, then `web/guest-sharing.sql`, followed by `web/recognition.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
 2. Configure Supabase anonymous sign-in, email confirmation/manual identity linking, SMTP and verification-code templates. Review anonymous-signup/CAPTCHA limits. Configure a Turnstile site for the public `/verify` page and set `TOKENBILL_CAPTCHA_REQUIRED=1` plus its site key. The browser challenge is only opened after the user's publication action; it returns a token to the protected local report. Test the actual project configuration, including client IP handling.
 3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` and a long random `TOKENBILL_RATE_LIMIT_KEY`. Never put backend secrets in the CLI. Keep the configured destination stable; credentials are isolated by destination.
 4. Install dependencies and run `node web/server.mjs` behind HTTPS. `HOST` defaults to loopback and `PORT` to 3000. Use a proxy/edge limiter, request-size limits and operational monitoring. `TRUST_PROXY=1` is safe only when the proxy overwrites forwarded IP headers. The backend also has durable database request/write limits; without their secret, HTTP API access fails closed.
@@ -166,3 +166,9 @@ The bill and certificate lead with API-equivalent cost in USD; token totals are 
 CI checks declared Node18/20/22/24 on Linux/macOS, plus Windows CLI/export smoke on22/24. Windows smoke does not certify publication credential ACLs; Windows public participation remains experimental until those checks are completed. A configured workflow is not evidence that CI has run.
 
 For several accounts, use the [profile and subscription guide](TOOL-GUIDE.md#several-accounts-profiles-or-computers). The preview supports repeated --claude-dir, --codex-dir, --include-home and --plan options. Model usage comes from retained requests. Subscription amounts come from you.
+
+### Recap pages
+
+Open `/tokenbill/demo` for the fictional sample and `/tokenbill/leaderboard` for The Usual Suspects. The private comparison runs in the browser against the highest 100 matching public entries. When fewer than three entries match, visitors can explicitly switch to 121 fictional examples. Examples never reach the API or count towards a badge.
+
+The recognition migration awards Founding Regular to the first 100 distinct listing accounts across years, metrics and scopes. A guest account is not proof of a unique person. For existing entries the migration uses each account’s earliest remaining listed update. The private account marker survives unlisting, disappears when the auth account is deleted and never reuses a slot. Only separately opted-in public receipts get a link. Apply the migration after the guest schema, including on upgrades, before enabling the badges. Test it using `test/database-recognition.sql` in a disposable database.
