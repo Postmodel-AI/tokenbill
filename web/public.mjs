@@ -1,9 +1,10 @@
-import {TIERS} from './tiers.mjs';
+import {TIERS,getTier} from './tiers.mjs';
 import {setupDemo} from './demo.mjs';
 const mount=new URL('.',import.meta.url).pathname.replace(/\/$/,'');
 const $=id=>document.getElementById(id),usd=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 async function request(path){const res=await fetch(path,{signal:AbortSignal.timeout(15000)});const body=await res.json();if(!res.ok)throw new Error(body.error||'Could not load entries');return body;}
-if($('filters')){
+if($('install')){
+ if(location.hash==='#board')location.replace(mount+'/leaderboard');
  const command=$('install').textContent,normal=$('next-step').textContent;
  const publicBase='https://www.postmodel.ai/tokenbill';
  const updateCommand=()=>{
@@ -18,11 +19,6 @@ if($('filters')){
  $('inventory').onchange=$('join').onchange=updateCommand;
  $('join').checked=false;
  updateCommand();
- $('join-link').onclick=()=>{
-  $('inventory').checked=false;
-  $('join').checked=true;
-  updateCommand();
- };
  async function copyText(button,source,text){
   try{
    await navigator.clipboard.writeText(text);
@@ -37,8 +33,6 @@ if($('filters')){
  }
  $('copy-install').onclick=()=>copyText($('copy-install'),$('install'),$('install').textContent);
  $('copy-url').onclick=()=>copyText($('copy-url'),$('desktop-url'),$('desktop-url').href);
- $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
- const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
  $('flip').onclick=()=>{
   $('ticket').hidden=!$('ticket').hidden;
   $('award').hidden=!$('ticket').hidden;
@@ -53,6 +47,45 @@ if($('filters')){
    ? 'Enter both totals in dollars and cents.'
    : diff===0?'Same cost.':'API pricing would be '+usd(Math.abs(diff)/100)+(diff>0?' higher.':' lower.');
  };
+ if(await request(mount+'/healthz').then(r=>r.configured).catch(()=>false)){
+  for(const id of ['board','board-link','participate'])$(id).hidden=false;
+  if(new URLSearchParams(location.search).get('join')==='1'){
+   $('desktop-url').href='https://postmodel.ai/tokenbill?join=1#start';
+   $('desktop-url').textContent=$('desktop-url').href;
+   $('inventory').checked=false;
+   $('join').checked=true;
+   updateCommand();
+  }
+  const leaders=$('leaders');
+  leaders.textContent='See how your bill compares. Joining is optional.';
+  try{
+   const board=await request(mount+'/api/leaderboard?metric=api-value&scope=personal');
+   if(board.entries.length){
+    leaders.textContent=board.entries.slice(0,3).map(e=>'#'+e.rank+' '+e.handle+' · '+usd(e.api_cost_usd)).join('    ');
+   }
+  }catch{/* The full page offers a retry. */}
+ }
+}else if($('filters')){
+ $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
+ const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
+
+ let demo=false;
+ const examples=()=>{
+  const owners='Async Lazy Midnight Spicy Curious Turbo Tiny Cosmic Polite Sleepy Sneaky'.split(' ');
+  const mascots='Otter Goose Badger Kiwi Cat Panda Koala Duck Moose Llama Hare'.split(' ');
+  return Array.from({length:121},(_,i)=>{
+   const cost=Math.round(575000/(1+i*.36)**2.1),tier=getTier(cost);
+   return {rank:i+1,participants:121,handle:owners[Math.floor(i/11)]+mascots[i%11],
+    tier_name:tier.name,api_cost_usd:cost,coverage_start:'2026-01-01',coverage_end:'2026-12-15',
+    avatar_id:'tier-0'+tier.tier+'-'+tier.id+(i%2?'-female':'-male')};
+  });
+ };
+ function profile(entry){
+  if(entry.public_receipt!==true||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.id))return null;
+  const a=document.createElement('a');
+  a.href=mount+'/r/'+entry.id;a.textContent=entry.handle;
+  return a;
+ }
  function feature(entry,tokens){
   const card=document.createElement('article');
   const row=rowFor(entry,tokens);
@@ -69,6 +102,8 @@ if($('filters')){
    part.textContent=value;
    card.append(part);
   }
+  const link=profile(entry);
+  if(link)card.querySelector('b').replaceChildren('#'+entry.rank+' · ',link);
   return card;
  }
  let revision=0;
@@ -76,7 +111,12 @@ if($('filters')){
   const tr=document.createElement('tr');
   const cell=text=>{const td=document.createElement('td');td.textContent=text;tr.append(td);return td;};
   cell('#'+entry.rank);
-  const name=cell(entry.handle);
+  const name=cell(entry.handle),link=profile(entry);
+  if(link)name.replaceChildren(link);
+  if(entry.founding_regular===true){
+   const badge=document.createElement('span');
+   badge.className='founder';badge.textContent='Founding Regular';name.append(badge);
+  }
   if(/^[a-z0-9-]+$/.test(entry.avatar_id)&&entry.avatar_id!=='neutral'){
    const avatar=document.createElement('img');
    avatar.src=mount+'/assets/avatars/'+entry.avatar_id+'.webp';
@@ -87,17 +127,24 @@ if($('filters')){
   name.append(tier);
   cell(entry.tier_name||'Unpriced');
   cell(tokens?Number(entry.total_tokens).toLocaleString('en-US'):usd(entry.api_cost_usd));
-  cell(entry.coverage_start+' – '+entry.coverage_end);
+  const dates=entry.coverage_start+' – '+entry.coverage_end;
+  cell(dates);
+  const period=document.createElement('small');period.className='dates';period.textContent=dates;name.append(period);
   return tr;
  }
  async function load(){
   const current=++revision;
   $('featured').replaceChildren();
+  $('entries').replaceChildren();
+  $('standings').hidden=true;
+  $('demo-label').hidden=!demo;
+  $('filters').hidden=demo;
+  $('examples').hidden=true;
   $('position').hidden=true;
   $('estimate').textContent='';
   $('mine').oninput=null;
   $('empty').hidden=$('retry').hidden=true;
-  if(!$('year').validity.valid){
+  if(!demo&&!$('year').validity.valid){
    $('standings').hidden=true;
    $('status').textContent='Choose a year from 2020 through '+$('year').max+'.';
    return;
@@ -106,10 +153,11 @@ if($('filters')){
   $('standings').hidden=true;
   try{
    const query=new URLSearchParams({year:$('year').value,scope:$('filters').elements.scope.value,metric:$('filters').elements.metric.value});
-   const result=await request(mount+'/api/leaderboard?'+query);
+   const result=demo?{metric:'api-value',entries:examples()}:await request(mount+'/api/leaderboard?'+query);
    if(current!==revision)return;
    const tokens=result.metric==='tokens';
    $('empty').hidden=!!result.entries.length;
+   $('examples').hidden=demo||result.entries.length>=3;
    if(!tokens&&result.entries.length){
     $('position').hidden=false;
     $('mine').oninput=()=>{
@@ -118,30 +166,35 @@ if($('filters')){
      const truncated=ahead===result.entries.length&&ahead<Number(result.entries[0].participants);
      $('estimate').textContent=!$('mine').validity.valid||!Number.isFinite(amount)
       ? 'Enter a total in dollars and cents.'
-      : truncated?'Outside the top '+ahead+'.':'Approximate position #'+(ahead+1);
+      : truncated? 'Outside the top '+ahead+'.':(demo?'Sample position #':'Approximate position #')+(ahead+1);
     };
     if($('mine').value)$('mine').oninput();
    }
    $('featured').replaceChildren(...result.entries.slice(0,3).map(e=>feature(e,tokens)));
-   $('metric-label').textContent=tokens?'Recorded tokens':'API equivalent';
+   $('metric-label').textContent=demo?'Sample API value':tokens?'Recorded tokens':'API equivalent';
    $('entries').replaceChildren(...result.entries.map(entry=>rowFor(entry,tokens)));
    $('standings').hidden=!result.entries.length;
    $('status').textContent=result.entries.length
-    ? 'Showing '+result.entries.length+' of '+result.entries[0].participants+' · '+(tokens?'Most tokens':'Highest API equivalent')+' first'
+    ? (demo?'Fictional examples · ':'Showing ')+result.entries.length+' of '+result.entries[0].participants+' · '+(tokens?'Most tokens':'Highest API equivalent')+' first'
     : '';
   }catch{
    if(current!==revision)return;
    $('retry').hidden=false;
-   $('status').textContent='The leaderboard is unavailable. Retry or get your private report above.';
+   $('status').textContent='The leaderboard is unavailable. Please try again.';
   }
  }
  $('filters').onchange=$('retry').onclick=load;
  $('filters').onsubmit=e=>{e.preventDefault();load();};
- if(await request(mount+'/healthz').then(r=>r.configured).catch(()=>false)){
-  for(const id of ['board','board-link','management','participate'])$(id).hidden=false;
-  if(location.hash==='#board')$('board').scrollIntoView();
+ function switchBoard(sample){
+  demo=sample;
+  $('mine').value='';
   load();
+  (demo?$('exit-demo'):$('filters').querySelector('input:checked')).focus({preventScroll:true});
+  window.scrollTo(0,0);
  }
+ $('examples').onclick=()=>switchBoard(true);
+ $('exit-demo').onclick=()=>switchBoard(false);
+ load();
 }else{
  try{const id=location.pathname.split('/').at(-1),entry=await request(mount+'/api/certificate?id='+encodeURIComponent(id));const parsed=new DOMParser().parseFromString(entry.svg,'image/svg+xml');if(parsed.querySelector('parsererror')||parsed.documentElement.tagName!=='svg')throw new Error('Certificate could not be rendered');$('public-artwork').replaceChildren(document.importNode(parsed.documentElement,true));$('coverage').textContent=entry.coverage_start+' to '+entry.coverage_end+' · '+entry.pricing_version;$('certificate').hidden=false;$('status').textContent='Public certificate shared by its owner.';}catch(e){$('status').textContent=e.message;}
 }

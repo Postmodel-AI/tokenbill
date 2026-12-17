@@ -16,7 +16,7 @@ The npm name `tokenbill` is an unrelated project. This repository distributes an
 
 ## Dedicated leaderboard target
 
-Create a separate TokenBill Supabase project in the owner's chosen organization. Confirm any nonzero quoted cost first. Do not use unrelated application databases. Apply `web/supabase.sql`, then `web/guest-sharing.sql`. Inspect grants and security advisors. Configure anonymous auth, CAPTCHA and optional SMTP/email recovery. Review retention and moderation contact before public submissions.
+Create a separate TokenBill Supabase project in the owner's chosen organization. Confirm any nonzero quoted cost first. Do not use unrelated application databases. Apply `web/supabase.sql`, then `web/guest-sharing.sql`, followed by `web/recognition.sql`. Inspect grants and security advisors. Configure anonymous auth, CAPTCHA and optional SMTP/email recovery. Review retention and moderation contact before public submissions.
 
 Vercel configuration is included at the repo root. Deploy from the same commit to an isolated TokenBill project in the owner's personal team. Bind backend secrets as environment variables, never Git or CLI assets. Set stable `TOKENBILL_BASE_URL` and `TOKENBILL_API_URL`. `TRUST_PROXY=1` requires an edge that overwrites forwarded headers. `/healthz` is process/configuration status; prove actual backend health using real API round-trips.
 

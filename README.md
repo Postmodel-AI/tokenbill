@@ -134,7 +134,7 @@ Public receipt links are hosted separately from the local preview and have a ras
 
 ## Hosting the optional service
 
-1. Apply `web/supabase.sql`, then `web/guest-sharing.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
+1. Apply `web/supabase.sql`, then `web/guest-sharing.sql`, followed by `web/recognition.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
 2. Configure Supabase anonymous sign-in, email confirmation/manual identity linking, SMTP and verification-code templates. Review anonymous-signup/CAPTCHA limits. Configure a Turnstile site for the public `/verify` page and set `TOKENBILL_CAPTCHA_REQUIRED=1` plus its site key. The browser challenge is only opened after the user's publication action; it returns a token to the protected local report. Test the actual project configuration, including client IP handling.
 3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` and a long random `TOKENBILL_RATE_LIMIT_KEY`. Never put backend secrets in the CLI. Keep the configured destination stable; credentials are isolated by destination.
 4. Install dependencies and run `node web/server.mjs` behind HTTPS. `HOST` defaults to loopback and `PORT` to 3000. Use a proxy/edge limiter, request-size limits and operational monitoring. `TRUST_PROXY=1` is safe only when the proxy overwrites forwarded IP headers. The backend also has durable database request/write limits; without their secret, HTTP API access fails closed.
@@ -166,3 +166,9 @@ The bill and certificate lead with API-equivalent cost in USD; token totals are 
 CI checks declared Node18/20/22/24 on Linux/macOS, plus Windows CLI/export smoke on22/24. Windows smoke does not certify publication credential ACLs; Windows public participation remains experimental until those checks are completed. A configured workflow is not evidence that CI has run.
 
 For several accounts, use the [profile and subscription guide](TOOL-GUIDE.md#several-accounts-profiles-or-computers). The preview supports repeated --claude-dir, --codex-dir, --include-home and --plan options. Model usage comes from retained requests. Subscription amounts come from you.
+
+### Recap pages
+
+Open `/tokenbill/demo` for the fictional sample and `/tokenbill/leaderboard` for The Usual Suspects. The private comparison runs in the browser against the highest 100 matching public entries. When fewer than three entries match, visitors can explicitly switch to 121 fictional examples. Examples never reach the API or count towards a badge.
+
+The recognition migration awards Founding Regular to the first 100 distinct listing accounts across years, metrics and scopes. A guest account is not proof of a unique person. For existing entries the migration uses each account’s earliest remaining listed update. The private account marker survives unlisting, disappears when the auth account is deleted and never reuses a slot. Only separately opted-in public receipts get a link. Apply the migration after the guest schema, including on upgrades, before enabling the badges. Test it using `test/database-recognition.sql` in a disposable database.

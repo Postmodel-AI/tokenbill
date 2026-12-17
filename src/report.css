@@ -115,3 +115,8 @@ body.anonymous #history-panel{display:none}
 #history-panel input,.sharing input{accent-color:#b44914}
 @media(min-width:901px){.workspace aside{padding-top:0}}
 @media(max-width:480px){#report-nav button{font-size:14px}.share-choices button{font-size:13px}#report-nav{gap:0}}
+@media(prefers-reduced-motion:no-preference){
+ #stage.plaque-reveal>svg{animation:hang-plaque .75s cubic-bezier(.16,.76,.29,1);transform-origin:50% 5%}
+ @keyframes hang-plaque{from{opacity:0;transform:perspective(1200px) rotateX(-19deg) scale(.92)}65%{transform:perspective(1200px) rotateX(3deg) scale(1.015)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:no-preference){#stage.plaque-reveal [data-motion=punchline]{animation:unveil .4s .5s both}}

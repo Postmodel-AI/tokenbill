@@ -17,7 +17,7 @@ export function sampleDeck(prefix=''){
   activity:[{tool:'claude',days:29,period:{start:daily[0].day,end:daily.at(-1).day,count:29,span:30}}]};
  const assets=Object.fromEntries(assetFiles(choices).map(file=>[file,prefix+'/assets/'+file]));
  const render=avatar=>makeSlides(data,{name:'Alex',avatarId:avatar.id,sharePaid:240},assets,choices)
-  .filter(s=>s.id!=='get-yours').map(s=>({...s,svg:s.svg.replace(/<style>.*?<\/style>/s,'')}));
+  .filter(s=>s.id!=='get-yours').map(s=>({...s,svg:s.svg.replace(/(\$[0-9,]+)\.00(?=<)/g,'$1').replace(/<style>.*?<\/style>/s,'')}));
  const slides=render(choices[0]);
  return {slides,characters:choices.map((a,i)=>({image:assets[a.file],svg:(i?render(a):slides).find(s=>s.id==='certificate').svg}))};
 }
