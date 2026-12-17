@@ -2,9 +2,9 @@
 
 **What would your AI coding sessions have cost at API rates?**
 
-[Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/snoopydoppy/tokenbill/security/advisories/new)
+[Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/Postmodel-AI/tokenbill/security/advisories/new)
 
-[![Tests](https://github.com/snoopydoppy/tokenbill/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/snoopydoppy/tokenbill/actions/workflows/test.yml) [![Latest release](https://img.shields.io/github/v/release/snoopydoppy/tokenbill)](https://github.com/snoopydoppy/tokenbill/releases/latest) [![MIT license](https://img.shields.io/badge/license-MIT-164c35)](LICENSE)
+[![Tests](https://github.com/Postmodel-AI/tokenbill/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Postmodel-AI/tokenbill/actions/workflows/test.yml) [![Latest release](https://img.shields.io/github/v/release/Postmodel-AI/tokenbill)](https://github.com/Postmodel-AI/tokenbill/releases/latest) [![MIT license](https://img.shields.io/badge/license-MIT-164c35)](LICENSE)
 
 ![Alex’s fictional sample showing an itemised receipt, relationship status and Token Goblin certificate](docs/tokenbill.jpg)
 
@@ -17,7 +17,7 @@
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/snoopydoppy/tokenbill/tar.gz/f7987012c7a971ae12bf3245ae185a9710bea955 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/f7987012c7a971ae12bf3245ae185a9710bea955 -- tokenbill
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -27,7 +27,7 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/snoopydoppy/tokenbill/releases/tag/v0.9.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.0.tgz`. On Linux, use `sha256sum tokenbill-0.9.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.9.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.1.tgz`. On Linux, use `sha256sum tokenbill-0.9.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -56,7 +56,7 @@ See the [tool guide](TOOL-GUIDE.md) for Cursor, OpenCode, Copilot CLI, Gemini CL
 To inspect the code before running, use Git in a new directory:
 
 ```sh
-git clone https://github.com/snoopydoppy/tokenbill.git
+git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
 git checkout f7987012c7a971ae12bf3245ae185a9710bea955
 npm ci --ignore-scripts
