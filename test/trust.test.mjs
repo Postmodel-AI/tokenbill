@@ -37,6 +37,10 @@ test('offline report, numeric output, all slides and share caption omit syntheti
  execFileSync(process.execPath,['--require',guard,cli,'--year','2026','--no-open'],{env:env(home)});
  const file=path.join(home,'tokenbill-2026.html');
  const html=await fs.readFile(file,'utf8');
+ const star=html.match(/<a id="report-star"[^>]+>/)?.[0];
+ assert.match(star,/ hidden>/);
+ assert.ok(star.includes('href="https://github.com/Postmodel-AI/tokenbill"'));
+ assert.ok(star.includes('rel="noopener noreferrer"'));
  const data=await scanAll({home,year:2026});
  assert.equal(data.totals.apiCostUsd,3);
  for(const output of [html,JSON.stringify(data),reportCaption(data),...makeSlides(data,{}, {},[]).map(s=>s.svg)]){

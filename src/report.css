@@ -125,3 +125,4 @@ body.anonymous #history-panel{display:none}
 .github-star span{font-size:21px;line-height:1;color:#ab4109}
 .github-star:hover{background:#e8eee6;text-decoration:none}
 .github-star:focus-visible{outline:3px solid #b0440d;outline-offset:3px}
+#report-star{margin-bottom:24px}
