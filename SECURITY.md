@@ -2,7 +2,7 @@
 
 ## Reporting a concern
 
-[Report a vulnerability privately on GitHub](https://github.com/snoopydoppy/tokenbill/security/advisories/new). Include the affected version and a minimal example using fictional data. Never attach real logs, access tokens, private URLs, screenshots of credentials, or your full HTML report. Reproduce with synthetic records wherever possible.
+[Report a vulnerability privately on GitHub](https://github.com/Postmodel-AI/tokenbill/security/advisories/new). Include the affected version and a minimal example using fictional data. Never attach real logs, access tokens, private URLs, screenshots of credentials, or your full HTML report. Reproduce with synthetic records wherever possible.
 
 ## Where the data goes
 

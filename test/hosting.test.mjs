@@ -18,7 +18,7 @@ test('mounted landing page serves a pinned install and hides the unconfigured bo
  const base=await serve(t,createWebHandler(service,{env:{}}));
  const html=await (await fetch(base+'/tokenbill')).text();
  const command=html.match(/<code id="install">([^<]+)<\/code>/)[1];
- assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/snoopydoppy\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill$/);
+ assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/Postmodel-AI\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill$/);
  assert.match(html,/hidden id="board"/);
  for(const [,asset] of html.matchAll(/(?:src|href)="(\/tokenbill\/[^"]+)"/g)){
   assert.equal((await fetch(base+asset)).status,200,asset);
@@ -46,7 +46,7 @@ test('visitors see eligibility, source and the actual private command before cop
  assert.match(html,/<button id="sample-open" aria-haspopup="dialog">Try a sample bill/);
  assert.match(html,/Claude\.ai and ChatGPT chats aren’t included/);
  assert.ok(html.indexOf('Claude.ai')<html.indexOf('id="copy-install"'));
- assert.ok(html.includes('github.com/snoopydoppy/tokenbill/tree/'+pin));
+ assert.ok(html.includes('github.com/Postmodel-AI/tokenbill/tree/'+pin));
  assert.ok(html.includes('https://postmodel.ai/tokenbill</a>'));
  assert.doesNotMatch(command,/--share|--api /);
  assert.doesNotMatch(html,/<details[^>]*><summary>View command/);
