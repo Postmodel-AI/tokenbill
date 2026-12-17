@@ -2,15 +2,17 @@
 
 **What would your AI coding sessions have cost at API rates?**
 
-[Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/Postmodel-AI/tokenbill/security/advisories/new)
+[Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill/demo) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/Postmodel-AI/tokenbill/security/advisories/new)
 
 [![Tests](https://github.com/Postmodel-AI/tokenbill/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Postmodel-AI/tokenbill/actions/workflows/test.yml) [![Latest release](https://img.shields.io/github/v/release/Postmodel-AI/tokenbill)](https://github.com/Postmodel-AI/tokenbill/releases/latest) [![MIT license](https://img.shields.io/badge/license-MIT-164c35)](LICENSE)
 
-![Alex’s fictional sample showing an itemised receipt, relationship status and Token Goblin certificate](docs/tokenbill.jpg)
+[![Alex’s sample carousel. Token Goblin certificate, $7,200 API estimate, Claude Code activity and busiest day.](docs/tokenbill.jpg)](https://postmodel.ai/tokenbill/demo#certificate)
 
-*Alex is fictional. Your slides depend on the records on your computer. The dollar figure estimates the cost at API rates. Your actual subscription payments are separate.*
+*Meet Alex, our fictional Token Goblin. [Flip through all seven sample slides](https://postmodel.ai/tokenbill/demo).*
 
-**Claude Code and Codex** logs are detected automatically. **Cursor** needs a [usage CSV](TOOL-GUIDE.md). If you only use Claude or ChatGPT in a browser, try the [demo](https://postmodel.ai/tokenbill). Browser chats and billing dashboards are outside the scan.
+Run one command to turn your local usage logs into a receipt, a carousel and your own job title. The receipt estimates what that usage would cost at API rates. Subscription payments are separate. Your logs stay on your computer.
+
+**Claude Code and Codex** logs are detected automatically. **Cursor** needs a [usage CSV](TOOL-GUIDE.md). If you only use Claude or ChatGPT in a browser, try the [demo](https://postmodel.ai/tokenbill/demo). Browser chats and billing dashboards are outside the scan.
 
 ## Run it yourself
 
@@ -27,7 +29,7 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.0) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.9.1.tgz`. On Linux, use `sha256sum tokenbill-0.9.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.9.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.10.1.tgz`. On Linux, use `sha256sum tokenbill-0.10.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.10.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 

@@ -22,3 +22,7 @@ if(process.argv.includes('--live')){
  assert(live.includes(command),'Live installer differs from staged command');
 }
 console.log('Install links match '+revision+' · '+PRICING_VERSION);
+const {version}=JSON.parse(readFileSync('package.json','utf8'));
+assert(readme.includes('/releases/tag/v'+version),'README must link to the current release');
+const archives=readme.match(/tokenbill-[0-9.]+\.tgz/g)??[];
+assert(archives.length && archives.every(name=>name==='tokenbill-'+version+'.tgz'),'Check README checksum filenames');

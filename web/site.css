@@ -334,3 +334,8 @@ html:has(dialog[open]){overflow:hidden}
  #demo-label:not([hidden]){font-size:13px;gap:7px}
  #exit-demo{padding:9px 14px}
 }
+
+.github-star{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border:1px solid #bdc9be;border-radius:999px;color:#183c2b;background:transparent;font:inherit;font-size:15px;font-weight:600;text-decoration:none}
+.github-star span{font-size:21px;line-height:1;color:#ab4109}
+.github-star:hover{background:#e8eee6;text-decoration:none}
+.github-star:focus-visible{outline:3px solid #b0440d;outline-offset:3px}

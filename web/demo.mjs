@@ -39,6 +39,7 @@ export function setupDemo(mount){
   el('sample-title').textContent=captions[id][0];
   el('sample-caption').textContent=captions[id][1];
   el('characters').hidden=!certificate;
+  el('sample-star').hidden=!certificate;
   el('sample-back').disabled=index===0;
   next.textContent=certificate?(phone()?'Save the desktop link':'Get my TokenBill'):deck.slides[index+1].id==='certificate'?'Reveal Alex’s title':'Next slide';
   el('sample-jump').hidden=certificate||index===deck.slides.length-2;

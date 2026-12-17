@@ -74,3 +74,12 @@ test('sample is fixed, fully local to the site, and uses the real slide and tier
   const asset=await fetch(base+'/tokenbill'+file);assert.equal(asset.status,200,file);await asset.arrayBuffer();
  }
 });
+
+test('certificate star link is opt-in and does not send a referrer',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill/demo')).text();
+ const star=html.match(/<a id="sample-star"[^>]+>/)?.[0];
+ assert.match(star,/ hidden>/);
+ assert.ok(star.includes('href="https://github.com/Postmodel-AI/tokenbill"'));
+ assert.ok(star.includes('rel="noopener noreferrer"'));
+});

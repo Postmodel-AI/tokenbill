@@ -7,8 +7,11 @@ permissions:
 jobs:
   test:
     strategy:
+      # Keep the four macOS versions, but avoid requesting four Mac runners at once.
+      max-parallel: 2
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-15]
         node: [18, 20, 22, 24]
     runs-on: ${{ matrix.os }}
     steps:

@@ -9,7 +9,9 @@ $('roast-only').checked=false;
 function showSlide(index){
  if(roastMode())index=slides.findIndex(s=>s.id==='certificate');
 selected=(index+slides.length)%slides.length;
- $('stage').classList.toggle('plaque-reveal',slides[selected].id==='certificate');
+ const certificate=slides[selected].id==='certificate';
+ $('stage').classList.toggle('plaque-reveal',certificate);
+ $('report-star').hidden=!certificate;
  $('stage').innerHTML=slides[selected].svg;{shareTarget=['bill','certificate'].includes(slides[selected].id)?slides[selected].id:'carousel';}updateShare();$('stage-label').textContent=String(selected+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0')+' · '+slides[selected].title;$('slide-position').textContent=(selected+1)+' / '+slides.length+' · '+slides[selected].title;for(const [i,b] of [...$('filmstrip').children].entries())b.setAttribute('aria-pressed',String(i===selected));}
 const historyData=DATA.historical;
 const historyChoice=$('estimate');
