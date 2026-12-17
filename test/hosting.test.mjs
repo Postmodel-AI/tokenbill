@@ -32,6 +32,12 @@ test('landing page and standalone leaderboard have separate private comparisons'
  assert.match(html,/href="\/tokenbill\/leaderboard"/);
  const board=await (await fetch(base+'/tokenbill/leaderboard')).text();
  assert.match(board,/The Usual Suspects/);
+ assert.match(board,/Founder spotlight, outside the rankings/);
+ assert.match(board,/Estimated at API rates · Unranked/);
+ assert.match(board,/Founding 100/);
+ assert.match(board,/<tbody id="entries"><\/tbody>/);
+ const response=await fetch(base+'/tokenbill/api/leaderboard?year=2026&metric=api-value&scope=personal');
+ assert.deepEqual((await response.json()).entries,[]);
  assert.doesNotMatch(board,/id="install"/);
  assert.match(await (await fetch(base+'/tokenbill/demo')).text(),/id="sample-dialog"/);
  assert.doesNotMatch(html,/<select\b/);

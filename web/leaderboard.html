@@ -1,14 +1,48 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Compare voluntary TokenBill reports by API cost or recorded tokens. Check your position privately."><title>The Usual Suspects · TokenBill leaderboard</title><link rel="stylesheet" href="/site.css"><body class="bill"><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill </a><a class="by" href="https://postmodel.ai">by Postmodel</a><nav><a class="try" href="/demo">Sample bill</a><a aria-current="page" id="board-link" href="/leaderboard">Leaderboard</a> <a href="https://github.com/Postmodel-AI/tokenbill">GitHub</a><a class="nav-start" href="/#start">Get my bill</a></nav></header><section id="board">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Compare voluntary TokenBill reports by API cost or recorded tokens. Check your position privately."><title>The Usual Suspects · TokenBill leaderboard</title><link rel="stylesheet" href="/site.css"><body class="bill wall"><main><header><a href="/"><img src="/assets/tokenbill-mark.svg" width="28" alt=""> TokenBill </a><a class="by" href="https://postmodel.ai">by Postmodel</a><nav><a class="try" href="/demo">Sample bill</a><a aria-current="page" id="board-link" href="/leaderboard">Leaderboard</a> <a href="https://github.com/Postmodel-AI/tokenbill">GitHub</a><a class="nav-start" href="/#start">Get my bill</a></nav></header><section id="board">
 
-<div class="boardhead"><div><small class="eyebrow">TOKENBILL / LEADERBOARD</small><h1>The Usual Suspects</h1><p>A completely unnecessary ranking of people getting their money’s worth.</p></div>
-<a href="/?join=1#start" id="join-link">Add my bill</a></div>
-<p class="rules">Self-reported usage. Dates vary. Only fully priced records count towards API cost. Estimates are excluded.</p><div hidden id="demo-label"><b>Demo · 121 fictional entries</b> Personal API costs for 2026. These examples don’t count towards live rankings.<button id="exit-demo">Back to live rankings</button></div><form id="filters">
+<div class="wall-hero">
+  <div class="wall-intro">
+    <small class="eyebrow">TokenBill leaderboard</small>
+    <h1>The Usual <em>Suspects</em></h1>
+    <p>What would your coding sessions cost at API rates? Get your bill, your title and a spot on the wall.</p>
+    <div class="wall-actions"><a href="/?join=1#start" id="join-link">Add my bill</a><a href="#cast">Meet the eight tiers</a></div>
+  </div>
+  <aside class="spotlight" aria-label="Founder spotlight, outside the rankings">
+    <div class="plaque">
+      <small><img src="/assets/tokenbill-mark.svg" width="21" alt=""> TokenBill founder · 2026</small>
+      <div class="portrait"><img src="/assets/avatars/tier-05-chief-token-officer-male.webp" alt="">
+        <div><strong>Winston</strong>Chief Token Officer</div>
+      </div>
+      <p>They should name the next<br>data centre after you.</p>
+      <b>$225,049</b>
+      <span>Estimated at API rates · Unranked</span>
+    </div>
+    <details><summary>How Winston got this number</summary>
+      <p>9 Jan to 15 Dec 2026. Recorded usage priced at $88,415 plus $136,634 estimated from Claude summaries assuming one-hour cache writes. Five-minute writes would put the total at $203,418. Only recorded usage determines the title.</p>
+    </details>
+  </aside>
+</div>
+<div class="rank-head"><h2 id="board-title">Live rankings</h2>
+  <div id="early"><strong><span aria-hidden="true">✦</span> Founding 100</strong> The first 100 accounts to join earn this badge.</div>
+</div>
+<div hidden id="demo-label"><b>Demo · 121 fictional entries</b> Personal API costs for 2026. These examples don’t count towards live rankings.<button id="exit-demo">Back to live rankings</button></div><form id="filters">
 <fieldset><legend>Entry type</legend><label><input type="radio" name="scope" value="personal" checked>Personal</label><label><input type="radio" name="scope" value="team">Team</label></fieldset>
 <fieldset><legend>Rank by</legend><label><input type="radio" name="metric" value="api-value" checked>API cost</label><label><input type="radio" name="metric" value="tokens">Tokens</label></fieldset>
 <label class="year">Year <input id="year" type="number" min="2020" required></label></form>
+<p class="rules">Self-reported usage. Dates vary. Only fully priced records qualify for the API ranking. Historical estimates stay off the board.</p>
 <div hidden id="position"><strong>Where would I rank?</strong>
 <div class="compare"><label>My API total ($)<input type="number" min="0" step="0.01" id="mine"></label>
 <output id="estimate" aria-live="polite"></output></div>
 <small>Private comparison. This number stays in your browser.</small></div>
-<div id="featured"></div><div hidden id="empty"><img src="/assets/avatars/tier-01-token-tourist-female.webp" alt=""><div><h3>No bills here yet.</h3>Be the first to share a bill or explore the fictional leaderboard. </div></div>
-<button hidden id="examples">Explore sample rankings</button><button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div hidden id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div></section><footer id="management">The first 100 accounts to join the rankings earn a Founding Regular badge. <br>To remove an entry, reopen the ranking on the same computer and choose Manage existing entries. <a href="/manage">Recover or remove your entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>
+<div id="featured"></div>
+<div class="wall-prompt">
+  <div hidden id="empty"><b>First place is up for grabs.</b> <span>Get your bill and decide privately whether to join.</span></div>
+  <button hidden id="examples">Explore sample rankings</button>
+</div>
+<button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div hidden id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div><section id="cast" aria-labelledby="cast-title">
+  <h2 id="cast-title">Who are you?</h2>
+  <p>Pick a character to see the roast. Titles use your recorded usage at API rates.</p>
+  <div id="tiers" role="group" aria-label="Explore the eight titles"></div>
+  <div id="roast" aria-live="polite"></div>
+</section>
+</section><footer id="management">To remove an entry, reopen the ranking on the same computer and choose Manage existing entries. <a href="/manage">Recover or remove your entries</a></footer></main><script type="module" src="/public.mjs"></script></body></html>

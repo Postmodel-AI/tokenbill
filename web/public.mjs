@@ -69,6 +69,24 @@ if($('install')){
  $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
  const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
 
+ function selectTier(index){
+  const tier=TIERS[index],next=TIERS[index+1];
+  for(const [i,button] of [...$('tiers').children].entries())button.setAttribute('aria-pressed',String(i===index));
+  const price=document.createElement('b'),joke=document.createElement('span');
+  price.textContent=next?usd(tier.min)+' to under '+usd(next.min):usd(tier.min)+' and up';
+  joke.textContent=tier.roast;
+  $('roast').replaceChildren(price,joke);
+ }
+ for(const [index,tier] of TIERS.entries()){
+  const button=document.createElement('button'),image=document.createElement('img');
+  image.src=mount+'/assets/avatars/tier-0'+tier.tier+'-'+tier.id+(index%2?'-male':'-female')+'.webp';
+  image.alt='';
+  button.append(image,tier.name);
+  button.onclick=()=>selectTier(index);
+  $('tiers').append(button);
+ }
+ selectTier(0);
+
  let demo=false;
  const examples=()=>{
   const owners='Async Lazy Midnight Spicy Curious Turbo Tiny Cosmic Polite Sleepy Sneaky'.split(' ');
@@ -104,6 +122,11 @@ if($('install')){
   }
   const link=profile(entry);
   if(link)card.querySelector('b').replaceChildren('#'+entry.rank+' · ',link);
+  const badge=row.querySelector('.founder');
+  if(badge)card.append(badge);
+  const dates=document.createElement('small');
+  dates.textContent=row.cells[4].textContent;
+  card.append(dates);
   return card;
  }
  let revision=0;
@@ -115,7 +138,7 @@ if($('install')){
   if(link)name.replaceChildren(link);
   if(entry.founding_regular===true){
    const badge=document.createElement('span');
-   badge.className='founder';badge.textContent='Founding Regular';name.append(badge);
+   badge.className='founder';badge.textContent='✦ Founding 100';name.append(badge);
   }
   if(/^[a-z0-9-]+$/.test(entry.avatar_id)&&entry.avatar_id!=='neutral'){
    const avatar=document.createElement('img');
@@ -138,6 +161,8 @@ if($('install')){
   $('entries').replaceChildren();
   $('standings').hidden=true;
   $('demo-label').hidden=!demo;
+  $('board-title').textContent=demo?'Sample rankings':'Live rankings';
+  $('early').hidden=demo;
   $('filters').hidden=demo;
   $('examples').hidden=true;
   $('position').hidden=true;
@@ -157,6 +182,8 @@ if($('install')){
    if(current!==revision)return;
    const tokens=result.metric==='tokens';
    $('empty').hidden=!!result.entries.length;
+   $('empty').querySelector('b').textContent=Number($('year').value)===new Date().getFullYear()
+    ?'First place is up for grabs.':'No entries for these filters.';
    $('examples').hidden=demo||result.entries.length>=3;
    if(!tokens&&result.entries.length){
     $('position').hidden=false;
@@ -173,8 +200,10 @@ if($('install')){
    $('featured').replaceChildren(...result.entries.slice(0,3).map(e=>feature(e,tokens)));
    $('metric-label').textContent=demo?'Sample API value':tokens?'Recorded tokens':'API equivalent';
    $('entries').replaceChildren(...result.entries.map(entry=>rowFor(entry,tokens)));
-   $('standings').hidden=!result.entries.length;
-   $('status').textContent=result.entries.length
+   // Short boards already show every result above, including the dates.
+   $('standings').hidden=result.entries.length<=3;
+   const showCount=demo||Number(result.entries[0]?.participants)>=25;
+   $('status').textContent=showCount&&result.entries.length
     ? (demo?'Fictional examples · ':'Showing ')+result.entries.length+' of '+result.entries[0].participants+' · '+(tokens?'Most tokens':'Highest API equivalent')+' first'
     : '';
   }catch{
@@ -190,7 +219,7 @@ if($('install')){
   $('mine').value='';
   load();
   (demo?$('exit-demo'):$('filters').querySelector('input:checked')).focus({preventScroll:true});
-  window.scrollTo(0,0);
+  $('board-title').scrollIntoView();
  }
  $('examples').onclick=()=>switchBoard(true);
  $('exit-demo').onclick=()=>switchBoard(false);
