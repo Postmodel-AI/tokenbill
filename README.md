@@ -29,7 +29,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- [Download the release and SHA256SUMS](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.1) if you prefer to verify files yourself. On macOS, run `shasum -a 256 tokenbill-0.10.1.tgz`. On Linux, use `sha256sum tokenbill-0.10.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.10.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.10.1 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.10.1), run `git rev-parse v0.10.1^{commit}` in a clone and compare it with `6ffc48d5a19c223c144cab57f59e9cda8a190b1f`. The installer pins the calculator commit above. The tag adds the updated links and test workflow.
+- If the release includes a packaged CLI and `SHA256SUMS`, download both. On macOS, run `shasum -a 256 tokenbill-0.10.1.tgz`. On Linux, use `sha256sum tokenbill-0.10.1.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.10.1.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
