@@ -21,6 +21,11 @@ test('mounted landing page serves a pinned install and hides the unconfigured bo
  assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/Postmodel-AI\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill --year 2026$/);
  const {readFileSync}=await import('node:fs');
  assert.ok(readFileSync('README.md','utf8').includes(command));
+ const {existsSync}=await import('node:fs');
+ if(existsSync('.git')){
+  const {execFileSync}=await import('node:child_process');
+  execFileSync(process.execPath,['scripts/check-release.mjs']);
+ }
  assert.match(html,/hidden id="board"/);
  for(const [,asset] of html.matchAll(/(?:src|href)="(\/tokenbill\/[^"]+)"/g)){
   assert.equal((await fetch(base+asset)).status,200,asset);

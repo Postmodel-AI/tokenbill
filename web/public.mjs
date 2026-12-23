@@ -164,7 +164,7 @@ if($('install')){
   $('standings').hidden=true;
   $('demo-label').hidden=!demo;
   $('board-title').textContent=demo?'Sample rankings':'Live rankings';
-  $('early').hidden=demo;
+  $('early').hidden=true;
   $('filters').hidden=demo;
   $('examples').hidden=true;
   $('position').hidden=true;
@@ -183,6 +183,10 @@ if($('install')){
    const result=demo?{metric:'api-value',entries:examples()}:await request(mount+'/api/leaderboard?'+query);
    if(current!==revision)return;
    const tokens=result.metric==='tokens';
+   if(!demo&&result.entries.some(entry=>entry.founding_regular)){
+    $('early').hidden=false;
+    $('early').textContent='✦ Founding 100 · Early members of the leaderboard';
+   }
    $('empty').hidden=!!result.entries.length;
    $('empty').querySelector('b').textContent=Number($('year').value)===new Date().getFullYear()
     ?'First place is up for grabs.':'No entries for these filters.';

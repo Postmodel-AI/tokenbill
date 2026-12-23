@@ -10,7 +10,7 @@ The npm name `tokenbill` is an unrelated project. This repository distributes an
 4. Create a draft GitHub release at the exact reviewed commit with `tokenbill-0.12.0.tgz`, source ZIP and `SHA256SUMS`. The manual draft-release workflow can build these assets. It does not publish the release.
 5. The alternate release-asset command becomes valid only after the release is published:
 
-   `npm exec --yes --ignore-scripts --package=https://github.com/Postmodel-AI/tokenbill/releases/download/v0.12.0/tokenbill-0.12.0.tgz -- tokenbill`
+   `npm exec --yes --ignore-scripts --package=https://github.com/Postmodel-AI/tokenbill/releases/download/v0.12.0/tokenbill-0.12.0.tgz -- tokenbill --year 2026`
 
    Verify the public download/checksum/command after publication. Never substitute bare `npx tokenbill`.
 

@@ -19,6 +19,10 @@ jobs:
         with:
           node: ${{ matrix.node }}
 
+      - name: Export a generated receipt in headless Chrome
+        if: matrix.node == 22
+        run: node scripts/check-browser-export.mjs
+
   macos:
     # Each Node version starts with npm ci. Share one runner to reduce queue pressure.
     # Use both architectures across a release without competing for the same runner pool.
