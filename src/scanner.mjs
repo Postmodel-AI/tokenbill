@@ -28,25 +28,28 @@ function filesIn(root){
 }
 // Inspect only profile names and known history subdirectories. Never follow
 // sibling symlinks or include account/profile names in exported metadata.
-function profiles(base){
+function profiles(base,includeLinks=false){
  const result=[];
  if(!fs.existsSync(base))return result;
  for(const entry of fs.readdirSync(base,{withFileTypes:true})){
   const match=/^\.(claude|codex)(?:[-_.][a-z0-9][a-z0-9._-]*)?$/i.exec(entry.name);
-  if(match&&entry.isDirectory())result.push({provider:match[1].toLowerCase(),dir:entry.name});
+  if(match&&(entry.isDirectory()||(includeLinks&&entry.isSymbolicLink())))result.push({provider:match[1].toLowerCase(),dir:entry.name});
  }
  return result;
 }
 const hasSummary=base=>['history.jsonl','stats-cache.json'].some(file=>fs.lstatSync(path.join(base,file),{throwIfNoEntry:false})?.isFile());
 function sessionFolders(home,includeHome,options){
  function folders(base,label){
-  const found=profiles(base),result=[];
+  const found=profiles(base,true),result=[];
   for(const provider of ['claude','codex']){
    const names=found.filter(p=>p.provider===provider).map(p=>p.dir).sort();
    if(!names.includes('.'+provider))names.unshift('.'+provider);
    for(const [i,name] of names.entries()){
     const root=path.join(base,name);
-    if(fs.lstatSync(root,{throwIfNoEntry:false})?.isSymbolicLink())continue;
+    if(fs.lstatSync(root,{throwIfNoEntry:false})?.isSymbolicLink()){
+     const notice=labels[provider]+' profile is a symlink. Skipped. Use --'+provider+'-dir with the real profile folder.';
+     result.push({root:label+notice,provider,files:[],notice});continue;
+    }
     const prefix=['.claude','.codex','.claude-api','.claude_api'].includes(name)?name:labels[provider]+' profile '+(i+1);
     for(const dir of provider==='claude'?['projects']:['sessions','archived_sessions']){
      const files=filesIn(path.join(root,dir));
@@ -189,6 +192,7 @@ export async function scanAll(options={}){
   }
  }
  const folders=sessionFolders(home,options.includeHome,options);
+ for(const {notice} of folders)if(notice)warn(notice,false);
  const byTool=provider=>[...new Set(folders.filter(f=>f.provider===provider).flatMap(f=>f.files))];
  const claudeFiles=byTool('claude');options.onProgress?.({provider:'claude',files:claudeFiles.length});
  for(const f of claudeFiles)await ingest(f,'claude');
@@ -265,12 +269,20 @@ export async function scanAll(options={}){
    }
   }catch{warn('A Claude activity summary could not be checked. Request counters were scanned separately.',false)}
  }
- const claudeDays=new Set([...claude.values()].map(e=>e.day));
- for(const day of activityDays)activity.addDay('claude',day);
- const missingDays=[...activityDays].filter(day=>!claudeDays.has(day)).sort();
- if(missingDays.length)warn('Claude summaries show '+missingDays.length+' activity date'+(missingDays.length===1?'':'s')+' without matching UTC requests, starting '+missingDays[0]+'. Check older profiles and backups.');
+ // Use a single calendar per summary set. Matching both dates independently
+ // would allow one request to silently cover two days of activity.
+ const claudeDays=new Set(),localDays=new Set();
+ for(const entry of claude.values()){
+  claudeDays.add(entry.day);
+  localDays.add(localDay(new Date(entry.timestamp)));
+ }
+ const unmatched=days=>[...activityDays].filter(day=>!days.has(day)).sort();
+ const utcMissing=unmatched(claudeDays),localMissing=unmatched(localDays);
+ const missingDays=localMissing.length<=utcMissing.length?localMissing:utcMissing;
+ for(const day of missingDays)activity.addDay('claude',day);
+ if(missingDays.length)warn('Claude summaries show '+missingDays.length+' activity date'+(missingDays.length===1?'':'s')+' without matching requests, starting '+missingDays[0]+'. Check older profiles and backups.');
  const present=new Set(entries.map(e=>e.provider));
- if(fs.existsSync(path.join(home,'.claude','stats-cache.json'))&&!present.has('claude'))warn('Lifetime Claude cache totals were excluded; dated request logs are required.');
+ if(fs.lstatSync(path.join(home,'.claude'),{throwIfNoEntry:false})?.isDirectory()&&fs.existsSync(path.join(home,'.claude','stats-cache.json'))&&!present.has('claude'))warn('Lifetime Claude cache totals were excluded; dated request logs are required.');
  if(fs.existsSync(path.join(home,'.t3','userdata','usage-summary-cache-v1.json')))warn('T3 summary currency totals were excluded; native request logs are used where available.',!present.size);
  if(!present.has('cursor')&&[home,options.includeHome].some(base=>base&&fs.existsSync(path.join(base,'.cursor'))))
   warn('Cursor detected but no dated Cursor usage counted. Export a usage CSV and rerun with --cursor-csv <file>.',false);

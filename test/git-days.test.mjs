@@ -39,7 +39,16 @@ test('Git is opt-in and counts new local dates once without changing the bill',a
  fs.mkdirSync(path.join(f.home,'.claude'));
  fs.writeFileSync(path.join(f.home,'.claude','stats-cache.json'),JSON.stringify({dailyActivity:[{date:'2025-01-02'}]}));
  const opts={home:f.home,year:f.year,now:f.now};
+ const timestamp=new Date(2025,0,2,12).toISOString();
+ fs.mkdirSync(path.join(f.home,'.claude/projects'));
+ fs.writeFileSync(path.join(f.home,'.claude/projects/usage.jsonl'),JSON.stringify({
+  type:'assistant',timestamp,message:{id:'priced',model:'claude-sonnet-4-5',usage:{input_tokens:1000}}
+ }));
+ opts.cursorCsv=path.join(f.home,'usage.csv');
+ fs.writeFileSync(opts.cursorCsv,'Date,Kind,Model,Input (w/ Cache Write),Input (w/o Cache Write),Cache Read,Output Tokens,Total Tokens,Cost\n'+timestamp+',Included,gpt-5.5,0,100,20,10,130,$999');
  const base=await scanAll(opts);
+ assert.equal(base.totals.apiCostUsd,.00381);
+ assert.equal(base.sources.length,2);
  assert.equal(base.git,null);
  assert.equal((await scanAll({...opts,git:true,noGit:true})).git,null);
  const {git,...rest}=await scanAll({...opts,git:true});

@@ -1,3 +1,4 @@
+import {publicAggregates} from './submission.mjs';
 import http from 'node:http';
 import {writePrivateReport} from './private-file.mjs';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
@@ -51,6 +52,10 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
    if(url.pathname==='/api/email/request'){if(!identity)throw new Error('Public service is not configured');await identity.requestEmail(body.email);return sendJson(res,200,{requested:true});}
    if(url.pathname==='/api/email/verify'){if(!identity)throw new Error('Public service is not configured');const result=await identity.verifyEmail(body.email,body.code);auth=await identity.current();return sendJson(res,200,result);}
    if(['/api/publish','/api/delete'].includes(url.pathname)){
+    if(url.pathname==='/api/publish'){
+     if(prefs.hideMoney||body.hideMoney)throw Error('Public entries show the amount. Disable Hide amount before publishing.');
+     if(typeof body.handle!=='string'||!/^[a-zA-Z0-9._-]{1,32}$/.test(body.handle))throw Error('Choose a public name using letters, numbers, dots, underscores or hyphens.');
+    }
     if(url.pathname==='/api/publish'&&body.guest===true){
      if(typeof body.visibility?.publicReceipt!=='boolean'||typeof body.visibility?.leaderboard!=='boolean'||(!body.visibility.publicReceipt&&!body.visibility.leaderboard))throw new Error('Choose what to publish before creating a guest');
      if(!(data.tokenLeaderboardEligible??data.leaderboardEligible))throw new Error('Consistent dated usage is required');
@@ -64,9 +69,17 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
      if(url.pathname==='/api/delete'){const id=body.id||publishedId;if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw new Error('Choose an owned entry to remove');await remote('/api/delete',{id});if(id===publishedId)publishedId=null;return sendJson(res,200,{deleted:true});}
      if(body.guest===true?!(data.tokenLeaderboardEligible??data.leaderboardEligible):!data.leaderboardEligible)throw new Error('Complete recorded usage is required');
      if(typeof body.visibility?.publicReceipt!=='boolean'||typeof body.visibility?.leaderboard!=='boolean'||(!body.visibility.publicReceipt&&!body.visibility.leaderboard))throw new Error('Select exactly which publication options you consent to before uploading');
-     const result=await remote('/api/submit',{schemaVersion:body.guest===true?3:data.schemaVersion,...(body.guest===true?{usageDefinitionVersion:data.usageDefinitionVersion,metric:body.metric||'tokens'}:{}),pricingVersion:data.pricingVersion,year:data.year,coverage:{start:data.coverage.start,end:data.coverage.end},aggregates:body.guest===true?data.usageAggregates:data.aggregates,avatarId:data.provisionalTier?"neutral":prefs.avatarId,handle:body.handle,scope:body.scope,visibility:body.visibility});
-     if(result.url){const u=new URL(result.url);if(u.origin!==new URL(service).origin)throw new Error('Unexpected public receipt location');}
-     publishedId=result.id;return sendJson(res,200,result);
+     const result=await remote('/api/submit',{schemaVersion:body.guest===true?3:data.schemaVersion,...(body.guest===true?{usageDefinitionVersion:data.usageDefinitionVersion,metric:body.metric||'tokens'}:{}),pricingVersion:data.pricingVersion,year:data.year,coverage:{start:data.coverage.start,end:data.coverage.end},aggregates:publicAggregates(body.guest===true?data.usageAggregates:data.aggregates),avatarId:data.provisionalTier?"neutral":prefs.avatarId,handle:body.handle,scope:body.scope,visibility:body.visibility});
+     publishedId=result.id;
+     if(result.url){
+      let safe=false;
+      try{
+       const u=new URL(result.url);
+       safe=u.origin===new URL(service).origin&&!u.username&&!u.password&&u.href===service+'/r/'+result.id;
+      }catch{}
+      if(!safe){result.url=null;result.linkUnavailable=true;}
+     }
+     return sendJson(res,200,result);
     }finally{busy=false;}
    }
    return sendJson(res,404,{error:'Unknown preview action'});

@@ -1,6 +1,20 @@
-import {CATEGORIES,PRICING_VERSION,canonicalModel,priceTokens,validateUsage} from './rates.mjs';
+import {CATEGORIES,PRICING_VERSION,canonicalModel,getRate,priceTokens,validateUsage} from './rates.mjs';
 import {getTier} from './tiers.mjs';
 import {AVATARS} from './preferences.mjs';
+// Private deployment labels must never cross the device boundary.
+export function publicAggregates(rows){
+ const grouped=new Map();
+ for(const row of rows){
+  const known=!!getRate(row.model),model=known?canonicalModel(row.model):'unknown';
+  const band=known?row.band:'standard',key=model+':'+band;
+  const out=grouped.get(key)??{model,band,pricingKnown:known};
+  if(row.pricingKnown===false)out.pricingKnown=false;
+  const usage=validateUsage(row);
+  for(const category of CATEGORIES)out[category]=(out[category]||0)+usage[category];
+  grouped.set(key,out);
+ }
+ return [...grouped.values()];
+}
 export function validateSubmission(body,now=new Date()){
  if(!body||typeof body!=='object'||Array.isArray(body)||![2,3].includes(body.schemaVersion)||body.pricingVersion!==PRICING_VERSION)throw new Error('Report or pricing version mismatch. Download the latest TokenBill release and rescan before publishing. Your private exports still work');
  const year=body.year;if(!Number.isInteger(year)||year<2020||year>now.getUTCFullYear())throw new Error('Invalid year');
@@ -16,7 +30,7 @@ export function validateSubmission(body,now=new Date()){
   const key=row.model+':'+row.band;if(keys.has(key))throw new Error('Duplicate model/pricing band');keys.add(key);
   const usage=validateUsage(row);const p=priceTokens(row.model,usage,row.band);if(p.costUsd==null||row.pricingKnown===false){if(!modern)throw new Error('Unknown or unsupported model pricing');pricingComplete=false;}
   else cost+=p.costUsd;totalTokens+=p.totalTokens;if(!Number.isSafeInteger(totalTokens))throw new Error('Token total too large');
-  return {model:row.model,band:row.band,...(modern?{pricingKnown:row.pricingKnown!==false&&p.costUsd!=null}:{}),...Object.fromEntries(CATEGORIES.map(k=>[k,usage[k]]))};
+  return {model:getRate(row.model)?row.model:"unknown",band:row.band,...(modern?{pricingKnown:row.pricingKnown!==false&&p.costUsd!=null}:{}),...Object.fromEntries(CATEGORIES.map(k=>[k,usage[k]]))};
  });
  if(!totalTokens||!Number.isFinite(cost)||cost>1e9)throw new Error('Invalid aggregate total');
  cost=Math.round(cost*1e10)/1e10;const tier=pricingComplete?getTier(cost):null;

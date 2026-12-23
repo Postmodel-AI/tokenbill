@@ -50,6 +50,8 @@ begin
  end if;
  return jsonb_build_object('id',e.id,'rank',position,'participants',people,'metric',e.metric,'asOf',now());
 end $$;
+do $guard$ begin
+ if to_regprocedure('public.tokenbill_leaderboard_before_recognition(int,text,text,text)') is null then
 create or replace function public.tokenbill_leaderboard_v3(p_year int,p_scope text,p_pricing text,p_metric text)
 returns table(id uuid,handle text,avatar_id text,total_tokens bigint,api_cost_usd numeric,tier int,tier_name text,coverage_start date,coverage_end date,rank bigint,participants bigint,updated_at timestamptz)
 language sql stable security definer set search_path='' as $$
@@ -58,6 +60,8 @@ language sql stable security definer set search_path='' as $$
  from tokenbill_private.rank_entries e where e.listed and e.metric=p_metric and e.year=p_year and e.scope=p_scope and e.usage_version='recorded-tokens-v1' and(p_metric='tokens' or(e.pricing_version=p_pricing and e.api_cost_usd is not null))
  order by case when p_metric='tokens' then e.total_tokens::numeric else e.api_cost_usd end desc,e.id limit 100;
 $$;
+ end if;
+end $guard$;
 create or replace function public.tokenbill_mine_owned(p_owner uuid,p_year int)
 returns table(id uuid,scope text,year int,pricing_version text,public_receipt boolean,listed boolean)
 language sql stable security definer set search_path='' as $$

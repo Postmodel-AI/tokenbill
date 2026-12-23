@@ -66,7 +66,9 @@ if($('install')){
   }catch{/* The full page offers a retry. */}
  }
 }else if($('filters')){
- $('year').value=new Date().getFullYear();$('year').max=new Date().getFullYear();
+ const today=new Date();
+ $('year').value=today.getFullYear()-(today.getMonth()===0&&today.getDate()<=14?1:0);
+ $('year').max=today.getFullYear();
  const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
 
  function selectTier(index){

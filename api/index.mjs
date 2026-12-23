@@ -3,10 +3,14 @@ import {createWebHandler} from '../web/app.mjs';
 function deploymentApp(){
  const config=process.env.TOKENBILL_BOARD_CONFIG;
  if(!config)return createWebHandler();
- const {url,publicKey,gateway,rateKey,publicBase}=JSON.parse(config);
+ const {url,publicKey,gateway,rateKey,publicBase,captchaRequired,captchaSiteKey}=JSON.parse(config);
+ const required=captchaRequired??process.env.TOKENBILL_CAPTCHA_REQUIRED??false;
+ if(![true,false,1,0,'true','false','1','0'].includes(required))throw Error('Invalid CAPTCHA setting');
  return createWebHandler(undefined,{env:{
   SUPABASE_URL:url,SUPABASE_ANON_KEY:publicKey,
   TOKENBILL_GATEWAY_KEY:gateway,TOKENBILL_RATE_LIMIT_KEY:rateKey,
+  TOKENBILL_CAPTCHA_REQUIRED:[true,1,'1','true'].includes(required)?'1':'0',
+  TOKENBILL_CAPTCHA_SITE_KEY:captchaSiteKey??process.env.TOKENBILL_CAPTCHA_SITE_KEY,
   TOKENBILL_BASE_URL:publicBase
  },trustProxy:true});
 }

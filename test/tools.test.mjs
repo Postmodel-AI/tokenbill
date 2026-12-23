@@ -20,7 +20,7 @@ test('four tool histories merge without counting copies or leaking content',asyn
  const d=await scanAll({...opts,home,includeHome,cursorCsv});
  assert.equal(d.sources.length,4);assert.equal(d.totals.totalTokens,520);
  assert.equal(d.totals.outputTokens,40);assert.equal(d.totals.cacheReadTokens,80);
- assert.equal(d.totals.unpricedTokens,0);assert.ok(d.totals.apiCostUsd<1);
+ assert.equal(d.totals.unpricedTokens,0);assert.equal(d.totals.apiCostUsd,.0014925);
  assert.doesNotMatch(JSON.stringify(d),/PRIVATE_SENTINEL/);
 });
 test('Cursor overlap retains multiplicity, validates total and excludes Auto and ambiguous writes from USD',async t=>{

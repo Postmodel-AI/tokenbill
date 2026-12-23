@@ -26,7 +26,7 @@ Usage: tokenbill [options]
   --codex-dir <dir>       Add a Codex profile containing sessions (repeatable)
   --plan USD@MM-MM       Add one monthly subscription for paid months (repeatable)
   --codex-archive <dir>   Include backed-up Codex JSONL sessions from this account
-  --year <yyyy>   Calendar year, current year by default
+  --year <yyyy>   Calendar year (Jan 1–14 defaults to the previous year)
   --subs <usd>    Your monthly subscription amount, optional and never assumed
   --months <n>    Months paid, otherwise recorded active months
   --git          Find extra activity days from Claude credits in your local commits
@@ -78,7 +78,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  console.log('Profiles are log locations. Account identities and subscription payments are not inferred.');
  if(data.planSummary)console.log('Payment periods supplied: '+data.planSummary.count);
  const choices=choicesFor((data.tier??data.provisionalTier)?.tier),loaded=loadPreferences(opts.home,(data.tier??data.provisionalTier)?.tier);
- const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId},choices);
+ const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId,hideMoney:loaded.hideMoney},choices);
  const preferences={...loaded,...overrides};savePreferences(preferences.file,preferences.seed,overrides);
  const assets=embeddedAssets(choices),outPath=opts.out?path.resolve(opts.out):path.join(opts.home,'tokenbill-'+data.year+'.html');
  writePrivateReport(outPath,renderReport(data,preferences,assets,choices));
@@ -118,7 +118,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  const preview=await startPreview({data,preferences,assets,choices,outPath,apiBase:opts.apiBase||process.env.TOKENBILL_API_URL});
  console.log('Local preview        : '+preview.url+(opts.share?'&publish=1':''));
  console.log('Customise or download in your browser. Ctrl+C closes the preview; it also expires after 15 idle minutes.');
- const cmd=process.platform==='darwin'?'open':process.platform==='win32'?'cmd':'xdg-open',url=preview.url+(opts.share?'&publish=1':'');
- if(!opts.noBrowser)execFile(cmd,process.platform==='win32'?['/c','start','',url]:[url],error=>{if(error)console.log('Could not open a browser automatically. Use the local preview URL above.');});
+ const cmd=process.platform==='darwin'?'open':process.platform==='win32'?'rundll32.exe':'xdg-open',url=preview.url+(opts.share?'&publish=1':'');
+ if(!opts.noBrowser)execFile(cmd,process.platform==='win32'?['url.dll,FileProtocolHandler',url]:[url],error=>{if(error)console.log('Could not open a browser automatically. Use the local preview URL above.');});
  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>preview.close().then(()=>process.exit(0)));
 }catch(error){console.error('TokenBill: '+error.message);process.exitCode=1;}

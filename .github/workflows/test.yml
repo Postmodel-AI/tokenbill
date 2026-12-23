@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/test-node
         with:
           node: ${{ matrix.node }}
@@ -23,6 +25,8 @@ jobs:
     runs-on: ${{ github.ref_type == 'tag' && 'macos-15' || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          fetch-depth: 0
       - name: Node 24
         uses: ./.github/actions/test-node
         with:
@@ -47,6 +51,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
         with:
           node-version: ${{ matrix.node }}
@@ -54,5 +60,28 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check:package
       - run: npm run check:release
-      - run: node --test test/trust.test.mjs test/cli.test.mjs test/coverage-recovery.test.mjs test/story.test.mjs test/share-selection.test.mjs test/export-dependencies.test.mjs
+      - run: node --test test/trust.test.mjs test/cli.test.mjs test/coverage-recovery.test.mjs test/story.test.mjs test/share-selection.test.mjs test/export-dependencies.test.mjs test/identity.test.mjs test/preview.test.mjs
       - run: npm pack --dry-run
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+      - name: Apply twice and verify publication, ownership and recognition
+        env:
+          PGPASSWORD: local-test
+        run: |
+          check_sql() { psql -X -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$1"; }
+          check_sql test/database-bootstrap.sql
+          for pass in 1 2; do
+            for file in web/{supabase,guest-sharing,board-gateway,recognition}.sql; do check_sql "$file"; done
+          done
+          for file in test/{database,database-guest,gateway,database-recognition}.sql; do check_sql "$file"; done

@@ -13,7 +13,10 @@ test('guest identity is lazy, persists across runs, and never crosses destinatio
  const first=make('https://tokenbill.example');assert.equal(signups,0);assert.equal(await first.current(),null);await first.guest();assert.equal(signups,1);
  assert.equal((await make('https://tokenbill.example').current()).accessToken,'access');assert.equal(signups,1);
  assert.equal(await make('https://other.example').current(),null);
- const dir=path.join(home,'.config/tokenbill/auth');for(const file of await fs.readdir(dir))assert.equal((await fs.stat(path.join(dir,file))).mode&0o777,0o600);
+ const dir=path.join(home,'.config/tokenbill/auth');for(const file of await fs.readdir(dir)){
+  const st=await fs.stat(path.join(dir,file));assert(st.isFile());
+  if(process.platform!=='win32')assert.equal(st.mode&0o777,0o600);
+ }
 });
 test('an expired stored identity refreshes without silently creating another guest',async t=>{
  const home=await fs.mkdtemp(path.join(os.tmpdir(),'tokenbill-identity-'));t.after(()=>fs.rm(home,{recursive:true,force:true}));let now=1000,signups=0,refreshes=0;

@@ -28,13 +28,21 @@ test('share story selects strong recent activity and never changes the financial
  const home=await fixture(t,{'.claude/projects/a.jsonl':[claude('1','2026-11-02T12:00:00Z','claude-opus-4-6',{input_tokens:1000000})]});
  const x=await scanAll({home,year:2026,now});
  const a=activityTracker(2026,now);for(let i=1;i<=73;i++)a.mark('claude',+new Date(2026,9,i,12));
- x.activity=a.results();x.sources.push({provider:'codex',label:'Codex',costUsd:5,pricedCostUsd:5});x.totals.apiCostUsd=10;
- x.historical={available:true,additionalUsd:15,estimatedUsd:25};
+ x.activity=a.results();const recorded=structuredClone(x.totals);
+ x.historical={available:true,additionalUsd:20,estimatedUsd:25,models:[{model:'claude-sonnet-4-5',additionalUsd:20}]};
  assert.equal(storyFor(x).menuRows[0].cost,5);
  const slides=makeSlides(x,{estimate:true},{},[]);
  assert.match(slides.find(s=>s.id==='menu').svg,/80%/);
  assert.match(slides.find(s=>s.id==='activity').svg,/73 of 76/);
- assert.equal(slides.at(-2).id,'certificate');assert.equal(x.totals.apiCostUsd,10);
+ assert.equal(slides.at(-2).id,'certificate');assert.deepEqual(x.totals,recorded);
+ assert.equal(recorded.apiCostUsd,5);
+ assert.match(slides.at(-2).svg,/\$25/);
+ x.provisionalTier=x.tier;x.tier=null;
+ x.rankSnapshot={rank:3,participants:9,asOf:'2026-12-01'};
+ const certificate=estimate=>makeSlides(x,{estimate},{},[]).at(-2).svg;
+ assert.match(certificate(false),/#3 of 9/);
+ assert.match(certificate(true),/Provisional title/);
+ assert.doesNotMatch(certificate(true),/#3 of 9/);
 });
 
 test('no usage, unknown pricing and known zero remain distinct',()=>{

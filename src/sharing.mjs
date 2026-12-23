@@ -8,7 +8,7 @@ export function reportCaption(data){
  return intro+title+'\nWhat would yours cost?\nFind yours: https://postmodel.ai/tokenbill';
 }
 export function platformUrl(platform,caption){
- if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].trim()).slice(0,240).join(''),url:'https://postmodel.ai/tokenbill'});
+ if(platform==='x')return 'https://x.com/intent/post?'+new URLSearchParams({text:Array.from(caption.split('Find yours:')[0].replaceAll('https://postmodel.ai/tokenbill','').trim()).slice(0,240).join(''),url:'https://postmodel.ai/tokenbill'});
  if(platform==='linkedin')return 'https://www.linkedin.com/feed/';
  if(platform==='instagram')return 'https://www.instagram.com/';
  throw new Error('Unsupported platform');

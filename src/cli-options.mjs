@@ -14,8 +14,8 @@ const flags={
 };
 const repeatable=new Set(['gitRoots','gitEmails','plans','claudeDirs','codexDirs']);
 
-export function parseArgs(argv){
- const opts={year:new Date().getFullYear(),home:os.homedir()};
+export function parseArgs(argv,now=new Date()){
+ const opts={year:now.getFullYear()-(now.getMonth()===0&&now.getDate()<=14?1:0),home:os.homedir()};
  for(let i=0;i<argv.length;i++){
   const arg=argv[i];
   if(Object.hasOwn(flags,arg)){opts[flags[arg]]=true;continue}

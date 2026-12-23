@@ -41,7 +41,14 @@ add('grok-4.7',[2,6,.5,null,null],199999,[4,12,1,null,null]);
 add('gemini-3.1-pro-preview',[2,12,.2,null,null],200000,[4,18,.4,null,null]);
 add('gemini-2.5-pro',[1.25,10,.125,null,null],200000,[2.5,15,.25,null,null]);
 add('gemini-2.5-flash',[.3,2.5,.03,null,null]);
-export function canonicalModel(name){return String(name||'').toLowerCase().replace(/^(anthropic|openai|google)\//,'').replace(/-\d{4}-?\d{2}-?\d{2}$/,'');}
+export function canonicalModel(name){
+ const id=String(name||'').toLowerCase()
+  .replace(/^(anthropic|openai|google)\//,'')
+  .replace(/^publishers\/anthropic\/models\/(?=claude-)/,'')
+  .replace(/^(?:(?:us|eu|apac|global)\.)?anthropic\.(?=claude-)/,'')
+  .replace(/^(claude-[a-z0-9.-]+)(?:@\d{8}|-v1:0)$/,'$1');
+ return id.replace(/-\d{4}-?\d{2}-?\d{2}$/,'');
+}
 export function getRate(model){return table[canonicalModel(model)]||null;}
 export function validateUsage(usage){const out={};for(const k of CATEGORIES){const n=usage[k]??0;if(!Number.isSafeInteger(n)||n<0)throw new Error('Invalid token count: '+k);out[k]=n;}if(!Number.isSafeInteger(Object.values(out).reduce((a,b)=>a+b,0)))throw new Error('Token total exceeds safe integer');return out;}
 export function contextBand(model,usage){const r=getRate(model);const input=CATEGORIES.filter(k=>k!=='outputTokens').reduce((n,k)=>n+(usage[k]||0),0);return r?.threshold&&input>r.threshold?'long':'standard';}

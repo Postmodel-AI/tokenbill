@@ -143,7 +143,7 @@ export function makeSlides(data,prefs,assets,choices){
   relationship+=T(561,1045,joke.length>33?joke.split(' ').slice(0,4).join(' '):joke,36,500,'middle')+
    T(561,1091,joke.length>33?joke.split(' ').slice(4).join(' '):'',36,500,'middle')+T(561,1150,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1280);
  }
- let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier&&!estimate?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
+ let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
  const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
  cert+=figure(218,390,340)+T(734,nameLines.length===1?590:545,nameLines[0],Math.min(94,340/Math.max(nameLines[0].length*.52,1)),600,'middle');
@@ -153,9 +153,9 @@ export function makeSlides(data,prefs,assets,choices){
  cert+='<g data-motion="punchline">';
  roastLines.forEach((s,i)=>cert+=T(561,774+i*52,s,Math.min(40,760/Math.max(s.length*.48,1)),400,'middle'));
  cert+='</g>';
- const ranked=!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
+ const ranked=!estimate&&!!(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf);
  cert+=prefs.hideMoney?line(874)+T(561,983,'For services to the GPU industry.',37,500,'middle') :line(874)+T(561,ranked?930:943,cost,Math.min(76,760/(cost.length*.56)),500,'middle')+T(561,ranked?972:989,estimate?'Historical estimate at API rates':label,28,400,'middle')+T(561,ranked?1012:1042,estimate?'Title based on recorded usage':data.provisionalTier?'Partial records · not a payment':'At standard rates · not a payment',22,400,'middle','#55555C');
- if(data.rankSnapshot?.rank&&data.rankSnapshot?.participants&&data.rankSnapshot?.asOf){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
+ if(ranked){const r=data.rankSnapshot;cert+=T(561,1048,'#'+r.rank+' of '+r.participants+' · '+(r.metric==='tokens'?'recorded tokens':'API-equivalent value'),24,500,'middle')+T(561,1080,'As of '+new Date(r.asOf).toISOString().slice(0,16).replace('T',' ')+' UTC',20,400,'middle')+logo(491,1100,140);}else cert+=logo(476,1078,170);
  let closing=bg('grass-still.jpg')+'<rect width="1122" height="1402" fill="#13251B" opacity=".75"/>'+brandAt(100,163,42,false,true)+T(100,345,'Token Tourist',99,600,'start','#FBF8F3')+T(100,462,'or Final Boss?',99,600,'start','#FBF8F3')+T(100,594,'What did you get?',52,400,'start','#FBF8F3')+T(100,660,'Try the demo. The roast is on us.',44,400,'start','#FBF8F3')+I('avatars/tier-01-token-tourist-female.webp',92,796,290,290)+figure(416,754,330)+I('avatars/tier-08-final-boss-female.webp',758,796,290,290)+[237,581,903].map((x,i)=>T(x,1130,['Token Tourist',tier?.name||'Your title','Final Boss'][i],27,500,'middle','#FBF8F3')).join('')+T(100,1208,'postmodel.ai/tokenbill',48,500,'start','#FBF8F3')+logo(100,1277,190,true);
  const shine='<defs><linearGradient id="glaze" x2="1" y2=".35"><stop stop-color="#fff" stop-opacity=".02"/><stop offset=".34" stop-color="#fff" stop-opacity=".15"/><stop offset=".37" stop-color="#fff" stop-opacity=".04"/><stop offset=".72" stop-color="#8f6c42" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient></defs><rect x="177" y="130" width="768" height="1024" rx="44" fill="url(#glaze)"/>';
  cert+=shine;

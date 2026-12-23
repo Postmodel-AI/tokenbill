@@ -11,16 +11,20 @@ create table if not exists tokenbill_private.regular_count(
 );
 alter table tokenbill_private.regular_count enable row level security;
 revoke all on tokenbill_private.regular_count from public,anon,authenticated;
-insert into tokenbill_private.regular_count values(true,0) on conflict do nothing;
+alter table tokenbill_private.regular_count add column if not exists enabled boolean not null default false;
+insert into tokenbill_private.regular_count(singleton,issued) values(true,0) on conflict do nothing;
 
 create or replace function tokenbill_private.recognise(p_owner uuid)
 returns void language plpgsql security definer set search_path='' as $$
-declare n int;
+declare n int; active boolean;
 begin
- select issued into n from tokenbill_private.regular_count where singleton for update;
- if n>=100 or exists(select 1 from tokenbill_private.regulars where owner_id=p_owner) then return;end if;
- insert into tokenbill_private.regulars values(p_owner,n+1);
- update tokenbill_private.regular_count set issued=n+1 where singleton;
+ select enabled into active from tokenbill_private.regular_count where singleton for update;
+ if active is not true or exists(select 1 from tokenbill_private.regulars where owner_id=p_owner) then return;end if;
+ select i into n from generate_series(1,100) i
+ where not exists(select 1 from tokenbill_private.regulars where slot=i) order by i limit 1;
+ if n is null then return;end if;
+ insert into tokenbill_private.regulars values(p_owner,n);
+ update tokenbill_private.regular_count set issued=(select count(*) from tokenbill_private.regulars) where singleton;
 end $$;
 revoke all on function tokenbill_private.recognise(uuid) from public,anon,authenticated;
 create or replace function tokenbill_private.on_listing()
@@ -34,12 +38,16 @@ create or replace trigger on_listing after insert or update of listed on tokenbi
  for each row execute function tokenbill_private.on_listing();
 create or replace trigger on_listing after insert or update of listed on tokenbill_private.entries
  for each row execute function tokenbill_private.on_listing();
--- For pre-migration owners only the earliest remaining listed update is known.
-do $$ declare who uuid;
+-- Operators can reclaim a test slot while allocation is paused.
+create or replace function tokenbill_private.release_regular(p_owner uuid)
+returns void language plpgsql security invoker set search_path='' as $$
 begin
- for who in select owner_id from tokenbill_private.rank_entries where listed group by owner_id order by min(updated_at),owner_id limit 100
- loop perform tokenbill_private.recognise(who);end loop;
+ if (select enabled from tokenbill_private.regular_count where singleton for update)
+ then raise exception 'Pause recognition before reclaiming a slot'; end if;
+ delete from tokenbill_private.regulars where owner_id=p_owner;
+ update tokenbill_private.regular_count set issued=(select count(*) from tokenbill_private.regulars) where singleton;
 end $$;
+revoke all on function tokenbill_private.release_regular(uuid) from public,anon,authenticated;
 
 -- Keep the existing RPC name for the gateway. Return no owner IDs.
 -- Preserve the prior RPC for rollback when adding columns to the result type.

@@ -18,7 +18,9 @@ test('mounted landing page serves a pinned install and hides the unconfigured bo
  const base=await serve(t,createWebHandler(service,{env:{}}));
  const html=await (await fetch(base+'/tokenbill')).text();
  const command=html.match(/<code id="install">([^<]+)<\/code>/)[1];
- assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/Postmodel-AI\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill$/);
+ assert.match(command,/^npm exec --yes --ignore-scripts --package=https:\/\/codeload\.github\.com\/Postmodel-AI\/tokenbill\/tar\.gz\/[a-f0-9]{40} -- tokenbill --year 2026$/);
+ const {readFileSync}=await import('node:fs');
+ assert.ok(readFileSync('README.md','utf8').includes(command));
  assert.match(html,/hidden id="board"/);
  for(const [,asset] of html.matchAll(/(?:src|href)="(\/tokenbill\/[^"]+)"/g)){
   assert.equal((await fetch(base+asset)).status,200,asset);
@@ -88,4 +90,21 @@ test('certificate star link is opt-in and does not send a referrer',async t=>{
  assert.match(star,/ hidden>/);
  assert.ok(star.includes('href="https://github.com/Postmodel-AI/tokenbill"'));
  assert.ok(star.includes('rel="noopener noreferrer"'));
+});
+
+test('mounted configuration carries CAPTCHA to the browser and rejects missing keys',async t=>{
+ const original=globalThis.fetch,previous=process.env.TOKENBILL_BOARD_CONFIG;
+ t.after(()=>{globalThis.fetch=original;if(previous===undefined)delete process.env.TOKENBILL_BOARD_CONFIG;else process.env.TOKENBILL_BOARD_CONFIG=previous;});
+ globalThis.fetch=async url=>{
+  assert.equal(url,'https://test.supabase.co/rest/v1/rpc/tokenbill_gateway');
+  return new Response('true');
+ };
+ for(const key of ['site-key','']){
+  process.env.TOKENBILL_BOARD_CONFIG=JSON.stringify({url:'https://test.supabase.co',publicKey:'test',gateway:'private-gateway',rateKey:'private-rate',captchaRequired:true,captchaSiteKey:key});
+  const base=await serve(t,createVercelHandler());
+  const r=await original(base+'/api/index?__tokenbill_route=/api/config');
+  assert.equal(r.status,key?200:503);
+  const c=await r.json();assert.doesNotMatch(JSON.stringify(c),/private-/);
+  if(key){assert.equal(c.captchaRequired,true);assert.equal(c.captchaSiteKey,key);}
+ }
 });
