@@ -19,7 +19,7 @@ Run one command to turn your local usage logs into a receipt, a carousel and you
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/4e036af3d120109e168e173bc970d3328ad2bf04 -- tokenbill
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/5dcb4ead74a5b08d0541dced42ba69e14c6d94c9 -- tokenbill --year 2026
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -29,8 +29,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- To verify the [v0.11.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.11.0), run `git rev-parse v0.11.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
-- If the release includes a packaged CLI and `SHA256SUMS`, download both. On macOS, run `shasum -a 256 tokenbill-0.11.0.tgz`. On Linux, use `sha256sum tokenbill-0.11.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.11.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.12.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.12.0), run `git rev-parse v0.12.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
+- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.12.0.tgz`. On Linux, use `sha256sum tokenbill-0.12.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.12.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -63,7 +63,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout 4e036af3d120109e168e173bc970d3328ad2bf04
+git checkout 5dcb4ead74a5b08d0541dced42ba69e14c6d94c9
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -95,7 +95,7 @@ Open **Compare** to enter a full-period payment in USD or add plans by monthly p
 
 Browse your bill, certificate and the highlights supported by your records. The story contains three to eight slides: the menu needs multiple tools or models, the peak needs at least five priced active days and 1.5× their median API cost, and relationship status uses local Claude Code or Codex activity. When both tools cover the same period, the minimum number of shared days is their combined active days minus the number of days in the period. Background agents can count. The character picker opens a live certificate preview where you can choose a character and optionally add your name. Available choices vary by tier: 20 character assets overall plus a neutral prompt key. We do not infer your identity or age.
 
-Choose **Bill**, **Certificate** or **Carousel** before exporting. Individual cards download as **2160 × 2700 PNG**; the carousel downloads as a **three- to six-page PDF**. A visible **Bill + certificate** shortcut downloads a two-page PDF. More export options include **one ZIP** with all numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons keep that selection: individual cards prepare as PNG, full carousels as a LinkedIn PDF or an image ZIP for X/Instagram. Extract ZIP images before uploading. The buttons prepare the asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
+Choose **Bill**, **Certificate** or **Carousel** before exporting. Individual cards download as **2160 × 2700 PNG**; the carousel downloads as a **three- to eight-page PDF**. A visible **Bill + certificate** shortcut downloads a two-page PDF. More export options include **one ZIP** with all numbered images, a caption and posting instructions. LinkedIn, X and Instagram buttons keep that selection: individual cards prepare as PNG, full carousels as a LinkedIn PDF or an image ZIP for X/Instagram. Extract ZIP images before uploading. The buttons prepare the asset/caption and hand you over to your platform. You review and submit the post there; TokenBill does not automatically publish a social post. Device sharing depends on browser/OS support.
 
 ```sh
 node bin/tokenbill.mjs --year 2026
@@ -144,15 +144,21 @@ Choose one board: **recorded tokens** or **API-equivalent value**. Personal and 
 
 Public receipt links are hosted separately from the local preview and have a raster certificate link preview. Owner deletion removes the hosted certificate and board entry; downloaded images and posts on other platforms cannot be recalled. GitHub OAuth remains available to manage older account-owned entries.
 
+The recap command selects 2026 explicitly. Without `--year`, January 1–14 defaults to the previous year. Other dates default to the current year.
+
 ## Hosting the optional service
 
-1. Apply `web/supabase.sql`, then `web/guest-sharing.sql`, followed by `web/recognition.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
+1. Apply `web/supabase.sql`, then `web/guest-sharing.sql`, then `web/board-gateway.sql` for mounted hosting, followed by `web/recognition.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
 2. Configure Supabase anonymous sign-in, email confirmation/manual identity linking, SMTP and verification-code templates. Review anonymous-signup/CAPTCHA limits. Configure a Turnstile site for the public `/verify` page and set `TOKENBILL_CAPTCHA_REQUIRED=1` plus its site key. The browser challenge is only opened after the user's publication action; it returns a token to the protected local report. Test the actual project configuration, including client IP handling.
 3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` and a long random `TOKENBILL_RATE_LIMIT_KEY`. Never put backend secrets in the CLI. Keep the configured destination stable; credentials are isolated by destination.
 4. Install dependencies and run `node web/server.mjs` behind HTTPS. `HOST` defaults to loopback and `PORT` to 3000. Use a proxy/edge limiter, request-size limits and operational monitoring. `TRUST_PROXY=1` is safe only when the proxy overwrites forwarded IP headers. The backend also has durable database request/write limits; without their secret, HTTP API access fails closed.
 5. For existing GitHub owners, configure OAuth callback/PKCE and the restricted supported loopback callback URLs in the provider allowlist. No repository scopes are needed.
 6. Configure retention/cleanup of old rate-limit records and provider network/access logs. Do not indiscriminately delete anonymous auth users: they can still own active public entries. Document a moderation contact and removal procedure before opening public submission.
 7. In a configured test environment verify anonymous publish, rerun, both boards, ties, actual email delivery/conversion/recovery, cross-owner denial, public preview and deletion. Local mocks are not evidence that production works.
+
+On the mounted site, set the runtime secret `TOKENBILL_BOARD_CONFIG` with fields `url`, `publicKey`, `gateway`, `rateKey`, `publicBase`, `captchaRequired` (boolean) and `captchaSiteKey`. Match the public base URL including the mount path. Enable CAPTCHA in Supabase too. Test in staging.
+
+Founding badges start paused. After staging checks, a database operator can run `update tokenbill_private.regular_count set enabled=true where singleton`. Existing owners retain badges across unlisting. Account deletion frees a slot. To reclaim a test badge, pause allocation with `enabled=false`, call `select tokenbill_private.release_regular(owner_uuid)` with the verified test owner's UUID, then resume. No automatic backfill.
 
 ## Verification
 
