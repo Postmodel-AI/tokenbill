@@ -31,3 +31,7 @@ Configured-service evidence, exact commit and unresolved limits must accompany t
 Run `npm run check:package` to install the packed CLI under a temporary home and verify a known price, private HTML and the empty state. Run `npm run check:release` to compare the README and desktop install links. The pinned calculator commit must be reachable on GitHub before changing the public page. Compare its bin, src, assets, package.json and lockfile against the release commit. Only documentation and site links should differ.
 
 After deployment, run `npm run check:release -- --live`. This checks the public install command and the active board pricing version without sending usage. Verify opt-in submission and deletion separately before promoting rankings. Do not mix ranking entries across rate snapshots.
+
+## Update both installer links
+
+Commit reviewed runtime files first. Run `node scripts/pin-release.mjs` in a clean checkout, then `npm run check:release`. Commit the two links together. Preserve the pinned SHA during merge. Verify its public archive after merge and before tagging. Require successful ARM, Intel and browser export runs on the same release commit. If a hosted runner stays queued, retain the failed evidence and retry using the manual workflow on that commit. Never tag from an unverified branch.

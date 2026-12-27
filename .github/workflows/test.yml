@@ -2,6 +2,9 @@ name: Test TokenBill
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 1 * *"
 permissions:
   contents: read
 jobs:
@@ -22,11 +25,18 @@ jobs:
       - name: Export a generated receipt in headless Chrome
         if: matrix.node == 22
         run: node scripts/check-browser-export.mjs
+      - name: Verify offline receipts, private reports and video
+        if: matrix.node == 24
+        timeout-minutes: 8
+        run: |
+          npm ci --ignore-scripts --prefix scripts/qa
+          npm run --prefix scripts/qa format:check
+          node scripts/qa/exports.mjs
 
   macos:
     # Each Node version starts with npm ci. Share one runner to reduce queue pressure.
-    # Use both architectures across a release without competing for the same runner pool.
-    runs-on: ${{ github.ref_type == 'tag' && 'macos-15' || 'macos-15-intel' }}
+    # Exercise ARM before tagging, with a manual retry on the same commit.
+    runs-on: ${{ (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'macos-latest' || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:

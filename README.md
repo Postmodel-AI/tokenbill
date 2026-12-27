@@ -1,5 +1,7 @@
 # TokenBill by Postmodel
 
+[Check a sample bill by hand](docs/ACCOUNTING.md) · [Contribute](CONTRIBUTING.md) · [Report a calculation issue](https://github.com/Postmodel-AI/tokenbill/issues/new?template=bug.md)
+
 **What would your AI coding sessions have cost at API rates?**
 
 [Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill/demo) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/Postmodel-AI/tokenbill/security/advisories/new)
@@ -29,8 +31,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- To verify the [v0.12.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.12.0), run `git rev-parse v0.12.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
-- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.12.0.tgz`. On Linux, use `sha256sum tokenbill-0.12.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.12.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.13.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.13.0), run `git rev-parse v0.13.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
+- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.13.0.tgz`. On Linux, use `sha256sum tokenbill-0.13.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.13.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 

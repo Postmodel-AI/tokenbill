@@ -8,3 +8,6 @@ public/
 .env.*
 !.env.example
 *.tgz
+node_modules
+
+.claude/
