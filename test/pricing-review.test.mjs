@@ -71,3 +71,21 @@ test('disjoint summary windows retain conservative per-category maximum and orde
     assert.equal(d.windows.length, 2);
   }
 });
+
+test('the 47 provider rows match the reviewed standard and long rates and thresholds', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const reference = JSON.parse(
+    await readFile(new URL('./provider-rates.json', import.meta.url), 'utf8'),
+  );
+  assert.equal(reference.length, 47);
+  const actual = pricingManifest().models.map((m) => [
+    m.model,
+    m.standard,
+    m.long,
+    m.longAboveInputTokens,
+    m.source,
+  ]);
+  assert.deepEqual(actual, reference);
+  assert.equal(priceTokens('gpt-5.6-terra', { cacheWriteLongTokens: 200000 }).costUsd, 1);
+  assert.equal(priceTokens('gpt-5.6-terra', { cacheWriteLongTokens: 1000000 }).costUsd, 10);
+});

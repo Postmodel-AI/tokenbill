@@ -213,6 +213,9 @@ test('December 27 rates price cache buckets independently and preserve unknowns'
     ['composer-2.5-fast', 18],
   ]) {
     assert.equal(priceTokens(model, { inputTokens: 1e6, outputTokens: 1e6 }).costUsd, expected);
-    assert.equal(priceTokens(model, { cacheReadTokens: 1 }).costUsd, null);
+    assert.equal(
+      priceTokens(model, { cacheReadTokens: 1e6 }).costUsd,
+      model === 'composer-2.5-fast' ? 0.5 : null,
+    );
   }
 });

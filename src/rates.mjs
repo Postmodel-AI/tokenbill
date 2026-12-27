@@ -1,7 +1,7 @@
 // USD per million, standard valuation snapshot, not historical invoices.
 // Sources checked 2026-12-10: platform.claude.com/docs/en/about-claude/pricing;
 // developers.openai.com/api/docs/models/{gpt-5-codex,gpt-5.1-codex-max,gpt-5.2,gpt-5.4,gpt-6.1-sol,gpt-6.2-astra}.
-export const PRICING_VERSION = 'standard-usd-2026-12-27-v5';
+export const PRICING_VERSION = 'standard-usd-2026-12-27-v6';
 export const CATEGORIES = [
   'inputTokens',
   'outputTokens',
@@ -42,8 +42,8 @@ add('gpt-6.1-terra', [1, 5, 0.05, 1.25, 2.5], 272000, [2, 7.5, 0.1, 2.5, 5]);
 // Standard text rates checked Dec 14. developers.openai.com/api/docs/models/{id}
 // and ai.google.dev/gemini-api/docs/pricing. Never infer an Auto route.
 add('gpt-5.6-sol', [5, 30, 0.5, 6.25, 12.5], 272000, [10, 45, 1, 12.5, 25]);
-add('gpt-5.6-terra', [2, 12, 0.2, 2.5, null], 272000, [4, 18, 0.4, 5, null]);
-add('gpt-5.6-luna', [0.2, 1.2, 0.02, 0.25, null], 272000, [0.4, 1.8, 0.04, 0.5, null]);
+add('gpt-5.6-terra', [2, 12, 0.2, 2.5, 5], 272000, [4, 18, 0.4, 5, 10]);
+add('gpt-5.6-luna', [0.2, 1.2, 0.02, 0.25, 0.5], 272000, [0.4, 1.8, 0.04, 0.5, 1]);
 add('gpt-6.3-astra', [8, 40, 0.4, 10, 20], 272000, [16, 60, 0.8, 20, 40]);
 add('gpt-5.5', [5, 30, 0.5, null, null], 272000, [10, 45, 1, null, null]);
 add('gpt-5.1', [1.25, 10, 0.125, null, null]);
@@ -97,52 +97,28 @@ export function priceTokens(model, usage, band) {
   return { ...u, totalTokens, costUsd, band: selected };
 }
 
-// https://cursor.com/changelog/composer-2 and /composer-2-5. Cache rates unverified.
+// https://cursor.com/changelog/composer-2 and /composer-2-5. Legacy Composer 2 cache reads remain unverified.
 add('composer-2', [0.5, 2.5, null, null, null]);
 add('composer-2-fast', [1.5, 7.5, null, null, null]);
-add('composer-2.5-fast', [3, 15, null, null, null]);
+add('composer-2.5-fast', [3, 15, 0.5, null, null]);
 
-// Dates record repository evidence. A missing verification date is never filled
-// with the date of the current run.
+// Review the provider snapshot in test/provider-rates.json before updating.
 function evidence(model) {
+  const date = '2026-12-27';
   if (model.startsWith('claude-'))
-    return [
-      'https://platform.claude.com/docs/en/about-claude/pricing',
-      model.endsWith('-5-6') ? '2026-12-27' : '2026-12-10',
-      ['5m', '1h'],
-    ];
-  if (model.startsWith('composer-'))
-    return [
-      'https://cursor.com/changelog/' + (model.includes('2.5') ? 'composer-2-5' : 'composer-2'),
-      '2026-12-27',
-      null,
-    ];
+    return ['https://platform.claude.com/docs/en/about-claude/pricing', date, ['5m', '1h']];
+  if (model === 'composer-2.5-fast') return ['https://cursor.com/docs/models', date, null];
+  if (model.startsWith('composer-')) return ['https://cursor.com/changelog/composer-2', date, null];
   if (model.startsWith('gemini-'))
-    return ['https://ai.google.dev/gemini-api/docs/pricing', '2026-12-14', null];
-  if (model.startsWith('grok-'))
-    return ['https://docs.x.ai/developers/pricing', '2026-12-27', null];
-  if (model === 'gpt-6.2-sol')
-    return ['https://developers.openai.com/api/docs/pricing/', '2026-12-27', ['30m', '12h']];
-  let date = ['gpt-5.2-codex', 'gpt-5.3-codex'].includes(model) ? '2026-12-27' : null;
-  if (
-    [
-      'gpt-5-codex',
-      'gpt-5.1-codex-max',
-      'gpt-5.2',
-      'gpt-5.4',
-      'gpt-6.1-sol',
-      'gpt-6.2-astra',
-    ].includes(model)
-  )
-    date = '2026-12-10';
-  if (['gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-6.1-terra'].includes(model))
-    date = '2026-12-11';
-  if (/^gpt-(5\.6-|6\.3-|5\.5$|5\.1$|4o$)/.test(model)) date = '2026-12-14';
-  return [
-    'https://developers.openai.com/api/docs/models/' + model,
-    date,
-    model.startsWith('gpt-6') || model.startsWith('gpt-5.6-') ? ['30m', '12h'] : null,
-  ];
+    return ['https://cloud.google.com/model-garden/pricing', date, null];
+  if (model.startsWith('grok-')) return ['https://docs.x.ai/developers/pricing', date, null];
+  if (table[model].threshold)
+    return [
+      'https://developers.openai.com/api/docs/pricing/?latest-pricing-expanded=true',
+      date,
+      table[model].rates[3] == null ? null : ['30m', '12h'],
+    ];
+  return ['https://developers.openai.com/api/docs/models/' + model, date, null];
 }
 export function pricingManifest() {
   return {

@@ -22,8 +22,14 @@ The old Claude summary has a million additional cache writes. At five minutes th
 
 Run `node bin/tokenbill.mjs --rates` without reading your logs. The command emits model identifiers, source URLs, dates from the pricing review, write lifetimes where documented, and standard and long rates in the order given by the columns array. Long pricing starts strictly above the listed input threshold. Cached input counts toward that threshold. Output does not.
 
-A null rate means unavailable. If any nonzero category lacks a price, the request contributes recorded tokens but no dollar value. Coverage measures the fraction of recorded tokens with prices. A fully priced set of records can still omit days. The snapshot values usage at standard API rates and cannot establish the amount paid.
+A null rate means unavailable. The scanner prices supported categories and counts unsupported tokens separately. An unknown model contributes tokens only. Coverage measures the fraction of recorded tokens with prices. A fully priced set of records can still omit days. The snapshot values usage at standard API rates and cannot establish the amount paid.
 
 ## Test exports
 
 After `npm ci --ignore-scripts`, run `npm ci --ignore-scripts --prefix scripts/qa` and `node scripts/qa/exports.mjs` with Node 24 and Google Chrome. The test adds eight small requests to exercise the activity and peak-day pages. Its local preview has no publication service. Set QA_CHROME to an installed Chrome for Testing executable when needed. Set QA_OUTPUT to an empty directory to retain fictional exports and screenshots. Playwright Core (Apache-2.0) and Prettier (MIT) are pinned in an isolated test lockfile. Neither is shipped with the CLI.
+
+## Provider snapshot · 27 December 2026
+
+[The reference table](../test/provider-rates.json) records model, standard rates, long rates, the exclusive input threshold and provider link. Each rate array follows input, output, cached input, short writes and long writes. These fixtures were compiled from provider documentation independently of the calculator. OpenAI long rates use the documented input and cache multipliers and output multiplier. The Grok threshold of 199,999 implements the provider’s inclusive 200,000 boundary.
+
+The 12-hour GPT-5.6 Terra write is $5 per million tokens, or $10 in long context. The corresponding GPT-5.6 Luna prices are $0.50 and $1. Composer 2.5 Fast cache reads are $0.50 per million. Legacy Composer 2 and Composer 2 Fast cache reads remain unpriced because the archived announcement lists only input and output. Unknown retention periods remain unpriced for recorded writes. No change to historical assumptions is implied.
