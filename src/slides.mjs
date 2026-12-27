@@ -36,20 +36,20 @@ export function makeSlides(data,prefs,assets,choices){
   t.activeDays>=100?'We’re on a first-name basis now.':'Can we split this with the bots?';
  let receipt=brandAt(58,156,46)+T(642,156,data.year,35,500,'end')+T(58,228,data.demo?'Sample bill · '+coverage:estimate?'Recorded dates · '+coverage:coverage,estimate?23:26);
  if(estimate){
-  const tools=data.sources.map(r=>({label:r.label,value:(r.pricedCostUsd??r.costUsd??0)}));
+  const tools=data.sources.map(r=>({label:r.label,value:(r.pricedCostUsd??r.costUsd??0),unpriced:r.totalTokens>0&&r.unpricedTokens===r.totalTokens}));
   let claude=tools.find(r=>r.label==='Claude Code');
   if(!claude){claude={label:'Claude Code',value:0};tools.push(claude);}
   claude.value+=estimate.additionalUsd;
   tools.sort((a,b)=>b.value-a.value);
   if(tools.length>3){
    const others=tools.splice(2);
-   tools.push({label:'Other tools',value:others.reduce((n,r)=>n+r.value,0)});
+   tools.push({label:'Other tools',unpriced:others.every(r=>r.unpriced),value:others.reduce((n,r)=>n+r.value,0)});
   }
   receipt+=line(265,58,642);
-  tools.forEach(({label,value},i)=>{
+  tools.forEach(({label,value,unpriced},i)=>{
    const y=330+i*65,icon={'Claude Code':'brands/claude-code.png',Codex:'brands/codex.png'}[label];
    if(icon)receipt+=I(icon,58,y-36,44,44);
-   const price=value.toLocaleString('en-US',{style:'currency',currency:'USD'});
+   const price=unpriced&&!value?'Unpriced':value>0&&value<.01?usd(value):value.toLocaleString('en-US',{style:'currency',currency:'USD'});
    receipt+=T(115,y,label,Math.min(36,255/(label.length*.55)),500)+T(642,y,price,Math.min(36,250/(price.length*.58)),500,'end');
   });
   receipt+=line(498,58,642)+T(58,575,'At API rates',54,600);

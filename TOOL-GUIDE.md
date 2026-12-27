@@ -1,6 +1,6 @@
 # The whole bill, including the side projects
 
-Use Node.js 24+ for SQLite and compressed logs. Run these commands from this checkout after `npm ci --ignore-scripts`. The current public install pin predates these options.
+Use Node.js 24+ for SQLite and compressed logs. Run these commands from this checkout after `npm ci --ignore-scripts`. Use the checkout for unreleased pricing changes. The published installer uses the pinned release.
 
 ```sh
 node bin/tokenbill.mjs --dry-run
@@ -28,6 +28,10 @@ node bin/tokenbill.mjs --cursor-csv "$HOME/Downloads/usage.csv" --year 2026 --by
 ```
 
 The scanner ignores the CSV's dollar column. It uses standard token rates for comparable requests. Auto routes without a known model and writes without a known cache duration can contribute tokens without a price. Overlapping CSVs use the largest number of identical rows found in one file. Identical requests with no IDs cannot always be distinguished. Avoid combining different users or mixing edited and original exports.
+
+## Claude history
+
+Use `--history-writes 1h` to open the report with a one-hour cache-write estimate when older Claude summaries contain additional usage. The default opens on dated requests and offers a five-minute estimate. Summaries omit cache lifetime. The choice affects estimated exports only. Dates, ranks and recorded costs stay separate.
 
 ## Remote development
 
@@ -88,7 +92,7 @@ Run `node bin/tokenbill.mjs --historical --year 2026` for a terminal comparison.
 
 Recorded dollars use priced requests. The historical estimate starts with those dollars and adds possible missing Claude usage. TokenBill accepts summaries with first session, last computed and activity dates within the chosen year. It subtracts deduplicated Claude counters from all profiles in each summary window, allowing one day on either side for time zones. It keeps only the largest positive remainder per model and token category across summaries. That assumes maximum overlap and can miss independent usage. Repeated counts inside a single summary can still inflate the estimate.
 
-The estimate uses the bundled standard rates with five-minute cache writes. The one-hour comparison changes only the additional writes. Neither scenario reconstructs exact historical prices, missing Codex or Cursor usage, or subscription payments. The estimate stays separate from monthly figures, account totals, share cards and ranking.
+The default estimate uses the bundled standard rates with five-minute cache writes. The one-hour comparison changes only the additional writes. Neither scenario reconstructs exact historical prices, missing Codex or Cursor usage, or subscription payments. The estimate stays separate from monthly figures, account totals, share cards and ranking.
 
 ### What counts as time together?
 

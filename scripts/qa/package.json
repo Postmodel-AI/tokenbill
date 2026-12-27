@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  },
+  "scripts": {
+    "format:check": "prettier --check --single-quote --print-width 100 exports.mjs ../pin-release.mjs '../../src/{coverage-ui,history,rates,cli-options,report-*,render-report,scanner}.mjs' '../../test/{tools.test,seven-tools,pricing-review.test,coverage-recovery.test}.mjs'"
+  }
+}

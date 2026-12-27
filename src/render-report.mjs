@@ -1,34 +1,38 @@
-import {getRate,PRICING_VERSION,CATEGORIES} from './rates.mjs';
+import { reportAudit } from './report-audit.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
-import {randomBytes} from 'node:crypto';
-const script=name=>fs.readFileSync(fileURLToPath(new URL(name,import.meta.url)),'utf8').replace(/^import .* from .*;$/gm,'').replace(/^export /gm,'');
-const json=x=>JSON.stringify(x).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-const require=createRequire(import.meta.url);
-const dependency=name=>{const [pkg,...parts]=name.split('/');return fs.readFileSync(path.join(path.dirname(require.resolve(pkg+'/package.json')),...parts),'utf8').replace(/<\/script/gi,'<\\/script');};
-export function renderReport(data,preferences,assets,choices,runtime={local:false}){
- if(data.provisionalTier&&!data.tier)data={...data,tier:data.provisionalTier};
- const audit=[];
- if(data.pricingVersion===PRICING_VERSION){
-  const labels=['New input','Output','Cache reads','Short cache writes','Long cache writes'];
-  for(const row of data.aggregates||[]){
-   const price=getRate(row.model);
-   const rates=row.band==='long'?price?.long:price?.rates;
-   if(!rates)continue;
-   CATEGORIES.forEach((key,i)=>{
-    const count=row[key];
-    if(count>0&&Number.isSafeInteger(count)&&rates[i]!=null){
-     audit.push([row.model,row.band,labels[i],count,rates[i],count*rates[i]/1e6]);
-    }
-   });
-  }
- }
- const nonce=randomBytes(18).toString('base64');
- const css=fs.readFileSync(fileURLToPath(new URL('report.css',import.meta.url)),'utf8');
- const libraries=[dependency('jspdf/dist/jspdf.umd.min.js'),dependency('jszip/dist/jszip.min.js')].map(code=>`<script nonce="${nonce}">${code}</script>`).join('');
- return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; font-src data:; media-src blob:; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"><title>TokenBill · ${data.year}</title><link rel="icon" href="${assets['tokenbill-mark.svg']}"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']});font-weight:100 900}${css}</style></head><body><main>
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
+const script = (name) =>
+  fs
+    .readFileSync(fileURLToPath(new URL(name, import.meta.url)), 'utf8')
+    .replace(/^import .* from .*;$/gm, '')
+    .replace(/^export /gm, '');
+const json = (x) =>
+  JSON.stringify(x)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+const require = createRequire(import.meta.url);
+const dependency = (name) => {
+  const [pkg, ...parts] = name.split('/');
+  return fs
+    .readFileSync(path.join(path.dirname(require.resolve(pkg + '/package.json')), ...parts), 'utf8')
+    .replace(/<\/script/gi, '<\\/script');
+};
+export function renderReport(data, preferences, assets, choices, runtime = { local: false }) {
+  if (data.provisionalTier && !data.tier) data = { ...data, tier: data.provisionalTier };
+  const audit = reportAudit(data);
+  const nonce = randomBytes(18).toString('base64');
+  const css = fs.readFileSync(fileURLToPath(new URL('report.css', import.meta.url)), 'utf8');
+  const libraries = [
+    dependency('jspdf/dist/jspdf.umd.min.js'),
+    dependency('jszip/dist/jszip.min.js'),
+  ]
+    .map((code) => `<script nonce="${nonce}">${code}</script>`)
+    .join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; font-src data:; media-src blob:; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"><title>TokenBill · ${data.year}</title><link rel="icon" href="${assets['tokenbill-mark.svg']}"><style>@font-face{font-family:Host;src:url(${assets['host-grotesk.woff2']});font-weight:100 900}${css}</style></head><body><main>
  <header><div class="brand"><img class="tokenbill-mark" src="${assets['tokenbill-mark.svg']}" alt=""><span>TokenBill</span><small>${data.year}</small></div><div class="header-links"><span id="privacy">Private on this device</span><span class="brand-by">by</span><img class="postmodel-wordmark" src="${assets['postmodel-logo.png']}" alt="Postmodel"></div></header>
  <div class="workspace"><section class="artwork" aria-label="Your carousel"><div class="stage-wrap"><span id="stage-label"></span><div id="stage" tabindex="0" aria-label="Selected slide; use arrow keys to browse"></div></div><nav id="slide-nav" aria-label="Carousel"><button id="previous" aria-label="Previous slide">←</button><span id="slide-position" aria-live="polite"></span><button id="next" aria-label="Next slide">→</button></nav><div id="filmstrip" role="group" aria-label="Choose a slide"></div></section>
  <aside><section class="intro"><h1 id="greeting">Your ${data.year} AI bill</h1>
@@ -85,14 +89,18 @@ export function renderReport(data,preferences,assets,choices,runtime={local:fals
 <label id="paid-permission"><input id="include-paid" type="checkbox" disabled autocomplete="off"> <span id="permission-copy">Include payment, difference and break-even in carousel and video</span></label>
 </section>
 <section class="community"><h3>Who ran up the biggest bill?</h3><button id="share" class="text-action">Add my ranking ↗</button><p class="muted">Optional · review before publishing</p><button id="manage" class="text-action">Manage existing entries</button><a id="recover-link" class="text-action" hidden>Recover access by email ↗</a></section></aside></div>
- ${data.demo?'<p class="demo-label">Illustrative preview · not personal usage</p>':''}<footer><p id="scope"></p><details id="method-details"><summary>Usage coverage &amp; calculations</summary><p id="method"></p><p>We multiply each model’s recorded input, output and cache counts by their separate rates. Unknown prices are excluded. Deleted sessions can leave gaps. This comparison cannot tell you how much you saved.</p><div id="cost-lines"></div><section id="model-estimates" hidden><h3>Estimated additions from Claude summaries</h3><div id="estimated-models"></div></section><p id="audit-source"></p><details id="price-audit" hidden><summary>Check the math by model</summary><p>Priced records only. Multiply tokens by the USD rate per million and divide by one million. Totals use full precision.</p><div class="price-table"><table><thead><tr><th>Model</th><th>Context</th><th>Category</th><th>Tokens</th><th>USD / million</th><th>USD</th></tr></thead><tbody id="audit-lines"></tbody></table></div></details><p>Independent project. No affiliation with Anthropic or OpenAI.</p><p>Keep this HTML file private. It contains your usage breakdown and personalization. For a public post, use an image, PDF or video. Choose “Share just the roast” to leave out your name and dollar amount.</p><div id="issues"></div></div><div class="minor-actions"><button id="html">Save offline report</button><button id="print">Print</button></div></details></footer>
+ ${data.demo ? '<p class="demo-label">Illustrative preview · not personal usage</p>' : ''}<footer><p id="scope"></p><details id="method-details"><summary>Usage coverage &amp; calculations</summary><p id="method"></p><p>We multiply each model’s recorded input, output and cache counts by their separate rates. Unknown prices are excluded. Deleted sessions can leave gaps. This comparison cannot tell you how much you saved.</p><div id="cost-lines"></div><section id="model-estimates" hidden><h3>Estimated additions from Claude summaries</h3><div id="estimated-models"></div></section><p id="audit-source"></p><details id="price-audit" hidden><summary>Check the math by model</summary><p>Priced records only. Multiply tokens by the USD rate per million and divide by one million. Totals use full precision.</p><div class="price-table"><table><thead><tr><th>Model</th><th>Context</th><th>Category</th><th>Tokens</th><th>USD / million</th><th>USD</th></tr></thead><tbody id="audit-lines"></tbody></table></div></details><p>Independent project. No affiliation with Anthropic or OpenAI.</p><p>Keep this HTML file private. It contains your usage breakdown and personalization. For a public post, use an image, PDF or video. Choose “Share just the roast” to leave out your name and dollar amount.</p><div id="issues"></div></div><div class="minor-actions"><button id="html">Save offline report</button><button id="print">Print</button></div></details></footer>
  <div id="slides" aria-hidden="true"></div></main>
  <dialog id="personalize" aria-labelledby="personal-title"><form method="dialog"><button class="close" aria-label="Close personalization">×</button></form><h2 id="personal-title">Make it yours.</h2><p class="personal-subtitle">Your title. Your character. Your questionable token habits.</p><div class="personal-grid"><div id="personal-preview" aria-label="Your certificate preview"></div><div class="personal-controls"><label for="name">Your name</label><input id="name" maxlength="40" autocomplete="off" placeholder="Your name, optional"><p class="muted">Shown on your private exports. A public name is chosen separately.</p><label id="characters-label">Pick your character</label><div id="avatars" role="group" aria-labelledby="characters-label"></div><button id="more-characters" class="text-action" hidden>More characters</button><div class="minor-actions"><button id="shuffle">Surprise me ↻</button><button id="reset">Reset</button></div><p class="muted">Your title follows your recorded API-equivalent value. Your character is entirely up to you.</p><label class="check"><input type="checkbox" id="hide-money"> Hide amount on my certificate</label><button id="personal-done" class="primary wide">Done</button><p id="save-status" role="status" aria-live="polite"></p></div></div></dialog>
  <dialog id="social" aria-labelledby="social-title"><form method="dialog"><button class="close" aria-label="Close sharing panel">×</button></form><h2 id="social-title">Prepare your post.</h2><p id="social-help"></p><label for="post-caption">Your caption</label><textarea id="post-caption" rows="6"></textarea><div class="actions"><button id="copy-post">Copy caption</button><button id="prepare-post" class="primary">Prepare image</button><button id="save-post" hidden>Download prepared file</button><button id="continue-post" hidden>Continue</button></div><p id="social-status" role="status" aria-live="polite"></p></dialog>
  <dialog id="publish" aria-labelledby="publish-title"><form method="dialog"><button class="close" aria-label="Close public options">×</button></form><h2 id="publish-title">Put your bill on the board.</h2><p>Choose what becomes public. Your conversations stay on your computer.</p><p id="publish-fields"></p><p id="publish-privacy" role="status" hidden>Public entries show the amount. Keep this private or turn off “Hide amount” and anonymous sharing before publishing.</p><label>Public name<input id="handle" autocomplete="off" required pattern="[A-Za-z0-9._\\-]{1,32}" maxlength="32" placeholder="Choose a pseudonym"></label><label>Entry type<select id="entry-scope"><option value="personal">Personal</option><option value="team">Team</option></select></label><label>Ranking metric<select id="entry-metric"><option value="api-value">API-equivalent cost</option><option value="tokens">Recorded tokens</option></select></label><label class="check"><input type="checkbox" id="public-receipt"> Create a public certificate link</label><label class="check"><input type="checkbox" id="leaderboard"> Join the community ranking</label><p class="muted">Public: your chosen name, character, tokens, API-equivalent value when known, title and date coverage. Model/token aggregates are sent for recalculation. No prompts, raw logs or local paths. Community submissions are not provider verified.</p><p class="muted">Guest access is saved on this computer. If you lose it without linking recovery, you may lose access to your entry.</p><button id="publish-action" class="primary">Publish selected options</button><button id="verify-human" hidden>Complete browser verification</button><button id="github-login" class="text-action">Sign in to an existing GitHub entry</button><label id="owned-label" hidden>Your published entries<select id="owned-entries"></select></label><button id="delete-public" hidden>Remove selected public entry</button><p id="publish-status" role="status" aria-live="polite"></p><section id="recovery" hidden><h3>Keep access on another device.</h3><p>Email recovery is optional. No password.</p><label>Email<input id="email" type="email" autocomplete="email"></label><button id="email-send">Send verification code</button><label>Verification code<input id="email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button id="email-verify">Verify email</button><p id="email-status" role="status"></p></section></dialog>
- <script id="preferences" type="application/json">${json({name:preferences.name,avatarId:preferences.avatarId,hideMoney:preferences.hideMoney===true,keepSubscription:preferences.keepSubscription===true})}</script>${libraries}<script nonce="${nonce}" type="module">const AUDIT=${json(audit)};const DATA=${json(data)};const ASSETS=${json(assets)};const CHOICES=${json(choices)};const RUNTIME=${json(runtime)};${script('story.mjs')}\n${script('slides.mjs')}
+ <script id="preferences" type="application/json">${json({ estimate: preferences.estimate, name: preferences.name, avatarId: preferences.avatarId, hideMoney: preferences.hideMoney === true, keepSubscription: preferences.keepSubscription === true })}</script>${libraries}<script nonce="${nonce}" type="module">const AUDIT=${json(audit)};const DATA=${json(data)};const ASSETS=${json(assets)};const CHOICES=${json(choices)};const RUNTIME=${json(runtime)};${script('story.mjs')}\n${script('slides.mjs')}
 ${script('exports.mjs')}
 ${script('sharing.mjs')}
 ${script('coverage-ui.mjs')}
-${script('report-ui.mjs')}</script></body></html>`;
+${script('report-state.mjs')}
+${script('report-estimate.mjs')}
+${script('report-ui.mjs')}
+${script('report-downloads.mjs')}
+${script('report-movie.mjs')}</script></body></html>`;
 }

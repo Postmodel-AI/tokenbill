@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {pricingManifest} from '../src/rates.mjs';
 import {writePrivateReport} from '../src/private-file.mjs';
 import {inspection} from '../src/inspection.mjs';
 import {parseArgs} from '../src/cli-options.mjs';
@@ -11,9 +12,12 @@ import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
 try{
  const opts=parseArgs(process.argv.slice(2));
+ if(opts.rates){await new Promise(resolve=>process.stdout.write(JSON.stringify(pricingManifest(),null,2)+'\n',resolve));process.exit(0);}
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
 Usage: tokenbill [options]
+  --rates        Print the pricing registry as JSON without scanning files
+  --history-writes 5m|1h  Set assumed cache lifetime for missing Claude history only
   --historical   Compare recorded usage with a private Claude history estimate
   --by-account   Print private Claude session-owner totals by month (JSON)
   --by-model     Print a local breakdown by model and price coverage
@@ -63,7 +67,8 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
   if(h.available){
    console.log('Historical estimate including recorded usage  '+usd(h.estimatedUsd));
    console.log(h.method);
-   console.log('If all additional cache writes lasted one hour  '+usd(h.ifHourWritesUsd));
+   if(h.writesMode==='1h')console.log('With five-minute cache writes  '+usd(h.ifShortWritesUsd));
+   else console.log('If all additional cache writes lasted one hour  '+usd(h.ifHourWritesUsd));
    console.log('Additional unpriced tokens  '+h.unpricedTokens);
   }else console.log('No usable Claude summary confined to this year.');
   if(data.git)console.log(data.git.summary);
@@ -96,7 +101,7 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  }
  if(data.git)console.log('Activity · '+data.git.totalDays+(data.git.totalDays===1?' day. ':' days. ')+data.git.summary);
  else if(data.usageQuality?.claudeSummaryGapDays&&!opts.noGit)console.log('Missing older sessions? Add --git to check your commits for Claude credits.');
- if(data.historical?.additionalUsd>0)console.log('Optional historical estimate · '+data.historical.estimatedUsd.toLocaleString('en-US',{style:'currency',currency:'USD'})+' including Claude summary gaps. Recorded usage is selected by default.');
+ if(data.historical?.additionalUsd>0)console.log('Optional historical estimate · '+data.historical.estimatedUsd.toLocaleString('en-US',{style:'currency',currency:'USD'})+' including Claude summary gaps. Recorded usage is the default unless one-hour history is selected.');
  console.log('Year                 : '+data.year);
  console.log('Recorded tokens      : '+data.totals.totalTokens.toLocaleString('en-US'));
  console.log('Months with requests : '+data.coverage.observed+' of '+data.coverage.elapsed+' elapsed months');

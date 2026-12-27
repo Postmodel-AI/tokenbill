@@ -39,7 +39,7 @@ export async function startPreview({data,preferences,assets,choices,outPath,apiB
    if(req.method!=='POST')return sendJson(res,405,{error:'Method not allowed'});
    const body=await readJson(req);
    if(url.pathname==='/api/preferences'){prefs=cleanPreferences(body,choices);savePreferences(preferences.file,preferences.seed,prefs);write();return sendJson(res,200,{saved:true});}
-   if(url.pathname==='/api/export')return sendJson(res,200,{html:offline()});
+   if(url.pathname==='/api/export')return sendJson(res,200,{html:renderReport(data,{...prefs,estimate:typeof body?.estimate==='boolean'?body.estimate:undefined},assets,choices)});
    if(url.pathname==='/api/login'){
     const config=await remote('/api/config');const supabaseUrl=safeEndpoint(config.supabaseUrl);
     if(typeof config.anonKey!=='string'||!config.anonKey)throw new Error('Sign-in is not configured');

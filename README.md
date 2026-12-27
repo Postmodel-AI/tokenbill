@@ -1,5 +1,7 @@
 # TokenBill by Postmodel
 
+[Check a sample bill by hand](docs/ACCOUNTING.md) · [Contribute](CONTRIBUTING.md) · [Report a calculation issue](https://github.com/Postmodel-AI/tokenbill/issues/new?template=bug.md)
+
 **What would your AI coding sessions have cost at API rates?**
 
 [Get my TokenBill](https://postmodel.ai/tokenbill#start) · [Try a sample bill](https://postmodel.ai/tokenbill/demo) · [Check supported tools](TOOL-GUIDE.md) · [Report a vulnerability privately](https://github.com/Postmodel-AI/tokenbill/security/advisories/new)
@@ -19,7 +21,7 @@ Run one command to turn your local usage logs into a receipt, a carousel and you
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/0ca0512c64b5ebef7f27492b6761ea456bbd95a3 -- tokenbill --year 2026
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/a1deebbfcf6fcf264cbd2b48860e0b9555e674a2 -- tokenbill --year 2026
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -29,8 +31,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- To verify the [v0.12.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.12.0), run `git rev-parse v0.12.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
-- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.12.0.tgz`. On Linux, use `sha256sum tokenbill-0.12.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.12.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.13.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.13.0), run `git rev-parse v0.13.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
+- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.13.0.tgz`. On Linux, use `sha256sum tokenbill-0.13.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.13.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -63,7 +65,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout 0ca0512c64b5ebef7f27492b6761ea456bbd95a3
+git checkout a1deebbfcf6fcf264cbd2b48860e0b9555e674a2
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
