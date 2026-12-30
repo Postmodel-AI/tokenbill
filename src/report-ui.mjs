@@ -549,7 +549,8 @@ for (const b of views) {
     selectView(b.dataset.view);
     if (compactPanel.matches) $('report-nav').scrollIntoView({ block: 'start' });
   };
-  if (b.dataset.view === 'activity-info') b.hidden = !DATA.activity?.length && !DATA.git;
+  if (b.dataset.view === 'activity-info')
+    b.hidden = !DATA.activity?.length && !DATA.annualActivity?.days && !DATA.git;
   if (['formats', 'break-panel'].includes(b.dataset.view)) b.hidden = !DATA.totals.totalTokens;
 }
 selectView(DATA.totals.totalTokens > DATA.totals.unpricedTokens ? 'formats' : 'source-coverage');
@@ -662,10 +663,9 @@ for (const source of DATA.sources) {
 }
 if (provisional)
   document.querySelector('.eyebrow').textContent = 'Provisional title · priced usage';
-if (DATA.daily?.length) {
+if (DATA.annualActivity?.days) {
   $('request-calendar').hidden = false;
-  const counts = Array(12).fill(0);
-  for (const { day } of DATA.daily) counts[Number(day.slice(5, 7)) - 1]++;
+  const counts = DATA.annualActivity.months;
   const peak = Math.max(...counts, 1);
   counts.forEach((count, i) => {
     const month = new Date(Date.UTC(DATA.year, i, 1)).toLocaleString('en', {
@@ -675,10 +675,19 @@ if (DATA.daily?.length) {
     const column = document.createElement('div');
     const bar = document.createElement('i');
     bar.style.height = (count / peak) * 68 + 'px';
-    column.title = month + ' · ' + count + ' request days';
+    column.title = month + ' · ' + count + ' active days';
     column.append(String(count), bar, month);
     $('request-bars').append(column);
   });
+}
+if (DATA.annualActivity?.days) {
+  const title = document.createElement('strong');
+  const n = DATA.annualActivity.days;
+  title.textContent = n + (n === 1 ? ' active day in ' : ' active days in ') + DATA.year;
+  const detail = document.createElement('p');
+  detail.textContent =
+    'Each local date counts once across tools and agents. Missing logs can leave days uncounted.';
+  $('activity-lines').append(title, detail);
 }
 if (DATA.git?.summary) {
   const title = document.createElement('strong');

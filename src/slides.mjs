@@ -105,25 +105,31 @@ export function makeSlides(data,prefs,assets,choices){
  menu+=T(561,1190,story.menuRows[0]?.label==='Claude Code'&&story.menuRows[0].cost>story.menuTotal*.75?'Claude knows my order by heart.':'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
  let activity='';
  if(story.activity){
-  const a=story.activity,p=a.period,tool=a.tool==='claude'?'Claude Code':'Codex';
-  const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
-  const span=p.span,missed=span-p.count;
-  const frequent=span>=28&&p.count>=span*.8;
-  const weekend=!frequent&&a.weekends>=5;
-  const number=frequent?p.count+' of '+span:weekend?String(a.weekends):String(a.longest>=5?a.longest:a.days);
-  const unit=frequent?'days with '+tool+' activity':weekend?'weekend days with '+tool:a.longest>=5?'days in a row with '+tool:'days with '+tool;
-  const joke=frequent&&a.tool==='claude'?'I think it’s time I met his parents.':frequent?(missed===0?'Even my out-of-office was online.':missed===1?'We took a day apart. It was difficult.':'We took '+missed+' days apart. It was difficult.'):weekend?'Apparently, Saturday is a workday.':'They know my order.';
-  activity=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,366,frequent?'It’s getting serious.':weekend?'Weekend plans.':'The regular.',74,600,'middle')+
-   T(561,457,frequent?date(p.start)+' – '+date(p.end)+' '+data.year:'Recorded activity · '+data.year,36,450,'middle')+
-   T(561,650,number,144,600,'middle','#ab4118')+T(561,725,unit,45,500,'middle');
-  if(frequent){
-   const cols=Math.ceil(span/4),step=Math.min(39,752/cols);
-   for(let i=0;i<span;i++){
-    const x=561+(i%cols-(cols-1)/2)*step,y=810+Math.floor(i/cols)*39;
-    activity+='<circle cx="'+x+'" cy="'+y+'" r="11" stroke="#234838" stroke-width="2" fill="'+(i<p.count?'#234838':'none')+'"/>';
+  const a=story.activity;
+  const tool=a.tool==='claude'?'Claude Code':a.tool==='codex'?'Codex':'AI';
+  const span=new Date(Date.UTC(data.year,1,29)).getUTCMonth()===1?366:365;
+  const months=a.months;
+  const frequent=a.days>=span*.7;
+  const headline=frequent?'It’s getting serious.':a.days>=30?'The regular.':'Time together.';
+  const joke=frequent&&tool==='Claude Code'?'I think it’s time I met his parents.':
+   frequent?'We’ve started sharing a calendar.':a.days>=30?'They know my order.':'Just getting to know each other.';
+  activity=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,352,headline,72,600,'middle')+
+   T(561,432,'1 Jan – 31 Dec '+data.year,36,450,'middle')+
+   T(561,590,a.days+' of '+span,130,600,'middle','#ab4118')+
+   T(561,659,'days with recorded '+tool+' activity',39,500,'middle');
+  if(months){
+   const lastMonth=Number(a.through.slice(5,7));
+   for(let i=0;i<12;i++){
+    const x=220+i*62,y=923,h=months[i]*6;
+    const future=i>=lastMonth;
+    activity+='<rect x="'+(x-18)+'" y="'+(y-Math.max(4,h))+'" width="36" height="'+Math.max(4,h)+'" rx="2" fill="'+(h?'#234838':'#b8b6af')+'"/>';
+    activity+=T(x,y-h-15,future?'·':months[i]||'–',24,550,'middle')+
+     T(x,y+40,'JFMAMJJASOND'[i],25,500,'middle');
    }
-  }else activity+=line(835)+T(561,930,a.days+' active days this year',38,450,'middle');
-  activity+=T(561,1062,joke,38,500,'middle')+T(561,1136,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1220);
+  }else activity+=line(835)+T(561,925,'Recorded activity · '+data.year,36,450,'middle');
+  activity+=T(561,1055,joke,36,500,'middle')+
+   T(561,1130,'Includes agents. Each date counts once.',27,400,'middle','#55555C')+
+   (a.through&&a.through<data.year+'-12-31'?T(561,1170,'Scanned through '+a.through,23,400,'middle','#55555C'):'')+logo(466,1220);
  }
  const peak=story.peak;
  let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,390,'What happened on',70,600,'middle');

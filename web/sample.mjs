@@ -14,6 +14,7 @@ export function sampleDeck(prefix=''){
   sources:[{label:'Claude Code',costUsd:4560},{label:'Codex',costUsd:2640}],
   totals:{apiCostUsd:7200,activeDays:30,totalTokens:1200000000,inputTokens:160000000,
    outputTokens:200000000,cacheReadTokens:840000000,cacheWriteTokens:0,cacheWriteLongTokens:0,unpricedTokens:0},
+  annualActivity:{tool:'all',days:30,months:[0,0,0,0,0,0,0,0,0,0,30,0],through:'2026-12-31'},
   activity:[{tool:'claude',days:29,period:{start:daily[0].day,end:daily.at(-1).day,count:29,span:30}}]};
  const assets=Object.fromEntries(assetFiles(choices).map(file=>[file,prefix+'/assets/'+file]));
  const render=avatar=>makeSlides(data,{name:'Alex',avatarId:avatar.id,sharePaid:240},assets,choices)

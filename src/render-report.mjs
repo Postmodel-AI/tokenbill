@@ -75,7 +75,7 @@ export function renderReport(data, preferences, assets, choices, runtime = { loc
  <p>Additional profiles<br><code>--claude-dir "path/to/profile"</code><br><code>--codex-dir "path/to/profile"</code></p>
  <p>Browser-only Claude.ai and ChatGPT chats aren’t included.</p></dialog>
  </section>
- <section class="even" id="activity-info" hidden><h3>Your activity</h3><div id="activity-lines"></div><section id="request-calendar" hidden><h4>Days with recorded requests · UTC</h4><div id="request-bars"></div></section><p>Activity includes agent requests and Claude summary dates. Hours add gaps of up to 15 minutes between inputs across devices. They can include automation and waiting. These are local calendar days. The bill uses UTC request dates.</p></section>
+ <section class="even" id="activity-info" hidden><h3>Your activity</h3><div id="activity-lines"></div><section id="request-calendar" hidden><h4>Active days by month · local time</h4><div id="request-bars"></div></section><p>Activity includes agent requests and Claude summary dates. Hours add gaps of up to 15 minutes between inputs across devices. They can include automation and waiting. These are local calendar days. The bill uses UTC request dates.</p></section>
  <section class="even" id="break-panel" hidden><h3>Subscriptions vs. API rates</h3>
 <p id="plan-note">Enter what you paid for the same tools and dates. Count each subscription once, even across devices.</p>
 <div class="period"><button type="button" id="whole" aria-pressed="true">Full report</button><button type="button" id="monthly" aria-pressed="false">One month</button></div>
