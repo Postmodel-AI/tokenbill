@@ -587,15 +587,7 @@ $('roast-only').onchange = () => {
     !HTMLCanvasElement.prototype.captureStream ||
     !hasTitle;
   community.hidden = active || !RUNTIME.configured;
-  $('plaque-name').oninput = () => {
-  $('name').value = $('plaque-name').value;
-  $('name').oninput();
-};
-$('private-price').onchange = () => {
-  $('hide-money').checked = $('private-price').checked;
-  $('hide-money').onchange();
-};
-$('name').value = prefs.name;
+  $('name').value = prefs.name;
   render();
   status(active ? 'The exported roast hides your name and amount. Keep the HTML private.' : '');
 };

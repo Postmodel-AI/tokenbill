@@ -56,3 +56,10 @@ test('fresh recaps select illustrated characters while explicit neutral choices 
  savePreferences(file,seed,{name:'',avatarId:'neutral',family:'neutral'});
  assert.equal(loadPreferences(home,5).avatarId,'neutral');
 });
+
+test('version lookup is independent of private usage',async t=>{
+ const home=await fixture(t);
+ const pkg=JSON.parse(await fs.readFile(new URL('../package.json',import.meta.url),'utf8'));
+ assert.equal(execFileSync(process.execPath,[cli,'--version'],{env:{...process.env,HOME:home},encoding:'utf8'}).trim(),pkg.version);
+ assert.ok(!(await fs.readdir(home)).includes('.config'));
+});
