@@ -23,7 +23,7 @@ export function makeSlides(data,prefs,assets,choices){
  const brandAt=(x,y,size=42,centered=false,light=false)=>{const width=size*4.2,sun=size*.85,gap=size*.28,left=centered?x-(width+sun+gap)/2:x;return I('tokenbill-mark.svg',left,y-size*.56,sun,sun/2)+T(left+sun+gap,y,'TokenBill',size,500,'start',light?'#FBF8F3':'#171717');};
  const brand=brandAt(561,140,42,true);
  const avatar=choices.find(a=>a.id===prefs.avatarId);
- const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):`<circle cx="${x+w/2}" cy="${y+w/2}" r="${w*.35}" fill="#13251B"/>`+T(x+w/2,y+w*.65,'>',w*.48,500,'middle','#FBF8F3');
+ const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):I('tokenbill-mark.svg',x+w*.15,y+w*.325,w*.7,w*.35);
  let bill=bg('background-bill.webp');
  const rankedTools=[...data.sources].sort((a,b)=>(b.pricedCostUsd??b.costUsd)-(a.pricedCostUsd??a.costUsd));
  const rest=rankedTools.slice(1);
@@ -144,7 +144,7 @@ export function makeSlides(data,prefs,assets,choices){
    T(561,1091,joke.length>33?joke.split(' ').slice(4).join(' '):'',36,500,'middle')+T(561,1150,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1280);
  }
  let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
- const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
+ const name=prefs.name||'Awarded to you';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
  cert+=figure(218,390,340)+T(734,nameLines.length===1?590:545,nameLines[0],Math.min(94,340/Math.max(nameLines[0].length*.52,1)),600,'middle');
  if(nameLines[1])cert+=T(734,641,nameLines[1],Math.min(94,340/Math.max(nameLines[1].length*.52,1)),600,'middle');

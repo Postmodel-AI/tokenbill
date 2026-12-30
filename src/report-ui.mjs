@@ -2,6 +2,10 @@ function showSlide(index) {
   if (roastMode()) index = slides.findIndex((s) => s.id === 'certificate');
   selected = (index + slides.length) % slides.length;
   const certificate = slides[selected].id === 'certificate';
+  document.querySelector('aside').classList.toggle('on-certificate', certificate && !!DATA.tier);
+  $('quick-editor').hidden = !DATA.tier || !certificate || roastMode();
+  $('promotion').hidden = !DATA.tier || certificate || roastMode();
+  $('cost-mix').hidden = !DATA.totals.totalTokens || certificate || useEstimate() || !DATA.sources.length;
   $('stage').classList.toggle('plaque-reveal', certificate);
   $('report-star').hidden = !certificate || roastMode();
   document.querySelector('.identity').classList.toggle('waiting', !!DATA.tier && !certificate);
@@ -80,6 +84,11 @@ function render() {
       b.dataset.id !== 'neutral' &&
       b.dataset.id !== prefs.avatarId;
   }
+  for (const button of $('portraits').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.id === prefs.avatarId));
+  }
+  if ($('plaque-name').value !== prefs.name) $('plaque-name').value = prefs.name;
+  $('private-price').checked = $('hide-money').checked = !!prefs.hideMoney;
   $('preferences').textContent = JSON.stringify(prefs).replace(/</g, '\\u003c');
   $('greeting').textContent = prefs.name ? prefs.name + ', the bill is in.' : 'The bill is in.';
 }
@@ -95,6 +104,7 @@ function persist() {
     return Promise.resolve();
   }
   const next = { ...prefs };
+  $('quick-status').textContent = '';
   $('save-status').textContent = 'Saving…';
   saving = saving
     .catch(() => {})
@@ -107,7 +117,7 @@ function persist() {
     )
     .then(() => ($('save-status').textContent = 'Saved on this device.'))
     .catch((e) => {
-      $('save-status').textContent = 'Not saved. ' + e.message;
+      $('quick-status').textContent = $('save-status').textContent = 'Not saved. ' + e.message;
       throw e;
     });
   return saving;
@@ -118,20 +128,29 @@ for (const [i, choice] of CHOICES.entries()) {
   if (i >= 2 && choice.id !== 'neutral') b.hidden = true;
   b.setAttribute(
     'aria-label',
-    choice.id === 'neutral' ? 'Neutral prompt key' : 'Character ' + (i + 1),
+    choice.id === 'neutral' ? 'Postmodel halfsun' : 'Character ' + (i + 1),
   );
   if (choice.file) {
     const img = document.createElement('img');
     img.src = ASSETS[choice.file];
     img.alt = '';
     b.append(img);
-  } else b.textContent = '>_';
+  } else {
+    const icon = new Image(32,16);
+    icon.src = ASSETS['tokenbill-mark.svg'];
+    icon.alt = '';
+    b.append(icon);
+  }
   b.onclick = () => {
     prefs.avatarId = choice.id;
     selected = slides.findIndex((s) => s.id === 'certificate');
     persist().catch(() => {});
   };
   $('avatars').append(b);
+  const inline = b.cloneNode(true);
+  inline.hidden = false;
+  inline.onclick = b.onclick;
+  $('portraits').append(inline);
 }
 $('cost-total').title = DATA.valuation;
 $('active-days').textContent = DATA.totals.activeDays.toLocaleString('en-US');
@@ -143,6 +162,14 @@ $('more-characters').onclick = () => {
     if (i >= 2 && b.dataset.id !== 'neutral')
       b.hidden = !expandedCharacters && b.dataset.id !== prefs.avatarId;
   $('more-characters').textContent = expandedCharacters ? 'Fewer characters' : 'More characters';
+};
+$('plaque-name').oninput = () => {
+  $('name').value = $('plaque-name').value;
+  $('name').oninput();
+};
+$('private-price').onchange = () => {
+  $('hide-money').checked = $('private-price').checked;
+  $('hide-money').onchange();
 };
 $('name').value = prefs.name;
 $('name').oninput = () => {
@@ -163,7 +190,7 @@ $('personal-done').onclick = async () => {
   }
 };
 $('shuffle').onclick = () => {
-  const choices = CHOICES.filter((a) => a.id !== prefs.avatarId);
+  const choices = CHOICES.filter((a) => a.file && a.id !== prefs.avatarId);
   if (choices.length) {
     prefs.avatarId = choices[Math.floor(Math.random() * choices.length)].id;
     selected = slides.findIndex((s) => s.id === 'certificate');
@@ -171,7 +198,7 @@ $('shuffle').onclick = () => {
   }
 };
 $('reset').onclick = () => {
-  prefs = { name: '', avatarId: CHOICES.at(-1).id };
+  prefs = { ...prefs, name: '', avatarId: CHOICES[0].id };
   $('name').value = '';
   persist().catch(() => {});
 };
@@ -493,6 +520,7 @@ $('customise').hidden = !hasTitle;
 $('reveal').hidden = !hasTitle;
 const views = [...document.querySelectorAll('[data-view]')];
 function selectView(id) {
+  document.querySelector('aside').classList.toggle('on-recap', id === 'formats');
   for (const b of views) {
     const active = b.dataset.view === id;
     b.setAttribute('aria-pressed', String(active));
@@ -510,7 +538,7 @@ $('add-history').onclick = () => $('import-guide').showModal();
 $('reveal').onclick = () => {
   if (!hasTitle) return;
   showSlide(slides.findIndex((s) => s.id === 'certificate'));
-  $('customise').focus({ preventScroll: true });
+  $('portraits').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
   if (matchMedia('(max-width:900px)').matches) $('stage').scrollIntoView({ block: 'start' });
 };
 $('hide-money').onchange = () => {
@@ -559,7 +587,15 @@ $('roast-only').onchange = () => {
     !HTMLCanvasElement.prototype.captureStream ||
     !hasTitle;
   community.hidden = active || !RUNTIME.configured;
-  $('name').value = prefs.name;
+  $('plaque-name').oninput = () => {
+  $('name').value = $('plaque-name').value;
+  $('name').oninput();
+};
+$('private-price').onchange = () => {
+  $('hide-money').checked = $('private-price').checked;
+  $('hide-money').onchange();
+};
+$('name').value = prefs.name;
   render();
   status(active ? 'The exported roast hides your name and amount. Keep the HTML private.' : '');
 };
@@ -599,9 +635,37 @@ for (const source of DATA.sources) {
     row.prepend(icon);
   }
   $('cost-lines').append(row);
+  const item = document.createElement('div');
+  const label = document.createElement('span');
+  label.textContent = source.label;
+  const amountLabel = document.createElement('strong');
+  const priced = amount != null && source.unpricedTokens < source.totalTokens;
+  amountLabel.textContent = priced ? usd(amount) : 'Unpriced';
+  const meter = document.createElement('progress');
+  meter.max = 1;
+  meter.value = priced && DATA.totals.apiCostUsd ? amount / DATA.totals.apiCostUsd : 0;
+  meter.setAttribute('aria-label', source.label + ' share of recorded cost');
+  if (row.firstElementChild) label.prepend(row.firstElementChild.cloneNode());
+  item.append(label, meter, amountLabel);
+  $('mix-lines').append(item);
 }
 if (provisional)
   document.querySelector('.eyebrow').textContent = 'Provisional title · priced usage';
+if (DATA.daily?.length) {
+  $('request-calendar').hidden = false;
+  const counts = Array(12).fill(0);
+  for (const { day } of DATA.daily) counts[Number(day.slice(5, 7)) - 1]++;
+  const peak = Math.max(...counts, 1);
+  counts.forEach((count, i) => {
+    const month = new Date(Date.UTC(DATA.year, i, 1)).toLocaleString('en', {month:'short', timeZone:'UTC'});
+    const column = document.createElement('div');
+    const bar = document.createElement('i');
+    bar.style.height = (count / peak * 68) + 'px';
+    column.title = month + ' · ' + count + ' request days';
+    column.append(String(count), bar, month);
+    $('request-bars').append(column);
+  });
+}
 if (DATA.git?.summary) {
   const title = document.createElement('strong');
   title.textContent =
@@ -612,6 +676,7 @@ if (DATA.git?.summary) {
 }
 for (const a of DATA.activity || []) {
   const row = document.createElement('p');
+  row.className = 'activity-summary';
   row.textContent =
     (a.tool === 'claude' ? 'Claude Code' : 'Codex') +
     ' · ' +
@@ -802,6 +867,20 @@ function refreshComparison() {
         (Math.abs(delta) < 0.01 ? 'Less than 1¢' : fmt(Math.abs(delta))) +
         (delta > 0 ? ' above' : ' below') +
         ' the entered payment.';
+  $('compare-values').replaceChildren();
+  if (valid && Number.isFinite(r.total)) {
+    for (const [label, value] of [['Subscriptions', amount], [r.partial ? 'Priced requests' : 'At API rates', r.total]]) {
+      const row = document.createElement('div');
+      const price = document.createElement('strong');
+      const bar = document.createElement('progress');
+      price.textContent = fmt(value);
+      bar.max = Math.max(amount, r.total, 0.01);
+      bar.value = value;
+      bar.setAttribute('aria-label', label);
+      row.append(label, price, bar);
+      $('compare-values').append(row);
+    }
+  }
   $('subscriptions').textContent =
     (paidInput.value === '' && !invalidMonth && !paidInput.validity.badInput ? '' : text[r.state]) +
     (r.total != null

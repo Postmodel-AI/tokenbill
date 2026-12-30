@@ -2,25 +2,16 @@
 
 <div class="wall-hero">
   <div class="wall-intro">
-    <small class="eyebrow">TokenBill leaderboard</small>
-    <h1>The Usual <em>Suspects</em></h1>
-    <p>What would your coding sessions cost at API rates? Get your bill, your title and a spot on the wall.</p>
+    <small class="eyebrow">TokenBill · 2026</small>
+    <h1>The leaderboard</h1>
+    <p>See where your coding bill lands at API rates.</p>
     <div class="wall-actions"><a href="/?join=1#start" id="join-link">Add my bill</a><a href="#cast">Meet the eight tiers</a></div>
   </div>
-  <aside class="spotlight" aria-label="Founder spotlight, outside the rankings">
-    <div class="plaque">
-      <small><img src="/assets/tokenbill-mark.svg" width="21" alt=""> TokenBill founder · 2026</small>
-      <div class="portrait"><img src="/assets/avatars/tier-05-chief-token-officer-male.webp" alt="">
-        <div><strong>Winston</strong>Chief Token Officer</div>
-      </div>
-      <p>They should name the next<br>data centre after you.</p>
-      <b>$225,049</b>
-      <span>Estimated at API rates · Unranked</span>
-    </div>
-    <details><summary>How Winston got this number</summary>
-      <p>9 Jan to 15 Dec 2026. Recorded usage priced at $88,415 plus $136,634 estimated from Claude summaries assuming one-hour cache writes. Five-minute writes would put the total at $203,418. Only recorded usage determines the title.</p>
-    </details>
-  </aside>
+  <div class="wall-cast" aria-hidden="true">
+    <img src="/assets/avatars/tier-03-token-goblin-male.webp" alt="">
+    <img src="/assets/avatars/tier-08-final-boss-female.webp" alt="">
+    <img src="/assets/avatars/tier-05-chief-token-officer-male.webp" alt="">
+  </div>
 </div>
 <div class="rank-head"><h2 id="board-title">Live rankings</h2>
   <div id="early"><strong><span aria-hidden="true">✦</span> Founding 100</strong> The first 100 accounts to join earn this badge.</div>
@@ -39,7 +30,11 @@
   <div hidden id="empty"><b>First place is up for grabs.</b> <span>Get your bill and decide privately whether to join.</span></div>
   <button hidden id="examples">Explore sample rankings</button>
 </div>
-<button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div hidden id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div><section id="cast" aria-labelledby="cast-title">
+<button hidden id="retry">Retry</button><p id="status" role="status" aria-live="polite">Loading entries…</p><div hidden id="standings" class="table-scroll"><table><thead><tr><th>Rank</th><th>Builder</th><th>Tier</th><th id="metric-label">API-equivalent cost</th><th>Dates in report</th></tr></thead><tbody id="entries"></tbody></table></div><aside class="founder-note" aria-label="Founder spotlight, outside the rankings">
+<img src="/assets/avatars/tier-05-chief-token-officer-male.webp" alt="">
+<div><small>FOUNDER · UNRANKED</small><h2>Winston · Chief Token Officer</h2><p>They should name the next data centre after you.</p></div>
+<details><summary>How the founder’s bill works</summary><p>The founder’s recap includes older Claude summaries. Only recorded requests count towards a ranking.</p></details>
+</aside><section id="cast" aria-labelledby="cast-title">
   <h2 id="cast-title">Who are you?</h2>
   <p>Pick a character to see the roast. Titles use your recorded usage at API rates.</p>
   <div id="tiers" role="group" aria-label="Explore the eight titles"></div>

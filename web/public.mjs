@@ -3,8 +3,38 @@ import {setupDemo} from './demo.mjs';
 const mount=new URL('.',import.meta.url).pathname.replace(/\/$/,'');
 const $=id=>document.getElementById(id),usd=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 async function request(path){const res=await fetch(path,{signal:AbortSignal.timeout(15000)});const body=await res.json();if(!res.ok)throw new Error(body.error||'Could not load entries');return body;}
+if($('tiers')){
+ function selectTier(index){
+  const tier=TIERS[index],next=TIERS[index+1];
+  for(const [i,button] of [...$('tiers').children].entries())button.setAttribute('aria-pressed',String(i===index));
+  const price=document.createElement('b'),joke=document.createElement('span');
+  price.textContent=next?usd(tier.min)+' to under '+usd(next.min):usd(tier.min)+' and up';
+  joke.textContent=tier.roast;
+  $('roast').replaceChildren(price,joke);
+ }
+ for(const [index,tier] of TIERS.entries()){
+  const button=document.createElement('button'),image=document.createElement('img');
+  image.src=mount+'/assets/avatars/tier-0'+tier.tier+'-'+tier.id+(index%2?'-male':'-female')+'.webp';
+  image.alt='';
+  button.append(image,tier.name);
+  button.type='button';
+  button.onclick=()=>selectTier(index);
+  button.onfocus=()=>selectTier(index);
+  button.onpointerenter=event=>{
+   if(event.pointerType==='mouse')selectTier(index);
+  };
+  $('tiers').append(button);
+ }
+ selectTier($('install')?2:0);
+
+}
 if($('install')){
  if(location.hash==='#board')location.replace(mount+'/leaderboard');
+ const phone=matchMedia('(max-width:820px)');
+ const instructions=document.querySelector('details.controls');
+ const adaptInstructions=()=>{instructions.open=!phone.matches};
+ adaptInstructions();
+ phone.addEventListener('change',adaptInstructions);
  const command=$('install').textContent,normal=$('next-step').textContent;
  const publicBase='https://www.postmodel.ai/tokenbill';
  const updateCommand=()=>{
@@ -33,11 +63,13 @@ if($('install')){
  }
  $('copy-install').onclick=()=>copyText($('copy-install'),$('install'),$('install').textContent);
  $('copy-url').onclick=()=>copyText($('copy-url'),$('desktop-url'),$('desktop-url').href);
- $('flip').onclick=()=>{
-  $('ticket').hidden=!$('ticket').hidden;
-  $('award').hidden=!$('ticket').hidden;
-  $('flip').textContent=$('ticket').hidden?'See sample bill':'See sample roast';
+ $('reprint').onclick=()=>{
+  const ticket=$('ticket');
+  ticket.classList.remove('printing');
+  void ticket.offsetWidth;
+  ticket.classList.add('printing');
  };
+ $('ticket').classList.add('printing');
  setupDemo(mount);
  $('paid').oninput=$('api-total').oninput=()=>{
   const fields=[$('api-total'),$('paid')];
@@ -70,24 +102,6 @@ if($('install')){
  $('year').value=today.getFullYear()-(today.getMonth()===0&&today.getDate()<=14?1:0);
  $('year').max=today.getFullYear();
  const roasts=Object.fromEntries(TIERS.map(t=>[t.name,t.roast]));
-
- function selectTier(index){
-  const tier=TIERS[index],next=TIERS[index+1];
-  for(const [i,button] of [...$('tiers').children].entries())button.setAttribute('aria-pressed',String(i===index));
-  const price=document.createElement('b'),joke=document.createElement('span');
-  price.textContent=next?usd(tier.min)+' to under '+usd(next.min):usd(tier.min)+' and up';
-  joke.textContent=tier.roast;
-  $('roast').replaceChildren(price,joke);
- }
- for(const [index,tier] of TIERS.entries()){
-  const button=document.createElement('button'),image=document.createElement('img');
-  image.src=mount+'/assets/avatars/tier-0'+tier.tier+'-'+tier.id+(index%2?'-male':'-female')+'.webp';
-  image.alt='';
-  button.append(image,tier.name);
-  button.onclick=()=>selectTier(index);
-  $('tiers').append(button);
- }
- selectTier(0);
 
  let demo=false;
  const examples=()=>{

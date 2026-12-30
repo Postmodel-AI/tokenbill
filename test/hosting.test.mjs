@@ -40,7 +40,8 @@ test('landing page and standalone leaderboard have separate private comparisons'
  const board=await (await fetch(base+'/tokenbill/leaderboard')).text();
  assert.match(board,/The Usual Suspects/);
  assert.match(board,/Founder spotlight, outside the rankings/);
- assert.match(board,/Estimated at API rates · Unranked/);
+ assert.match(board,/FOUNDER · UNRANKED/);
+ assert.ok(board.indexOf('id="entries"')<board.indexOf('class="founder-note"'));
  assert.match(board,/Founding 100/);
  assert.match(board,/<tbody id="entries"><\/tbody>/);
  const response=await fetch(base+'/tokenbill/api/leaderboard?year=2026&metric=api-value&scope=personal');
@@ -112,4 +113,14 @@ test('mounted configuration carries CAPTCHA to the browser and rejects missing k
   const c=await r.json();assert.doesNotMatch(JSON.stringify(c),/private-/);
   if(key){assert.equal(c.captchaRequired,true);assert.equal(c.captchaSiteKey,key);}
  }
+});
+
+test('the public landing page explains permissions and shares the tier explorer',async t=>{
+ const base=await serve(t,createWebHandler(service,{env:{}}));
+ const html=await (await fetch(base+'/tokenbill')).text();
+ for(const target of ['ticket','reprint','tiers','roast','trust-title','copy-url'])
+   assert.equal(html.split('id="'+target+'"').length,2);
+ assert.match(html,/runs with your permissions/);
+ assert.match(html,/sends no prompts or logs/);
+ assert.match(html,/Joining the leaderboard sends/);
 });

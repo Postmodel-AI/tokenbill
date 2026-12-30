@@ -44,3 +44,15 @@ test('report exposes direct sharing and separate source, activity and comparison
  assert.ok(html.includes('aria-label="Share on LinkedIn"'));
  assert.ok(html.includes('aria-label="Share on Instagram"'));
 });
+
+test('fresh recaps select illustrated characters while explicit neutral choices survive',async t=>{
+ const {loadPreferences,savePreferences,choicesFor}=await import('../src/preferences.mjs');
+ const home=await fixture(t);
+ for(let tier=1;tier<=8;tier++){
+  const choice=loadPreferences(home,tier);
+  assert.ok(choicesFor(tier).find(a=>a.id===choice.avatarId)?.file);
+ }
+ const {file,seed}=loadPreferences(home,5);
+ savePreferences(file,seed,{name:'',avatarId:'neutral',family:'neutral'});
+ assert.equal(loadPreferences(home,5).avatarId,'neutral');
+});
