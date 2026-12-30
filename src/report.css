@@ -307,3 +307,21 @@ body.anonymous #history-panel{display:none}
  #subscriptions:not(:empty){display:block;border-radius:14px;padding:16px;background:#e6ede2;line-height:1.55}
 }
 @media screen and (max-width:520px){#request-bars{grid-template-columns:repeat(6,1fr);row-gap:16px}}
+
+#break-panel #paid-permission:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+#break-panel #include-paid {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: #163b2b;
+}
