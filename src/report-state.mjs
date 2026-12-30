@@ -14,11 +14,17 @@ function updatePublishAvailability() {
   $('join-options').hidden = privateAmount || !eligible;
   $('review-sources').hidden = !!eligible;
   $('name-error').hidden = !$('handle').value || $('handle').checkValidity();
-  $('publish-action').textContent = publishing ? 'Publishing…' : $('leaderboard').checked
-    ? 'Join leaderboard and see my rank' : 'Create public certificate only';
-  $('publish-action').disabled = privateAmount || !eligible || publishing || !publishingConfigured ||
+  $('publish-action').textContent = publishing
+    ? 'Publishing…'
+    : $('leaderboard').checked
+      ? 'Join leaderboard and see my rank'
+      : 'Create public certificate only';
+  $('publish-action').disabled =
+    privateAmount ||
+    !eligible ||
+    publishing ||
+    !publishingConfigured ||
     ($('entry-metric').value === 'api-value' && !DATA.leaderboardEligible);
-
 }
 let prefs = JSON.parse($('preferences').textContent),
   slides = [],

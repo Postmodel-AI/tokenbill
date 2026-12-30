@@ -5,7 +5,8 @@ function showSlide(index) {
   document.querySelector('aside').classList.toggle('on-certificate', certificate && !!DATA.tier);
   $('quick-editor').hidden = !DATA.tier || !certificate || roastMode();
   $('promotion').hidden = !DATA.tier || certificate || roastMode();
-  $('cost-mix').hidden = !DATA.totals.totalTokens || certificate || useEstimate() || !DATA.sources.length;
+  $('cost-mix').hidden =
+    !DATA.totals.totalTokens || certificate || useEstimate() || !DATA.sources.length;
   $('stage').classList.toggle('plaque-reveal', certificate);
   $('report-star').hidden = !certificate || roastMode();
   document.querySelector('.identity').classList.toggle('waiting', !!DATA.tier && !certificate);
@@ -136,7 +137,7 @@ for (const [i, choice] of CHOICES.entries()) {
     img.alt = '';
     b.append(img);
   } else {
-    const icon = new Image(32,16);
+    const icon = new Image(32, 16);
     icon.src = ASSETS['tokenbill-mark.svg'];
     icon.alt = '';
     b.append(icon);
@@ -305,7 +306,10 @@ async function openPublish() {
   $('entry-metric').value = DATA.leaderboardEligible ? 'api-value' : 'tokens';
   $('entry-metric').disabled = !DATA.leaderboardEligible;
   $('publish-title').textContent = eligible ? 'See where you rank' : 'Check your usage first';
-  const tokens = new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 1}).format(DATA.totals.totalTokens);
+  const tokens = new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(DATA.totals.totalTokens);
   $('publish-fields').hidden = prefs.hideMoney || roastMode();
   $('publish-fields').textContent = !eligible
     ? 'We need consistent, dated requests to rank your usage. Check the source warnings and scan again. Your report stays private.'
@@ -339,7 +343,9 @@ async function openPublish() {
     }
     $('publish-status').textContent = !state.configured
       ? 'Public service is not configured. Private exports work normally.'
-      : state.destination === 'https://www.postmodel.ai/tokenbill' ? '' : 'Publishing to ' + state.destination;
+      : state.destination === 'https://www.postmodel.ai/tokenbill'
+        ? ''
+        : 'Publishing to ' + state.destination;
   } catch (e) {
     $('publish-status').textContent = e.message;
   }
@@ -348,7 +354,7 @@ $('public-receipt').onchange = $('leaderboard').onchange = updatePublishAvailabi
 $('review-sources').onclick = () => {
   $('publish').close();
   selectView('source-coverage');
-  $('source-coverage').scrollIntoView({block:'start'});
+  $('source-coverage').scrollIntoView({ block: 'start' });
 };
 $('handle').oninput = updatePublishAvailability;
 $('entry-metric').onchange = updatePublishAvailability;
@@ -414,7 +420,8 @@ $('publish-action').onclick = async () => {
     const own = document.createElement('option');
     own.value = response.id;
     own.textContent = DATA.year + ' · ' + $('entry-scope').value;
-    if (![...$('owned-entries').options].some(o => o.value === response.id)) $('owned-entries').append(own);
+    if (![...$('owned-entries').options].some((o) => o.value === response.id))
+      $('owned-entries').append(own);
     $('owned-entries').value = response.id;
     $('owned-label').hidden = false;
     $('delete-public').hidden = false;
@@ -445,7 +452,7 @@ $('email-send').onclick = async () => {
   try {
     await local('/api/email/request', { email: $('email').value });
     $('email-status').textContent =
-      'Check your inbox for the verification code. Your entry remains available.';
+      'Open the link in your email to confirm your address. You can close this window.';
   } catch (e) {
     $('email-status').textContent = e.message;
   }
@@ -461,12 +468,12 @@ $('email-verify').onclick = async () => {
 };
 render();
 
-
 $('verify-human').onclick = async () => {
   try {
     const popup = window.open('about:blank', '_blank', 'width=500,height=650');
     if (!popup) {
-      $('publish-status').textContent = 'Allow popups for this report, then try verification again.';
+      $('publish-status').textContent =
+        'Allow popups for this report, then try verification again.';
       return;
     }
     challengeWindow = popup;
@@ -486,7 +493,9 @@ $('verify-human').onclick = async () => {
 };
 window.addEventListener('message', (e) => {
   if (
-    !challengeWindow || !challengeState || !e.data?.captchaToken ||
+    !challengeWindow ||
+    !challengeState ||
+    !e.data?.captchaToken ||
     e.source !== challengeWindow ||
     e.origin !== challengeOrigin ||
     e.data?.state !== challengeState ||
@@ -538,7 +547,7 @@ for (const b of views) {
   b.setAttribute('aria-controls', b.dataset.view);
   b.onclick = () => {
     selectView(b.dataset.view);
-    if (compactPanel.matches) $('report-nav').scrollIntoView({block:'start'});
+    if (compactPanel.matches) $('report-nav').scrollIntoView({ block: 'start' });
   };
   if (b.dataset.view === 'activity-info') b.hidden = !DATA.activity?.length && !DATA.git;
   if (['formats', 'break-panel'].includes(b.dataset.view)) b.hidden = !DATA.totals.totalTokens;
@@ -659,10 +668,13 @@ if (DATA.daily?.length) {
   for (const { day } of DATA.daily) counts[Number(day.slice(5, 7)) - 1]++;
   const peak = Math.max(...counts, 1);
   counts.forEach((count, i) => {
-    const month = new Date(Date.UTC(DATA.year, i, 1)).toLocaleString('en', {month:'short', timeZone:'UTC'});
+    const month = new Date(Date.UTC(DATA.year, i, 1)).toLocaleString('en', {
+      month: 'short',
+      timeZone: 'UTC',
+    });
     const column = document.createElement('div');
     const bar = document.createElement('i');
-    bar.style.height = (count / peak * 68) + 'px';
+    bar.style.height = (count / peak) * 68 + 'px';
     column.title = month + ' · ' + count + ' request days';
     column.append(String(count), bar, month);
     $('request-bars').append(column);
@@ -871,7 +883,10 @@ function refreshComparison() {
         ' the entered payment.';
   $('compare-values').replaceChildren();
   if (valid && Number.isFinite(r.total)) {
-    for (const [label, value] of [['Subscriptions', amount], [r.partial ? 'Priced requests' : 'At API rates', r.total]]) {
+    for (const [label, value] of [
+      ['Subscriptions', amount],
+      [r.partial ? 'Priced requests' : 'At API rates', r.total],
+    ]) {
       const row = document.createElement('div');
       const price = document.createElement('strong');
       const bar = document.createElement('progress');
