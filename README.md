@@ -21,7 +21,7 @@ Run one command to turn your local usage logs into a receipt, a carousel and you
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/6220244ea0000c85195209251454d2939b694650 -- tokenbill --year 2026
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/f398b79d1a7cd9e638c67cfb9e5fb03bc70c7bfd -- tokenbill --year 2026
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -65,7 +65,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout 6220244ea0000c85195209251454d2939b694650
+git checkout f398b79d1a7cd9e638c67cfb9e5fb03bc70c7bfd
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
