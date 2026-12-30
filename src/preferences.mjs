@@ -4,7 +4,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../assets');
 export const AVATARS=JSON.parse(fs.readFileSync(path.join(root,'avatars.json'),'utf8'));
-export function choicesFor(tier){return [...AVATARS.filter(a=>a.tier===tier),{id:'neutral',family:'neutral',file:null,tier}];}
+export function choicesFor(tier){return [...AVATARS.filter(a=>a.tier===tier || (tier > 0 && a.tier===null)),{id:'neutral',family:'neutral',file:null,tier}];}
 export function cleanPreferences(p,choices){if(!p||typeof p!=='object'||Array.isArray(p))throw new Error('Invalid preferences');const name=typeof p.name==='string'?p.name.trim():'';if(name.length>40||/[\u0000-\u001f\u007f]/.test(name))throw new Error('Display name must be at most 40 characters');const chosen=choices.find(a=>a.id===p.avatarId);if(!chosen)throw new Error('Choose an available character');return {name,avatarId:chosen.id,family:chosen.family,...(p.hideMoney===true?{hideMoney:true}:{})};}
 export function loadPreferences(home,tier){const folder=path.join(home,'.config','tokenbill'),file=path.join(folder,'preferences.json');let saved={};try{saved=JSON.parse(fs.readFileSync(file,'utf8'));}catch{}const choices=choicesFor(tier);const seed=typeof saved.seed==='string'&&/^[a-f0-9]{32}$/.test(saved.seed)?saved.seed:randomBytes(16).toString('hex');
 // Keep an explicit neutral selection, but never assign it as a new portrait.

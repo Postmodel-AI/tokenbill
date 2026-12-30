@@ -1,6 +1,6 @@
 import {CATEGORIES,PRICING_VERSION,canonicalModel,getRate,priceTokens,validateUsage} from './rates.mjs';
 import {getTier} from './tiers.mjs';
-import {AVATARS} from './preferences.mjs';
+import {choicesFor} from './preferences.mjs';
 // Private deployment labels must never cross the device boundary.
 export function publicAggregates(rows){
  const grouped=new Map();
@@ -36,6 +36,6 @@ export function validateSubmission(body,now=new Date()){
  cost=Math.round(cost*1e10)/1e10;const tier=pricingComplete?getTier(cost):null;
  if(modern&&!['tokens','api-value'].includes(body.metric))throw new Error('Choose a ranking metric');
  if(modern&&body.metric==='api-value'&&!pricingComplete)throw new Error('Complete pricing is required for API-value ranking');
- if(body.avatarId!=='neutral'&&!AVATARS.some(a=>a.id===body.avatarId&&a.tier===tier?.tier))throw new Error('Avatar does not match the calculated tier');
+ if(body.avatarId!=='neutral'&&!choicesFor(tier?.tier).some(a=>a.id===body.avatarId))throw new Error('Avatar does not match the calculated tier');
  return {...(modern?{schema_version:3,usage_version:'recorded-tokens-v1',metric:body.metric,pricing_complete:pricingComplete}:{}),year,scope:body.scope,pricing_version:PRICING_VERSION,coverage_start:start,coverage_end:end,handle,avatar_id:body.avatarId,api_cost_usd:pricingComplete?cost:null,total_tokens:totalTokens,tier:tier?.tier??null,tier_name:tier?.name??null,roast:tier?.roast??null,aggregates,public_receipt:v.publicReceipt,listed:v.leaderboard,trust:'self-reported local logs'};
 }

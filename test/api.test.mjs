@@ -58,3 +58,10 @@ test('restricted board routes keep the server key out of client config and bind 
  assert.equal(options.headers['x-tokenbill-key'],'private-gateway');
  assert.equal(JSON.parse(options.body).args.p_owner,'11111111-1111-1111-1111-111111111111');
 });
+
+test('shared character changes neither price nor earned title',()=>{
+ for(const avatarId of ['coder-laptop','coder-headphones']){
+  const input=payload(), expected=validateSubmission(input);
+  assert.deepEqual(validateSubmission({...input,avatarId}),{...expected,avatar_id:avatarId});
+ }
+});

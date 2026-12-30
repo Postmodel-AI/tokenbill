@@ -77,7 +77,7 @@ test('sample is fixed, fully local to the site, and uses the real slide and tier
  const response=await fetch(base+'/tokenbill/demo.json?name=IGNORE_INPUT');
  const deck=await response.json();
  assert.deepEqual(deck.slides.map(s=>s.id),['bill','comparison','menu','activity','peak','relationship','certificate']);
- assert.equal(deck.characters.length,2);
+ assert.equal(deck.characters.length,4);
  assert.notEqual(deck.characters[0].svg,deck.characters[1].svg);
  assert.match(deck.slides[0].svg,/7,200/);
  assert.match(deck.slides[1].svg,/6,960/);

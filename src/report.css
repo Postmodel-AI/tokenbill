@@ -325,3 +325,27 @@ body.anonymous #history-panel{display:none}
   padding: 0;
   accent-color: #163b2b;
 }
+
+/* On phones the report tabs stay within reach while editing a slide. */
+@media screen and (max-width:900px) {
+  .workspace {gap:12px; margin-top:8px; align-items:start}
+  .workspace > #report-nav {
+    position:sticky; top:0; z-index:5; margin:0; padding:4px 0;
+    background:#faf8f3; gap:0;
+  }
+  .workspace > #report-nav button {min-height:44px; padding-inline:2px}
+  .workspace:has(aside:not(.on-recap)) .artwork {display:none}
+  .workspace .stage-wrap, #slide-nav {width:min(100%,36svh)}
+  #slide-nav {margin:6px auto 0}
+  .on-certificate.on-recap .identity:has(#quick-editor:not([hidden])) > :is(.eyebrow,h2,#roast) {display:none}
+  #portraits {display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:6px}
+  #portraits button {width:100%;max-width:68px;height:auto;aspect-ratio:1}
+  #quick-editor input[type=text], #plaque-name, #publish input, #publish select {font-size:16px}
+  #formats #download {min-height:48px}
+  #formats .save-row {justify-content:space-between}
+  .workspace input, .workspace button {scroll-margin-top:64px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #portraits button[aria-pressed=true] img, #characters button[aria-pressed=true] img {animation:portrait-nod .32s ease-out}
+  @keyframes portrait-nod {50%{transform:translateY(-3px) rotate(-5deg)}}
+}

@@ -519,6 +519,13 @@ $('shuffle').hidden = CHOICES.length < 2;
 $('customise').hidden = !hasTitle;
 $('reveal').hidden = !hasTitle;
 const views = [...document.querySelectorAll('[data-view]')];
+const compactPanel = matchMedia('(max-width:900px)');
+function placeReportNav() {
+  const parent = document.querySelector(compactPanel.matches ? '.workspace' : '.workspace aside');
+  parent.prepend($('report-nav'));
+}
+placeReportNav();
+compactPanel.addEventListener('change', placeReportNav);
 function selectView(id) {
   document.querySelector('aside').classList.toggle('on-recap', id === 'formats');
   for (const b of views) {
@@ -529,7 +536,10 @@ function selectView(id) {
 }
 for (const b of views) {
   b.setAttribute('aria-controls', b.dataset.view);
-  b.onclick = () => selectView(b.dataset.view);
+  b.onclick = () => {
+    selectView(b.dataset.view);
+    if (compactPanel.matches) $('report-nav').scrollIntoView({block:'start'});
+  };
   if (b.dataset.view === 'activity-info') b.hidden = !DATA.activity?.length && !DATA.git;
   if (['formats', 'break-panel'].includes(b.dataset.view)) b.hidden = !DATA.totals.totalTokens;
 }
@@ -539,7 +549,7 @@ $('reveal').onclick = () => {
   if (!hasTitle) return;
   showSlide(slides.findIndex((s) => s.id === 'certificate'));
   $('portraits').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
-  if (matchMedia('(max-width:900px)').matches) $('stage').scrollIntoView({ block: 'start' });
+  if (compactPanel.matches) $('report-nav').scrollIntoView({ block: 'start' });
 };
 $('hide-money').onchange = () => {
   prefs.hideMoney = $('hide-money').checked;

@@ -551,3 +551,7 @@ html:has(dialog[open]){overflow:hidden}
  .controls[open] summary{margin-bottom:10px}
  .start .handoff button{width:100%;border-radius:24px;padding:13px;font-size:16px}
 }
+@media (prefers-reduced-motion:no-preference) {
+  #characters button[aria-pressed=true] img {animation:portrait-nod .32s ease-out}
+  @keyframes portrait-nod {50%{transform:translateY(-3px) rotate(-5deg)}}
+}

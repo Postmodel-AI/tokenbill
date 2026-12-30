@@ -63,3 +63,12 @@ test('version lookup is independent of private usage',async t=>{
  assert.equal(execFileSync(process.execPath,[cli,'--version'],{env:{...process.env,HOME:home},encoding:'utf8'}).trim(),pkg.version);
  assert.ok(!(await fs.readdir(home)).includes('.config'));
 });
+
+test('both shared characters are available at every earned tier',async()=>{
+ const {choicesFor}=await import('../src/preferences.mjs');
+ for(let tier=1;tier<=8;tier++){
+  const ids=choicesFor(tier).map(a=>a.id);
+  for(const id of ['coder-laptop','coder-headphones']) assert.ok(ids.includes(id));
+ }
+ assert.deepEqual(choicesFor(undefined).map(a=>a.id),['neutral']);
+});
