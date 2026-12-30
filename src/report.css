@@ -330,7 +330,7 @@ body.anonymous #history-panel{display:none}
 @media screen and (max-width:900px) {
   .workspace {gap:12px; margin-top:8px; align-items:start}
   .workspace > #report-nav {
-    position:sticky; top:0; z-index:5; margin:0; padding:4px 0;
+    position:static; width:100%; margin:0; padding:4px 0;
     background:#faf8f3; gap:0;
   }
   .workspace > #report-nav button {min-height:44px; padding-inline:2px}
