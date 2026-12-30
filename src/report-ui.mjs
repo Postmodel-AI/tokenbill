@@ -270,22 +270,26 @@ async function openPublish() {
     );
     return;
   }
+  const eligible = DATA.tokenLeaderboardEligible ?? DATA.leaderboardEligible;
+  $('board-year').textContent = DATA.year;
   $('handle').value = '';
-  $('publish').showModal();
+  $('public-receipt').checked = false;
+  $('leaderboard').checked = true;
+  $('entry-metric').value = DATA.leaderboardEligible ? 'api-value' : 'tokens';
+  $('entry-metric').disabled = !DATA.leaderboardEligible;
+  $('publish-title').textContent = eligible ? 'See where you rank' : 'Check your usage first';
+  const tokens = new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 1}).format(DATA.totals.totalTokens);
+  $('publish-fields').hidden = prefs.hideMoney || roastMode();
+  $('publish-fields').textContent = !eligible
+    ? 'We need consistent, dated requests to rank your usage. Check the source warnings and scan again. Your report stays private.'
+    : DATA.leaderboardEligible
+      ? apiAmount(DATA) + ' at API rates · ' + tokens + ' tokens'
+      : tokens + ' tokens · Some rates are missing, so you can rank by tokens only.';
+  $('publish-status').textContent = 'Checking leaderboard access…';
   publishingConfigured = false;
   updatePublishAvailability();
-  $('publish-fields').textContent =
-    DATA.totals.totalTokens.toLocaleString('en-US') +
-    ' recorded tokens · ' +
-    pricedCoverage(DATA.totals) +
-    ' · ' +
-    apiAmount(DATA) +
-    ' ' +
-    apiLabel(DATA).toLowerCase() +
-    ' · ' +
-    (DATA.coverage.start || 'no coverage') +
-    ' to ' +
-    (DATA.coverage.end || 'no coverage');
+  $('publish').showModal();
+  if (!$('join-options').hidden) $('handle').focus();
   try {
     const state = await local('/api/auth/status');
     publishingConfigured = state.configured;
@@ -308,13 +312,17 @@ async function openPublish() {
     }
     $('publish-status').textContent = !state.configured
       ? 'Public service is not configured. Private exports work normally.'
-      : 'Destination: ' +
-        state.destination +
-        '. Nothing is published until you choose and confirm.';
+      : state.destination === 'https://www.postmodel.ai/tokenbill' ? '' : 'Publishing to ' + state.destination;
   } catch (e) {
     $('publish-status').textContent = e.message;
   }
 }
+$('public-receipt').onchange = $('leaderboard').onchange = updatePublishAvailability;
+$('review-sources').onclick = () => {
+  $('publish').close();
+  selectView('source-coverage');
+  $('source-coverage').scrollIntoView({block:'start'});
+};
 $('handle').oninput = updatePublishAvailability;
 $('entry-metric').onchange = updatePublishAvailability;
 $('share').onclick = openPublish;
@@ -330,7 +338,7 @@ $('github-login').onclick = async () => {
 $('publish-action').onclick = async () => {
   if (publishing || prefs.hideMoney || roastMode() || !$('handle').reportValidity()) return;
   publishing = true;
-  $('publish-action').disabled = true;
+  updatePublishAvailability();
   try {
     await saving;
     const visibility = {
@@ -357,8 +365,11 @@ $('publish-action').onclick = async () => {
         }
       : null;
     render();
-    shareTarget = 'certificate';
-    showSlide(slides.findIndex((s) => s.id === 'certificate'));
+    const certificateIndex = slides.findIndex((s) => s.id === 'certificate');
+    if (certificateIndex >= 0) {
+      shareTarget = 'certificate';
+      showSlide(certificateIndex);
+    }
     $('publish-status').textContent = response.rank
       ? 'Published. #' + response.rank + ' of ' + response.participants + ' participants.'
       : 'Public certificate created.';
@@ -376,7 +387,7 @@ $('publish-action').onclick = async () => {
     const own = document.createElement('option');
     own.value = response.id;
     own.textContent = DATA.year + ' · ' + $('entry-scope').value;
-    $('owned-entries').append(own);
+    if (![...$('owned-entries').options].some(o => o.value === response.id)) $('owned-entries').append(own);
     $('owned-entries').value = response.id;
     $('owned-label').hidden = false;
     $('delete-public').hidden = false;
@@ -422,25 +433,33 @@ $('email-verify').onclick = async () => {
   }
 };
 render();
-if (RUNTIME.local && new URLSearchParams(location.search).get('publish') === '1') openPublish();
+
 
 $('verify-human').onclick = async () => {
   try {
+    const popup = window.open('about:blank', '_blank', 'width=500,height=650');
+    if (!popup) {
+      $('publish-status').textContent = 'Allow popups for this report, then try verification again.';
+      return;
+    }
+    challengeWindow = popup;
     const config = await local('/api/challenge', {});
+    if (challengeWindow !== popup || popup.closed) return;
     challengeState = crypto.randomUUID();
     const u = new URL(config.url);
     challengeOrigin = u.origin;
     u.searchParams.set('origin', location.origin);
     u.searchParams.set('state', challengeState);
-    challengeWindow = window.open(u.href, 'tokenbill-verification', 'width=500,height=650');
-    if (!challengeWindow)
-      $('publish-status').textContent = 'Allow this verification popup and click again.';
+    popup.location.replace(u.href);
   } catch (e) {
+    challengeWindow?.close();
+    challengeWindow = null;
     $('publish-status').textContent = e.message;
   }
 };
 window.addEventListener('message', (e) => {
   if (
+    !challengeWindow || !challengeState || !e.data?.captchaToken ||
     e.source !== challengeWindow ||
     e.origin !== challengeOrigin ||
     e.data?.state !== challengeState ||
@@ -885,3 +904,5 @@ function captionForSelection() {
     );
   return reportCaption(DATA);
 }
+
+if (RUNTIME.local && new URLSearchParams(location.search).get('publish') === '1') openPublish();

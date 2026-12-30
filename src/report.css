@@ -219,3 +219,19 @@ body.anonymous #history-panel{display:none}
   #formats .share-choices button{padding-inline:1px}
  }
 }
+
+#publish{max-width:480px;padding:clamp(20px,4vw,32px);color:#152e22}
+#publish .board-brand{font-size:14px;display:block;margin:6px 0 18px}
+.board-brand:before{content:'';display:inline-block;width:19px;height:10px;border-radius:20px 20px 0 0;background:#f57835;margin-right:7px}
+#publish h2{font-size:clamp(26px,4vw,36px);line-height:1.08;letter-spacing:-.05em;margin:0}
+#publish-fields{color:#88401a;font-weight:600;margin:8px 0 20px}
+#publish .board-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#publish label{margin:8px 0;font-size:15px}
+#publish input,#publish select{accent-color:#173629;margin-top:5px}
+#publish .primary,#verify-human{width:100%;border-radius:30px;justify-content:center;min-height:48px}
+#publish .muted,#publish-status,#github-login,#name-error{font-size:14px;line-height:1.4}
+#name-error{color:#9e3814}
+#publish-status:empty{display:none}
+#publish-status{background:#e8ede4;padding:12px;border-radius:10px;overflow-wrap:anywhere}
+#publish #github-login{margin:12px auto 0;display:block}
+#publish [hidden]{display:none!important}

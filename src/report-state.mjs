@@ -7,14 +7,18 @@ let shareTarget = 'bill',
 function updatePublishAvailability() {
   const privateAmount = prefs.hideMoney || roastMode();
   $('publish-privacy').hidden = !privateAmount;
-  $('publish-action').disabled =
-    privateAmount ||
-    !$('handle').checkValidity() ||
-    publishing ||
-    !publishingConfigured ||
-    !($('entry-metric').value === 'tokens'
-      ? (DATA.tokenLeaderboardEligible ?? DATA.leaderboardEligible)
-      : DATA.leaderboardEligible);
+  const eligible = DATA.tokenLeaderboardEligible ?? DATA.leaderboardEligible;
+  const certificate = $('public-receipt').checked;
+  $('list-option').hidden = !certificate;
+  if (!certificate) $('leaderboard').checked = true;
+  $('join-options').hidden = privateAmount || !eligible;
+  $('review-sources').hidden = !!eligible;
+  $('name-error').hidden = !$('handle').value || $('handle').checkValidity();
+  $('publish-action').textContent = publishing ? 'Publishing…' : $('leaderboard').checked
+    ? 'Join leaderboard and see my rank' : 'Create public certificate only';
+  $('publish-action').disabled = privateAmount || !eligible || publishing || !publishingConfigured ||
+    ($('entry-metric').value === 'api-value' && !DATA.leaderboardEligible);
+
 }
 let prefs = JSON.parse($('preferences').textContent),
   slides = [],
