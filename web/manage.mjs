@@ -21,7 +21,10 @@ async function call(route, body) {
   if (!r.ok) throw new Error(result.error || 'Action failed');
   return result;
 }
-$('year').value = new Date().getFullYear();
+// Match the CLI and leaderboard during the first two weeks of January.
+const today = new Date();
+$('year').value = today.getFullYear() - (today.getMonth() === 0 && today.getDate() <= 14 ? 1 : 0);
+$('year').max = today.getFullYear();
 $('recover').onsubmit = async (e) => {
   e.preventDefault();
   try {
