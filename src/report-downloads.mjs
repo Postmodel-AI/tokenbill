@@ -17,7 +17,7 @@ function offerStar() {
 $('dismiss-star').onclick = () => {
   $('download-thanks').hidden = true;
   $('dismiss-star').disabled = true;
-  ($('social').open ? $('save-post') : $('download')).focus({preventScroll:true});
+  ($('social').open ? $('save-post') : $('download')).focus({ preventScroll: true });
 };
 async function exportFile(format, target) {
   if (roastMode() && (format !== 'png' || target !== 'certificate')) return;
