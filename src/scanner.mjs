@@ -754,7 +754,7 @@ export async function scanAll(options = {}) {
     if (!count) continue;
     if (entry.provider === 'claude' || entry.provider === 'codex')
       activity.mark(entry.provider, entry.timestamp);
-    else if (gitEnabled) {
+    else {
       const date = new Date(entry.timestamp);
       if (date.getFullYear() === year && date.getTime() <= now) otherDates.add(localDay(date));
     }
@@ -909,6 +909,7 @@ export async function scanAll(options = {}) {
   return {
     schemaVersion: 2,
     activity: activity.results(),
+    annualActivity: activity.annual(otherDates),
     ...(options.historical || options.historyWrites
       ? {
           historical: estimateHistory(

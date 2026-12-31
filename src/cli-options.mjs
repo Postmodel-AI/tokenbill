@@ -33,6 +33,7 @@ const flags = {
   '--no-open': 'noOpen',
   '--no-browser': 'noBrowser',
   '--share': 'share',
+  '--version': 'version',
   '--help': 'help',
   '-h': 'help',
 };

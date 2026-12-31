@@ -110,7 +110,7 @@ try {
   await html('estimate.html');
   await reopen('estimate.html');
   assert.equal(await total(), '$22.00');
-  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByRole('button', { name: 'Your recap', exact: true }).click();
   await shot('formats');
   for (const [target, name, pages] of [
     ['bill', 'bill.png'],

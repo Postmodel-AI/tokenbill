@@ -2,6 +2,11 @@ function showSlide(index) {
   if (roastMode()) index = slides.findIndex((s) => s.id === 'certificate');
   selected = (index + slides.length) % slides.length;
   const certificate = slides[selected].id === 'certificate';
+  document.querySelector('aside').classList.toggle('on-certificate', certificate && !!DATA.tier);
+  $('quick-editor').hidden = !DATA.tier || !certificate || roastMode();
+  $('promotion').hidden = !DATA.tier || certificate || roastMode();
+  $('cost-mix').hidden =
+    !DATA.totals.totalTokens || certificate || useEstimate() || !DATA.sources.length;
   $('stage').classList.toggle('plaque-reveal', certificate);
   $('report-star').hidden = !certificate || roastMode();
   document.querySelector('.identity').classList.toggle('waiting', !!DATA.tier && !certificate);
@@ -80,6 +85,11 @@ function render() {
       b.dataset.id !== 'neutral' &&
       b.dataset.id !== prefs.avatarId;
   }
+  for (const button of $('portraits').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.id === prefs.avatarId));
+  }
+  if ($('plaque-name').value !== prefs.name) $('plaque-name').value = prefs.name;
+  $('private-price').checked = $('hide-money').checked = !!prefs.hideMoney;
   $('preferences').textContent = JSON.stringify(prefs).replace(/</g, '\\u003c');
   $('greeting').textContent = prefs.name ? prefs.name + ', the bill is in.' : 'The bill is in.';
 }
@@ -95,6 +105,7 @@ function persist() {
     return Promise.resolve();
   }
   const next = { ...prefs };
+  $('quick-status').textContent = '';
   $('save-status').textContent = 'Saving…';
   saving = saving
     .catch(() => {})
@@ -107,7 +118,7 @@ function persist() {
     )
     .then(() => ($('save-status').textContent = 'Saved on this device.'))
     .catch((e) => {
-      $('save-status').textContent = 'Not saved. ' + e.message;
+      $('quick-status').textContent = $('save-status').textContent = 'Not saved. ' + e.message;
       throw e;
     });
   return saving;
@@ -118,20 +129,29 @@ for (const [i, choice] of CHOICES.entries()) {
   if (i >= 2 && choice.id !== 'neutral') b.hidden = true;
   b.setAttribute(
     'aria-label',
-    choice.id === 'neutral' ? 'Neutral prompt key' : 'Character ' + (i + 1),
+    choice.id === 'neutral' ? 'Postmodel halfsun' : 'Character ' + (i + 1),
   );
   if (choice.file) {
     const img = document.createElement('img');
     img.src = ASSETS[choice.file];
     img.alt = '';
     b.append(img);
-  } else b.textContent = '>_';
+  } else {
+    const icon = new Image(32, 16);
+    icon.src = ASSETS['tokenbill-mark.svg'];
+    icon.alt = '';
+    b.append(icon);
+  }
   b.onclick = () => {
     prefs.avatarId = choice.id;
     selected = slides.findIndex((s) => s.id === 'certificate');
     persist().catch(() => {});
   };
   $('avatars').append(b);
+  const inline = b.cloneNode(true);
+  inline.hidden = false;
+  inline.onclick = b.onclick;
+  $('portraits').append(inline);
 }
 $('cost-total').title = DATA.valuation;
 $('active-days').textContent = DATA.totals.activeDays.toLocaleString('en-US');
@@ -143,6 +163,14 @@ $('more-characters').onclick = () => {
     if (i >= 2 && b.dataset.id !== 'neutral')
       b.hidden = !expandedCharacters && b.dataset.id !== prefs.avatarId;
   $('more-characters').textContent = expandedCharacters ? 'Fewer characters' : 'More characters';
+};
+$('plaque-name').oninput = () => {
+  $('name').value = $('plaque-name').value;
+  $('name').oninput();
+};
+$('private-price').onchange = () => {
+  $('hide-money').checked = $('private-price').checked;
+  $('hide-money').onchange();
 };
 $('name').value = prefs.name;
 $('name').oninput = () => {
@@ -163,7 +191,7 @@ $('personal-done').onclick = async () => {
   }
 };
 $('shuffle').onclick = () => {
-  const choices = CHOICES.filter((a) => a.id !== prefs.avatarId);
+  const choices = CHOICES.filter((a) => a.file && a.id !== prefs.avatarId);
   if (choices.length) {
     prefs.avatarId = choices[Math.floor(Math.random() * choices.length)].id;
     selected = slides.findIndex((s) => s.id === 'certificate');
@@ -171,7 +199,7 @@ $('shuffle').onclick = () => {
   }
 };
 $('reset').onclick = () => {
-  prefs = { name: '', avatarId: CHOICES.at(-1).id };
+  prefs = { ...prefs, name: '', avatarId: CHOICES[0].id };
   $('name').value = '';
   persist().catch(() => {});
 };
@@ -270,22 +298,29 @@ async function openPublish() {
     );
     return;
   }
+  const eligible = DATA.tokenLeaderboardEligible ?? DATA.leaderboardEligible;
+  $('board-year').textContent = DATA.year;
   $('handle').value = '';
-  $('publish').showModal();
+  $('public-receipt').checked = false;
+  $('leaderboard').checked = true;
+  $('entry-metric').value = DATA.leaderboardEligible ? 'api-value' : 'tokens';
+  $('entry-metric').disabled = !DATA.leaderboardEligible;
+  $('publish-title').textContent = eligible ? 'See where you rank' : 'Check your usage first';
+  const tokens = new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(DATA.totals.totalTokens);
+  $('publish-fields').hidden = prefs.hideMoney || roastMode();
+  $('publish-fields').textContent = !eligible
+    ? 'We need consistent, dated requests to rank your usage. Check the source warnings and scan again. Your report stays private.'
+    : DATA.leaderboardEligible
+      ? apiAmount(DATA) + ' at API rates · ' + tokens + ' tokens'
+      : tokens + ' tokens · Some rates are missing, so you can rank by tokens only.';
+  $('publish-status').textContent = 'Checking leaderboard access…';
   publishingConfigured = false;
   updatePublishAvailability();
-  $('publish-fields').textContent =
-    DATA.totals.totalTokens.toLocaleString('en-US') +
-    ' recorded tokens · ' +
-    pricedCoverage(DATA.totals) +
-    ' · ' +
-    apiAmount(DATA) +
-    ' ' +
-    apiLabel(DATA).toLowerCase() +
-    ' · ' +
-    (DATA.coverage.start || 'no coverage') +
-    ' to ' +
-    (DATA.coverage.end || 'no coverage');
+  $('publish').showModal();
+  if (!$('join-options').hidden) $('handle').focus();
   try {
     const state = await local('/api/auth/status');
     publishingConfigured = state.configured;
@@ -308,13 +343,19 @@ async function openPublish() {
     }
     $('publish-status').textContent = !state.configured
       ? 'Public service is not configured. Private exports work normally.'
-      : 'Destination: ' +
-        state.destination +
-        '. Nothing is published until you choose and confirm.';
+      : state.destination === 'https://www.postmodel.ai/tokenbill'
+        ? ''
+        : 'Publishing to ' + state.destination;
   } catch (e) {
     $('publish-status').textContent = e.message;
   }
 }
+$('public-receipt').onchange = $('leaderboard').onchange = updatePublishAvailability;
+$('review-sources').onclick = () => {
+  $('publish').close();
+  selectView('source-coverage');
+  $('source-coverage').scrollIntoView({ block: 'start' });
+};
 $('handle').oninput = updatePublishAvailability;
 $('entry-metric').onchange = updatePublishAvailability;
 $('share').onclick = openPublish;
@@ -330,7 +371,7 @@ $('github-login').onclick = async () => {
 $('publish-action').onclick = async () => {
   if (publishing || prefs.hideMoney || roastMode() || !$('handle').reportValidity()) return;
   publishing = true;
-  $('publish-action').disabled = true;
+  updatePublishAvailability();
   try {
     await saving;
     const visibility = {
@@ -357,8 +398,11 @@ $('publish-action').onclick = async () => {
         }
       : null;
     render();
-    shareTarget = 'certificate';
-    showSlide(slides.findIndex((s) => s.id === 'certificate'));
+    const certificateIndex = slides.findIndex((s) => s.id === 'certificate');
+    if (certificateIndex >= 0) {
+      shareTarget = 'certificate';
+      showSlide(certificateIndex);
+    }
     $('publish-status').textContent = response.rank
       ? 'Published. #' + response.rank + ' of ' + response.participants + ' participants.'
       : 'Public certificate created.';
@@ -376,7 +420,8 @@ $('publish-action').onclick = async () => {
     const own = document.createElement('option');
     own.value = response.id;
     own.textContent = DATA.year + ' · ' + $('entry-scope').value;
-    $('owned-entries').append(own);
+    if (![...$('owned-entries').options].some((o) => o.value === response.id))
+      $('owned-entries').append(own);
     $('owned-entries').value = response.id;
     $('owned-label').hidden = false;
     $('delete-public').hidden = false;
@@ -407,7 +452,7 @@ $('email-send').onclick = async () => {
   try {
     await local('/api/email/request', { email: $('email').value });
     $('email-status').textContent =
-      'Check your inbox for the verification code. Your entry remains available.';
+      'Open the link in your email to confirm your address. You can close this window.';
   } catch (e) {
     $('email-status').textContent = e.message;
   }
@@ -422,25 +467,35 @@ $('email-verify').onclick = async () => {
   }
 };
 render();
-if (RUNTIME.local && new URLSearchParams(location.search).get('publish') === '1') openPublish();
 
 $('verify-human').onclick = async () => {
   try {
+    const popup = window.open('about:blank', '_blank', 'width=500,height=650');
+    if (!popup) {
+      $('publish-status').textContent =
+        'Allow popups for this report, then try verification again.';
+      return;
+    }
+    challengeWindow = popup;
     const config = await local('/api/challenge', {});
+    if (challengeWindow !== popup || popup.closed) return;
     challengeState = crypto.randomUUID();
     const u = new URL(config.url);
     challengeOrigin = u.origin;
     u.searchParams.set('origin', location.origin);
     u.searchParams.set('state', challengeState);
-    challengeWindow = window.open(u.href, 'tokenbill-verification', 'width=500,height=650');
-    if (!challengeWindow)
-      $('publish-status').textContent = 'Allow this verification popup and click again.';
+    popup.location.replace(u.href);
   } catch (e) {
+    challengeWindow?.close();
+    challengeWindow = null;
     $('publish-status').textContent = e.message;
   }
 };
 window.addEventListener('message', (e) => {
   if (
+    !challengeWindow ||
+    !challengeState ||
+    !e.data?.captchaToken ||
     e.source !== challengeWindow ||
     e.origin !== challengeOrigin ||
     e.data?.state !== challengeState ||
@@ -473,7 +528,15 @@ $('shuffle').hidden = CHOICES.length < 2;
 $('customise').hidden = !hasTitle;
 $('reveal').hidden = !hasTitle;
 const views = [...document.querySelectorAll('[data-view]')];
+const compactPanel = matchMedia('(max-width:900px)');
+function placeReportNav() {
+  const parent = document.querySelector(compactPanel.matches ? '.workspace' : '.workspace aside');
+  parent.prepend($('report-nav'));
+}
+placeReportNav();
+compactPanel.addEventListener('change', placeReportNav);
 function selectView(id) {
+  document.querySelector('aside').classList.toggle('on-recap', id === 'formats');
   for (const b of views) {
     const active = b.dataset.view === id;
     b.setAttribute('aria-pressed', String(active));
@@ -482,8 +545,12 @@ function selectView(id) {
 }
 for (const b of views) {
   b.setAttribute('aria-controls', b.dataset.view);
-  b.onclick = () => selectView(b.dataset.view);
-  if (b.dataset.view === 'activity-info') b.hidden = !DATA.activity?.length && !DATA.git;
+  b.onclick = () => {
+    selectView(b.dataset.view);
+    if (compactPanel.matches) $('report-nav').scrollIntoView({ block: 'start' });
+  };
+  if (b.dataset.view === 'activity-info')
+    b.hidden = !DATA.activity?.length && !DATA.annualActivity?.days && !DATA.git;
   if (['formats', 'break-panel'].includes(b.dataset.view)) b.hidden = !DATA.totals.totalTokens;
 }
 selectView(DATA.totals.totalTokens > DATA.totals.unpricedTokens ? 'formats' : 'source-coverage');
@@ -491,8 +558,8 @@ $('add-history').onclick = () => $('import-guide').showModal();
 $('reveal').onclick = () => {
   if (!hasTitle) return;
   showSlide(slides.findIndex((s) => s.id === 'certificate'));
-  $('customise').focus({ preventScroll: true });
-  if (matchMedia('(max-width:900px)').matches) $('stage').scrollIntoView({ block: 'start' });
+  $('portraits').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+  if (compactPanel.matches) $('report-nav').scrollIntoView({ block: 'start' });
 };
 $('hide-money').onchange = () => {
   prefs.hideMoney = $('hide-money').checked;
@@ -580,9 +647,48 @@ for (const source of DATA.sources) {
     row.prepend(icon);
   }
   $('cost-lines').append(row);
+  const item = document.createElement('div');
+  const label = document.createElement('span');
+  label.textContent = source.label;
+  const amountLabel = document.createElement('strong');
+  const priced = amount != null && source.unpricedTokens < source.totalTokens;
+  amountLabel.textContent = priced ? usd(amount) : 'Unpriced';
+  const meter = document.createElement('progress');
+  meter.max = 1;
+  meter.value = priced && DATA.totals.apiCostUsd ? amount / DATA.totals.apiCostUsd : 0;
+  meter.setAttribute('aria-label', source.label + ' share of recorded cost');
+  if (row.firstElementChild) label.prepend(row.firstElementChild.cloneNode());
+  item.append(label, meter, amountLabel);
+  $('mix-lines').append(item);
 }
 if (provisional)
   document.querySelector('.eyebrow').textContent = 'Provisional title · priced usage';
+if (DATA.annualActivity?.days) {
+  $('request-calendar').hidden = false;
+  const counts = DATA.annualActivity.months;
+  const peak = Math.max(...counts, 1);
+  counts.forEach((count, i) => {
+    const month = new Date(Date.UTC(DATA.year, i, 1)).toLocaleString('en', {
+      month: 'short',
+      timeZone: 'UTC',
+    });
+    const column = document.createElement('div');
+    const bar = document.createElement('i');
+    bar.style.height = (count / peak) * 68 + 'px';
+    column.title = month + ' · ' + count + ' active days';
+    column.append(String(count), bar, month);
+    $('request-bars').append(column);
+  });
+}
+if (DATA.annualActivity?.days) {
+  const title = document.createElement('strong');
+  const n = DATA.annualActivity.days;
+  title.textContent = n + (n === 1 ? ' active day in ' : ' active days in ') + DATA.year;
+  const detail = document.createElement('p');
+  detail.textContent =
+    'Each local date counts once across tools and agents. Missing logs can leave days uncounted.';
+  $('activity-lines').append(title, detail);
+}
 if (DATA.git?.summary) {
   const title = document.createElement('strong');
   title.textContent =
@@ -593,6 +699,7 @@ if (DATA.git?.summary) {
 }
 for (const a of DATA.activity || []) {
   const row = document.createElement('p');
+  row.className = 'activity-summary';
   row.textContent =
     (a.tool === 'claude' ? 'Claude Code' : 'Codex') +
     ' · ' +
@@ -783,6 +890,23 @@ function refreshComparison() {
         (Math.abs(delta) < 0.01 ? 'Less than 1¢' : fmt(Math.abs(delta))) +
         (delta > 0 ? ' above' : ' below') +
         ' the entered payment.';
+  $('compare-values').replaceChildren();
+  if (valid && Number.isFinite(r.total)) {
+    for (const [label, value] of [
+      ['Subscriptions', amount],
+      [r.partial ? 'Priced requests' : 'At API rates', r.total],
+    ]) {
+      const row = document.createElement('div');
+      const price = document.createElement('strong');
+      const bar = document.createElement('progress');
+      price.textContent = fmt(value);
+      bar.max = Math.max(amount, r.total, 0.01);
+      bar.value = value;
+      bar.setAttribute('aria-label', label);
+      row.append(label, price, bar);
+      $('compare-values').append(row);
+    }
+  }
   $('subscriptions').textContent =
     (paidInput.value === '' && !invalidMonth && !paidInput.validity.badInput ? '' : text[r.state]) +
     (r.total != null
@@ -885,3 +1009,5 @@ function captionForSelection() {
     );
   return reportCaption(DATA);
 }
+
+if (RUNTIME.local && new URLSearchParams(location.search).get('publish') === '1') openPublish();

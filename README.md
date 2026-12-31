@@ -21,7 +21,7 @@ Run one command to turn your local usage logs into a receipt, a carousel and you
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/a1deebbfcf6fcf264cbd2b48860e0b9555e674a2 -- tokenbill --year 2026
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/84aa9da7e42a823a731ab210cedbc4f4c06ba434 -- tokenbill --year 2026
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -31,8 +31,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- To verify the [v0.13.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.13.0), run `git rev-parse v0.13.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
-- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.13.0.tgz`. On Linux, use `sha256sum tokenbill-0.13.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.13.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.14.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.14.0), run `git rev-parse v0.14.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
+- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.14.0.tgz`. On Linux, use `sha256sum tokenbill-0.14.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.14.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -65,7 +65,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout a1deebbfcf6fcf264cbd2b48860e0b9555e674a2
+git checkout 84aa9da7e42a823a731ab210cedbc4f4c06ba434
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -151,7 +151,7 @@ The recap command selects 2026 explicitly. Without `--year`, January 1–14 defa
 ## Hosting the optional service
 
 1. Apply `web/supabase.sql`, then `web/guest-sharing.sql`, then `web/board-gateway.sql` for mounted hosting, followed by `web/recognition.sql` to the intended Supabase project. Tables remain private; the backend uses service-only RPCs. The guest migration is additive and retains legacy-owner management and API-value participation.
-2. Configure Supabase anonymous sign-in, email confirmation/manual identity linking, SMTP and verification-code templates. Review anonymous-signup/CAPTCHA limits. Configure a Turnstile site for the public `/verify` page and set `TOKENBILL_CAPTCHA_REQUIRED=1` plus its site key. The browser challenge is only opened after the user's publication action; it returns a token to the protected local report. Test the actual project configuration, including client IP handling.
+2. Configure Supabase anonymous sign-in, email confirmation/manual identity linking, SMTP for public email delivery and the Auth site URL https://www.postmodel.ai/tokenbill/manage for email links. Review anonymous-signup/CAPTCHA limits. Configure a Turnstile site for the public `/verify` page and set `TOKENBILL_CAPTCHA_REQUIRED=1` plus its site key. The browser challenge is only opened after the user's publication action; it returns a token to the protected local report. Test the actual project configuration, including client IP handling.
 3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOKENBILL_BASE_URL` and a long random `TOKENBILL_RATE_LIMIT_KEY`. Never put backend secrets in the CLI. Keep the configured destination stable; credentials are isolated by destination.
 4. Install dependencies and run `node web/server.mjs` behind HTTPS. `HOST` defaults to loopback and `PORT` to 3000. Use a proxy/edge limiter, request-size limits and operational monitoring. `TRUST_PROXY=1` is safe only when the proxy overwrites forwarded IP headers. The backend also has durable database request/write limits; without their secret, HTTP API access fails closed.
 5. For existing GitHub owners, configure OAuth callback/PKCE and the restricted supported loopback callback URLs in the provider allowlist. No repository scopes are needed.

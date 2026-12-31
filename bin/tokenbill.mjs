@@ -4,6 +4,7 @@ import {writePrivateReport} from '../src/private-file.mjs';
 import {inspection} from '../src/inspection.mjs';
 import {parseArgs} from '../src/cli-options.mjs';
 import path from 'node:path';
+import {createRequire} from 'node:module';
 import {execFile} from 'node:child_process';
 import {labels} from '../src/tools.mjs';
 import {scanAll,inspectSources} from '../src/scanner.mjs';
@@ -12,10 +13,15 @@ import {renderReport} from '../src/render-report.mjs';
 import {startPreview} from '../src/preview.mjs';
 try{
  const opts=parseArgs(process.argv.slice(2));
+ if(opts.version){
+  console.log(createRequire(import.meta.url)('../package.json').version);
+  process.exit(0);
+ }
  if(opts.rates){await new Promise(resolve=>process.stdout.write(JSON.stringify(pricingManifest(),null,2)+'\n',resolve));process.exit(0);}
  if(opts.help){console.log(`TokenBill: your local AI consumption recap
 
 Usage: tokenbill [options]
+  --version      Show the installed version without reading logs
   --rates        Print the pricing registry as JSON without scanning files
   --history-writes 5m|1h  Set assumed cache lifetime for missing Claude history only
   --historical   Compare recorded usage with a private Claude history estimate
@@ -84,7 +90,9 @@ Private mode uploads nothing. Publishing requires explicit choices. Private expo
  if(data.planSummary)console.log('Payment periods supplied: '+data.planSummary.count);
  const choices=choicesFor((data.tier??data.provisionalTier)?.tier),loaded=loadPreferences(opts.home,(data.tier??data.provisionalTier)?.tier);
  const overrides=cleanPreferences({name:opts.name??loaded.name,avatarId:opts.avatarId??loaded.avatarId,hideMoney:loaded.hideMoney},choices);
- const preferences={...loaded,...overrides};savePreferences(preferences.file,preferences.seed,overrides);
+ const preferences={...loaded,...overrides};
+ // An empty scan has no portraits. Don't replace a saved character with its fallback.
+ if (choices.length>1 || opts.avatarId || opts.name) savePreferences(preferences.file,preferences.seed,overrides);
  const assets=embeddedAssets(choices),outPath=opts.out?path.resolve(opts.out):path.join(opts.home,'tokenbill-'+data.year+'.html');
  writePrivateReport(outPath,renderReport(data,preferences,assets,choices));
  if(!data.totals.totalTokens)console.log('No recorded counters. Check --year and --dry-run. Use --include-home for another computer, --claude-dir or --codex-dir for other profiles and --cursor-csv for Cursor.');

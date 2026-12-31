@@ -1,7 +1,7 @@
 // A short story is preferable to a filler statistic. These are editorial
 // inclusion rules, not claims about the user's percentile or productivity.
 export function storyFor(data,estimate=null){
- const activity=(data.activity||[]).filter(r=>r.days>=7).sort((a,b)=>b.days-a.days)[0];
+ const activity=data.annualActivity?.days ? data.annualActivity : (data.activity||[]).filter(r=>r.days>=7).sort((a,b)=>b.days-a.days)[0];
  const totals=data.totals,consistent=data.quality?.complete;
  const partial=!!data.provisionalTier&&!consistent;
  const amount=row=>partial?row.pricedCostUsd:row.costUsd;

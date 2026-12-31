@@ -23,7 +23,7 @@ export function makeSlides(data,prefs,assets,choices){
  const brandAt=(x,y,size=42,centered=false,light=false)=>{const width=size*4.2,sun=size*.85,gap=size*.28,left=centered?x-(width+sun+gap)/2:x;return I('tokenbill-mark.svg',left,y-size*.56,sun,sun/2)+T(left+sun+gap,y,'TokenBill',size,500,'start',light?'#FBF8F3':'#171717');};
  const brand=brandAt(561,140,42,true);
  const avatar=choices.find(a=>a.id===prefs.avatarId);
- const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):`<circle cx="${x+w/2}" cy="${y+w/2}" r="${w*.35}" fill="#13251B"/>`+T(x+w/2,y+w*.65,'>',w*.48,500,'middle','#FBF8F3');
+ const figure=(x,y,w)=>avatar?.file?I(avatar.file,x,y,w,w):I('tokenbill-mark.svg',x+w*.15,y+w*.325,w*.7,w*.35);
  let bill=bg('background-bill.webp');
  const rankedTools=[...data.sources].sort((a,b)=>(b.pricedCostUsd??b.costUsd)-(a.pricedCostUsd??a.costUsd));
  const rest=rankedTools.slice(1);
@@ -105,25 +105,31 @@ export function makeSlides(data,prefs,assets,choices){
  menu+=T(561,1190,story.menuRows[0]?.label==='Claude Code'&&story.menuRows[0].cost>story.menuTotal*.75?'Claude knows my order by heart.':'I’ll have what I had yesterday.',34,500,'middle')+logo(466,1250);
  let activity='';
  if(story.activity){
-  const a=story.activity,p=a.period,tool=a.tool==='claude'?'Claude Code':'Codex';
-  const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
-  const span=p.span,missed=span-p.count;
-  const frequent=span>=28&&p.count>=span*.8;
-  const weekend=!frequent&&a.weekends>=5;
-  const number=frequent?p.count+' of '+span:weekend?String(a.weekends):String(a.longest>=5?a.longest:a.days);
-  const unit=frequent?'days with '+tool+' activity':weekend?'weekend days with '+tool:a.longest>=5?'days in a row with '+tool:'days with '+tool;
-  const joke=frequent&&a.tool==='claude'?'I think it’s time I met his parents.':frequent?(missed===0?'Even my out-of-office was online.':missed===1?'We took a day apart. It was difficult.':'We took '+missed+' days apart. It was difficult.'):weekend?'Apparently, Saturday is a workday.':'They know my order.';
-  activity=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,366,frequent?'It’s getting serious.':weekend?'Weekend plans.':'The regular.',74,600,'middle')+
-   T(561,457,frequent?date(p.start)+' – '+date(p.end)+' '+data.year:'Recorded activity · '+data.year,36,450,'middle')+
-   T(561,650,number,144,600,'middle','#ab4118')+T(561,725,unit,45,500,'middle');
-  if(frequent){
-   const cols=Math.ceil(span/4),step=Math.min(39,752/cols);
-   for(let i=0;i<span;i++){
-    const x=561+(i%cols-(cols-1)/2)*step,y=810+Math.floor(i/cols)*39;
-    activity+='<circle cx="'+x+'" cy="'+y+'" r="11" stroke="#234838" stroke-width="2" fill="'+(i<p.count?'#234838':'none')+'"/>';
+  const a=story.activity;
+  const tool=a.tool==='claude'?'Claude Code':a.tool==='codex'?'Codex':'AI';
+  const span=new Date(Date.UTC(data.year,1,29)).getUTCMonth()===1?366:365;
+  const months=a.months;
+  const frequent=a.days>=span*.7;
+  const headline=frequent?'It’s getting serious.':a.days>=30?'The regular.':'Time together.';
+  const joke=frequent&&tool==='Claude Code'?'I think it’s time I met his parents.':
+   frequent?'We’ve started sharing a calendar.':a.days>=30?'They know my order.':'Just getting to know each other.';
+  activity=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,352,headline,72,600,'middle')+
+   T(561,432,'1 Jan – 31 Dec '+data.year,36,450,'middle')+
+   T(561,590,a.days+' of '+span,130,600,'middle','#ab4118')+
+   T(561,659,'days with recorded '+tool+' activity',39,500,'middle');
+  if(months){
+   const lastMonth=Number(a.through.slice(5,7));
+   for(let i=0;i<12;i++){
+    const x=220+i*62,y=923,h=months[i]*6;
+    const future=i>=lastMonth;
+    activity+='<rect x="'+(x-18)+'" y="'+(y-Math.max(4,h))+'" width="36" height="'+Math.max(4,h)+'" rx="2" fill="'+(h?'#234838':'#b8b6af')+'"/>';
+    activity+=T(x,y-h-15,future?'·':months[i]||'–',24,550,'middle')+
+     T(x,y+40,'JFMAMJJASOND'[i],25,500,'middle');
    }
-  }else activity+=line(835)+T(561,930,a.days+' active days this year',38,450,'middle');
-  activity+=T(561,1062,joke,38,500,'middle')+T(561,1136,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1220);
+  }else activity+=line(835)+T(561,925,'Recorded activity · '+data.year,36,450,'middle');
+  activity+=T(561,1055,joke,36,500,'middle')+
+   T(561,1130,'Includes agents. Each date counts once.',27,400,'middle','#55555C')+
+   (a.through&&a.through<data.year+'-12-31'?T(561,1170,'Scanned through '+a.through,23,400,'middle','#55555C'):'')+logo(466,1220);
  }
  const peak=story.peak;
  let biggest=bg('background-peak-day.webp')+brandAt(561,225,42,true)+T(561,390,'What happened on',70,600,'middle');
@@ -144,7 +150,7 @@ export function makeSlides(data,prefs,assets,choices){
    T(561,1091,joke.length>33?joke.split(' ').slice(4).join(' '):'',36,500,'middle')+T(561,1150,'Includes agent activity',28,400,'middle','#55555C')+logo(466,1280);
  }
  let cert=bg('background-certificate.webp')+brandAt(561,224,32,true)+T(561,264,(data.provisionalTier?'Provisional title · ':'House recognition · ')+data.year,26,400,'middle','#55555C');
- const name=prefs.name||'Your year';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
+ const name=prefs.name||'Awarded to you';cert+=T(561,353,name,Math.min(70,760/Math.max(name.length*.57,1)),500,'middle','#B3441D');
  let nameLines=tier?tier.name.split(' '):['No tier','yet'];if(nameLines.length>2)nameLines=[nameLines.slice(0,-1).join(' '),nameLines.at(-1)];
  cert+=figure(218,390,340)+T(734,nameLines.length===1?590:545,nameLines[0],Math.min(94,340/Math.max(nameLines[0].length*.52,1)),600,'middle');
  if(nameLines[1])cert+=T(734,641,nameLines[1],Math.min(94,340/Math.max(nameLines[1].length*.52,1)),600,'middle');

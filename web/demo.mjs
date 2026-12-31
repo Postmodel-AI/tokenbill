@@ -2,7 +2,7 @@ const captions={
  bill:['Meet Alex.','This fictional November bill shows what Alex’s coding sessions would cost at API rates.'],
  comparison:['Good call on the subscription.','Alex paid $240. At API rates the same usage would cost 30 times as much.'],
  menu:['Claude picked up most of the tab.','Claude Code made up 63% of the bill. Codex took care of the rest.'],
- activity:['One day off.','Claude Code was active on 29 days in November. Background agents count too.'],
+ activity:['The whole year.','Alex’s sample covers November only. Each day counts once, even with multiple tools.'],
  peak:['What a Monday.','The 16th cost more at API rates than the previous five days combined.'],
  relationship:['Time to meet the parents.','Alex and Claude Code spent 29 of 30 days together. Time to look at shared storage.'],
  certificate:['Token Goblin','Even your follow-up questions have follow-ups. Choose a portrait for Alex.']

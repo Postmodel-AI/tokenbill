@@ -41,12 +41,19 @@ export function activityTracker(year,now){
    streak=n===last+1?streak+1:1;last=n;longest=Math.max(longest,streak);
    if([0,6].includes(new Date(d).getUTCDay()))weekends++;
   }
-  const quarter=year+'-'+String(1+3*Math.floor((+end.slice(5,7)-1)/3)).padStart(2,'0')+'-01';
-  const start=ordinal(end)-ordinal(quarter)>=27?ordinal(quarter):Math.max(ordinal(year+'-01-01'),ordinal(end)-89);
-  const span=ordinal(end)-start+1;
-  const marks=Array.from({length:Math.max(0,span)},(_,i)=>days[tool].has(iso(start+i)));
+  const start=year+'-01-01';
+  const span=ordinal(end)-ordinal(start)+1;
   return {tool,days:days[tool].size,inputDays:inputDays.size,estimatedMinutes:Math.round(ms/60000),weekends,longest,lateDays:lateDays.size,
-   period:{start:iso(start),end,span,count:marks.filter(Boolean).length}};
+   period:{start,end,span,count:days[tool].size}};
  }
- return {dates:()=>[...days.claude,...days.codex],addDay,mark,event,results:()=>['claude','codex'].map(report).filter(r=>r.days)};
+ // Only monthly counts leave the tracker. Agent activity, repeated requests
+ // and different tools on one device-local date contribute one day together.
+ function annual(otherDates=new Set()){
+  const combined=new Set([...days.claude,...days.codex,...otherDates]);
+  const months=Array(12).fill(0);
+  for(const d of combined) months[Number(d.slice(5,7))-1]++;
+  const tool=otherDates.size||days.claude.size&&days.codex.size?'all':days.claude.size?'claude':'codex';
+  return {tool,days:combined.size,months,through:end};
+ }
+ return {annual,dates:()=>[...days.claude,...days.codex],addDay,mark,event,results:()=>['claude','codex'].map(report).filter(r=>r.days)};
 }

@@ -118,5 +118,17 @@
     "tier": 7,
     "family": "medium-female",
     "file": "avatars/data-centre-sponsor-medium-female.webp"
+  },
+  {
+    "id": "coder-laptop",
+    "tier": null,
+    "family": "coder-laptop",
+    "file": "avatars/coder-laptop.webp"
+  },
+  {
+    "id": "coder-headphones",
+    "tier": null,
+    "family": "coder-headphones",
+    "file": "avatars/coder-headphones.webp"
   }
 ]
