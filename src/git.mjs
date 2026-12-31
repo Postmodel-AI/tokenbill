@@ -96,6 +96,7 @@ export function scanGitCommits(year, home, options = {}) {
   }
   if (!result.checked) result.status='empty';
   result.totalCommits=seen.size;
+  result.dailyCommits=Object.fromEntries(byDay);
   result.creditDates=[...credited].sort();
   let prev, streak=0;
   for (const day of [...byDay.keys()].sort()) {

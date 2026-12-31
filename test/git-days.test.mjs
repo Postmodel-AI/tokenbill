@@ -86,3 +86,22 @@ test('a credit on a Cursor activity date adds no day or cost',async t=>{
  assert.equal(d.git.totalDays,1);
  assert.deepEqual(d.git.addedDates,[]);
 });
+
+test('the commit calendar is deduplicated and requires a separate export choice',async t=>{
+ const f=fixture(t);
+ f.commit('2025-01-02','private');
+ f.commit('2025-01-02','another private change');
+ f.commit('2025-02-01','unrelated','other@example.org');
+ f.git('clone','-q',f.root,f.root+' duplicate');
+ const data=await scanAll({home:f.home,year:f.year,now:f.now,git:true});
+ assert.equal(data.git.totalCommits,2);
+ assert.equal(data.git.activeRepos,1);
+ assert.deepEqual(data.git.dailyCommits,{'2025-01-02':2});
+ const {makeSlides}=await import('../src/slides.mjs');
+ const slide=prefs=>makeSlides(data,prefs,{},[]).find(s=>s.id==='commits');
+ assert.equal(slide({}),undefined);
+ const card=slide({shareGit:true});
+ assert.match(card.svg,/2 Git commits/);
+ assert.doesNotMatch(card.svg,/example.org|private|Developer/);
+ assert.equal(slide({shareGit:true,hideMoney:true}),undefined);
+});

@@ -111,7 +111,7 @@ node bin/tokenbill.mjs --git           # Check your commits for Claude credits (
 
 ### Missing older sessions?
 
-Add `--git` to your usual command and open **Activity**. TokenBill checks your local commits for Claude co-author credits and generated-by lines. If your tools show activity on Monday and Git credits Claude on Monday and Tuesday, only Tuesday is added. A credit can be edited or committed later. It cannot tell us how many tokens you used. Your bill, request days, slides and ranking stay the same.
+Add `--git` to your usual command and open **Activity**. TokenBill checks your local commits for Claude co-author credits and generated-by lines. If your tools show activity on Monday and Git credits Claude on Monday and Tuesday, only Tuesday is added. A credit can be edited or committed later. It cannot tell us how many tokens you used. Your bill, request days and ranking stay the same. To include a separate calendar of your non-merge commits, select **All slides → Include my Git commit calendar**. It shows when and how often you committed across local branches, including agent work under your Git identity. No project names or messages appear on the slide. It stays off by default.
 
 Git stays off by default. Run `--verify --git` to see the search folders. To limit the search, use `--git --git-root ~/code/my-project`. Add `--git-email old@example.org` for another author address. Both options can be repeated. The scan uses your global Git email, skips merge commits and looks up to four levels deep. A checkout with incomplete history can miss older days. Only the local report and JSON contain the matching dates. Git runs locally without fetching remotes.
 

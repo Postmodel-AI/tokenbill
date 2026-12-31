@@ -166,6 +166,37 @@ export function makeSlides(data,prefs,assets,choices){
  const shine='<defs><linearGradient id="glaze" x2="1" y2=".35"><stop stop-color="#fff" stop-opacity=".02"/><stop offset=".34" stop-color="#fff" stop-opacity=".15"/><stop offset=".37" stop-color="#fff" stop-opacity=".04"/><stop offset=".72" stop-color="#8f6c42" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient></defs><rect x="177" y="130" width="768" height="1024" rx="44" fill="url(#glaze)"/>';
  cert+=shine;
  const bodies={bill,comparison,menu,activity,peak:biggest,relationship,certificate:cert,'get-yours':closing},titles={activity:'Time together',comparison:'Subscription comparison',bill:'Your bill',menu:'Your usual',peak:'Biggest day',relationship:'Relationship status',certificate:'Your certificate','get-yours':'Get yours'};
+ // Only export a calendar when explicitly selected in this report.
+ if(prefs.shareGit && !prefs.hideMoney && data.git?.totalCommits && data.git.dailyCommits){
+  const git=data.git, counts=git.dailyCommits, active=Object.keys(counts).length;
+  const total=git.totalCommits.toLocaleString('en-US');
+  const span=(Date.UTC(data.year+1,0,1)-Date.UTC(data.year,0,1))/86400000;
+  const elapsed=Math.min(span,1+(Date.parse(data.coverage.asOf)-Date.UTC(data.year,0,1))/86400000);
+  const mean=elapsed>0?(git.totalCommits/elapsed).toLocaleString('en-US',{maximumFractionDigits:2}):null;
+  const label=total+(git.totalCommits===1?' Git commit':' Git commits');
+  let grid='';
+  // Two half-years. Every column is a week starting on Monday.
+  for(let half=0;half<2;half++){
+   const start=Date.UTC(data.year,6*half,1), end=Date.UTC(data.year,6*half+6,1);
+   const shift=(new Date(start).getUTCDay()+6)%7;
+   for(let ms=start;ms<end;ms+=86400000){
+    const d=new Date(ms), index=(ms-start)/86400000+shift;
+    const x=210+26*Math.floor(index/7), y=583+272*half;
+    if(d.getUTCDate()===1) grid+=T(x,y-16,d.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}),24,500);
+    const n=counts[d.toISOString().slice(0,10)]||0;
+    const fill=n>=100?'#ac4118':n>=40?'#123e30':n>=10?'#48735c':n?'#91b49b':'#d7d8ce';
+    grid+='<rect x="'+x+'" y="'+(y+26*(index%7))+'" width="22" height="22" rx="4" fill="'+fill+'"/>';
+   }
+  }
+  bodies.commits=bg('background-peak-day.webp')+brandAt(561,225,42,true)+
+   T(561,322,'My year in Git · '+data.year,40,500,'middle')+
+   T(561,426,label,label.length>18?64:78,600,'middle','#ab4118')+
+   T(561,492,active+(active===1?' active day':' active days')+(mean?' · '+(mean==='0'?'<0.01':mean)+' per calendar day':''),32,500,'middle')+grid+
+   T(561,1083,'Darker means more. Orange means 100+.',27,450,'middle')+
+   T(561,1140,'Local history · excludes merges',27,400,'middle','#55555C')+logo(466,1220);
+  titles.commits='Git commits';
+  story.ids.splice(story.ids.indexOf('activity')>=0?story.ids.indexOf('activity')+1:1,0,'commits');
+ }
  if(includePaid)story.ids.splice(1,0,"comparison");
  return story.ids.map(id=>({id,title:titles[id],svg:wrap(bodies[id])}));
 }
