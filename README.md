@@ -21,7 +21,7 @@ Run one command to turn your local usage logs into a receipt, a carousel and you
 Use Node.js 18+ with npm. For compressed .jsonl.zst sessions use Node.js 24 or newer. Older runtimes without Zstandard support report partial coverage. Paste this single command into Terminal or PowerShell on the computer that has your logs.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/84aa9da7e42a823a731ab210cedbc4f4c06ba434 -- tokenbill --year 2026
+npm exec --yes --ignore-scripts --package=https://codeload.github.com/Postmodel-AI/tokenbill/tar.gz/a81829385292b017033ba340d109922f4bd6b5d7 -- tokenbill --year 2026
 ```
 
 Append ` --dry-run` to count JSONL files by directory without reading their contents or creating a report. npm still downloads the code and dependencies. Install scripts are disabled. The URL pins the reviewed CLI source. Use the anonymous roast to share just your title, joke, year and avatar. A title can still suggest your usage range. Keep the full HTML report private.
@@ -31,8 +31,8 @@ Your private report opens in your browser. Pick a character, add a name if you l
 ## Before you run anything
 
 - [Review the CLI](bin/tokenbill.mjs), [local scanner](src/scanner.mjs), [preview server](src/preview.mjs) and [dependency lockfile](package-lock.json). Check your workplace policy on managed devices.
-- To verify the [v0.14.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.14.0), run `git rev-parse v0.14.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
-- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.14.0.tgz`. On Linux, use `sha256sum tokenbill-0.14.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.14.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
+- To verify the [v0.15.0 source](https://github.com/Postmodel-AI/tokenbill/releases/tag/v0.15.0), run `git rev-parse v0.15.0^{commit}` in a clone and compare it with the commit on the GitHub release page. The installer pins the calculator commit. The release tag includes the updated install links.
+- The checksum covers the packaged CLI, which is a separate download from the GitHub source archive in the quick command. Download the packaged CLI and `SHA256SUMS` together. On macOS, run `shasum -a 256 tokenbill-0.15.0.tgz`. On Linux, use `sha256sum tokenbill-0.15.0.tgz`. In PowerShell, use `Get-FileHash .\tokenbill-0.15.0.tgz -Algorithm SHA256`. Compare the result with the matching filename in SHA256SUMS. A match confirms file integrity against that release. It cannot certify code safety or cover later dependency downloads.
 - npm downloads and runs software on your computer. Even `--dry-run` executes the CLI. For a dependency install using the committed lockfile, follow the Git checkout steps below.
 - Your private HTML report and local preview URL are for you. Share an exported image or PDF after checking the name, dates and amounts. Joining the public board is optional.
 
@@ -65,7 +65,7 @@ To inspect the code before running, use Git in a new directory:
 ```sh
 git clone https://github.com/Postmodel-AI/tokenbill.git
 cd tokenbill
-git checkout 84aa9da7e42a823a731ab210cedbc4f4c06ba434
+git checkout a81829385292b017033ba340d109922f4bd6b5d7
 npm ci --ignore-scripts
 node bin/tokenbill.mjs
 ```
@@ -111,7 +111,7 @@ node bin/tokenbill.mjs --git           # Check your commits for Claude credits (
 
 ### Missing older sessions?
 
-Add `--git` to your usual command and open **Activity**. TokenBill checks your local commits for Claude co-author credits and generated-by lines. If your tools show activity on Monday and Git credits Claude on Monday and Tuesday, only Tuesday is added. A credit can be edited or committed later. It cannot tell us how many tokens you used. Your bill, request days, slides and ranking stay the same.
+Add `--git` to your usual command and open **Activity**. TokenBill checks your local commits for Claude co-author credits and generated-by lines. If your tools show activity on Monday and Git credits Claude on Monday and Tuesday, only Tuesday is added. A credit can be edited or committed later. It cannot tell us how many tokens you used. Your bill, request days and ranking stay the same. To include a separate calendar of your non-merge commits, select **All slides → Include my Git commit calendar**. It shows when and how often you committed across local branches, including agent work under your Git identity. No project names or messages appear on the slide. It stays off by default.
 
 Git stays off by default. Run `--verify --git` to see the search folders. To limit the search, use `--git --git-root ~/code/my-project`. Add `--git-email old@example.org` for another author address. Both options can be repeated. The scan uses your global Git email, skips merge commits and looks up to four levels deep. A checkout with incomplete history can miss older days. Only the local report and JSON contain the matching dates. Git runs locally without fetching remotes.
 

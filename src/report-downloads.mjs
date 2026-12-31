@@ -5,6 +5,20 @@ for (const b of document.querySelectorAll('[data-share]'))
     else if (shareTarget !== 'carousel') showSlide(slides.findIndex((s) => s.id === shareTarget));
     else updateShare();
   };
+// The browser controls the save dialog. Only show this after initiating a download.
+function offerStar() {
+  if ($('dismiss-star').disabled) return;
+  const prompt = $('download-thanks');
+  $('report-star').hidden = true;
+  if ($('social').open) $('social').append(prompt);
+  else $('share-help').parentElement.querySelector('.save-row').after(prompt);
+  prompt.hidden = false;
+}
+$('dismiss-star').onclick = () => {
+  $('download-thanks').hidden = true;
+  $('dismiss-star').disabled = true;
+  ($('social').open ? $('save-post') : $('download')).focus({ preventScroll: true });
+};
 async function exportFile(format, target) {
   if (roastMode() && (format !== 'png' || target !== 'certificate')) return;
   if (exporting) return;
@@ -21,6 +35,7 @@ async function exportFile(format, target) {
       blob,
       'tokenbill-' + DATA.year + '-' + (roastMode() ? 'anonymous-roast' : target) + '.' + format,
     );
+    offerStar();
     status(format.toUpperCase() + ' download prepared.');
   } catch (e) {
     status(e.message);
@@ -141,7 +156,10 @@ $('prepare-post').onclick = async () => {
   }
 };
 $('save-post').onclick = () => {
-  if (prepared) downloadBlob(prepared.blob, prepared.name);
+  if (prepared) {
+    downloadBlob(prepared.blob, prepared.name);
+    offerStar();
+  }
 };
 $('continue-post').onclick = async () => {
   if (!prepared) return;
@@ -193,6 +211,7 @@ $('html').onclick = async () => {
       text = text.replace(/<script([^>]*?) nonce=""/g, '<script$1 nonce="' + nonce + '"');
       downloadBlob(new Blob([text], { type: 'text/html' }), 'tokenbill-' + DATA.year + '.html');
     }
+    offerStar();
     status('Offline report download prepared.');
   } catch (e) {
     status(e.message);

@@ -8,7 +8,8 @@ function showSlide(index) {
   $('cost-mix').hidden =
     !DATA.totals.totalTokens || certificate || useEstimate() || !DATA.sources.length;
   $('stage').classList.toggle('plaque-reveal', certificate);
-  $('report-star').hidden = !certificate || roastMode();
+  $('report-star').hidden =
+    !certificate || roastMode() || !$('download-thanks').hidden || $('dismiss-star').disabled;
   document.querySelector('.identity').classList.toggle('waiting', !!DATA.tier && !certificate);
   $('reveal').hidden = !DATA.tier || certificate;
   $('stage').innerHTML = slides[selected].svg;
@@ -48,6 +49,7 @@ function render() {
       : {
           ...prefs,
           estimate: useEstimate(),
+          shareGit: $('share-git').checked,
           sharePaid: $('include-paid').checked ? $('paid').valueAsNumber : null,
         },
     ASSETS,
@@ -214,6 +216,8 @@ $('stage').onkeydown = (e) => {
 function updateShare() {
   const carousel = shareTarget === 'carousel' && !roastMode();
   $('formats').classList.toggle('all-slides', carousel);
+  $('git-option').hidden =
+    !carousel || !DATA.git?.dailyCommits || !DATA.git.totalCommits || !!prefs.hideMoney;
   $('roast-option').hidden = !DATA.tier || (!roastMode() && shareTarget !== 'certificate');
   $('share-help').hidden = !roastMode() && shareTarget !== 'bestof' && !carousel;
 
@@ -689,7 +693,28 @@ if (DATA.annualActivity?.days) {
     'Each local date counts once across tools and agents. Missing logs can leave days uncounted.';
   $('activity-lines').append(title, detail);
 }
+$('share-git').onchange = () => {
+  revision++;
+  prepared = null;
+  $('continue-post').hidden = $('save-post').hidden = true;
+  render();
+  const idx = slides.findIndex((s) => s.id === 'commits');
+  if (idx >= 0) showSlide(idx);
+  else {
+    shareTarget = 'carousel';
+    updateShare();
+  }
+};
 if (DATA.git?.summary) {
+  if (DATA.git.totalCommits && DATA.git.dailyCommits) {
+    const count = document.createElement('p');
+    count.textContent =
+      DATA.git.totalCommits.toLocaleString('en-US') +
+      ' non-merge Git commits across ' +
+      Object.keys(DATA.git.dailyCommits).length +
+      ' active Git days. Add the calendar under All slides.';
+    $('activity-lines').append(count);
+  }
   const title = document.createElement('strong');
   title.textContent =
     DATA.git.totalDays + (DATA.git.totalDays === 1 ? ' day' : ' days') + ' of activity';
