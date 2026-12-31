@@ -8,7 +8,7 @@ function showSlide(index) {
   $('cost-mix').hidden =
     !DATA.totals.totalTokens || certificate || useEstimate() || !DATA.sources.length;
   $('stage').classList.toggle('plaque-reveal', certificate);
-  $('report-star').hidden = !certificate || roastMode();
+  $('report-star').hidden = !certificate || roastMode() || !$('download-thanks').hidden || $('dismiss-star').disabled;
   document.querySelector('.identity').classList.toggle('waiting', !!DATA.tier && !certificate);
   $('reveal').hidden = !DATA.tier || certificate;
   $('stage').innerHTML = slides[selected].svg;

@@ -263,6 +263,7 @@ $('movie').onclick = async () => {
     const blob = new Blob(chunks, { type: 'video/mp4' });
     if (!blob.size || revision !== version) throw Error('Video unavailable');
     downloadBlob(blob, 'tokenbill-' + DATA.year + '.mp4');
+    offerStar();
   } catch (e) {
     status(e.message + ' You can still download the PDF.');
   } finally {
